@@ -4,6 +4,17 @@ The full history of LuNetka is in
 [CHANGELOG.md](https://github.com/oskar-stierand/LuNetka/blob/main/CHANGELOG.md)
 in the repository.
 
+## 0.9.15
+
+- Wiring on the map: press "Wiring" and drag a device or a cable to another
+  port, device or location, or take a cable out. Every change can be undone.
+- A device plugged into another location is drawn at the bottom of its own
+  location instead of the top.
+- The legend of the map starts folded.
+- Stopping the app is no longer reported as "did not handle SIGTERM". The
+  update to this version still stops the old one, so the warning can appear
+  one last time.
+
 ## 0.9.14
 
 - SFP ports and fiber cables on the map: a router, a switch or an access

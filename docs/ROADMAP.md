@@ -444,6 +444,8 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
       zásuvky), optický kabel (`link: {medium: fiber}`) jako dvojitá čára jiné
       barvy a volba „Port na tomto zařízení“ (`link.uplink_socket`), kterým
       vlastním portem je zařízení připojené nahoru.
+- [x] **Čáry mezi lokalitami obcházejí karty** (28. 12. 2026): dřív vedly rovně za
+      kartami a vypadaly, že končí u zařízení, které jen míjejí.
 - [ ] Později možná: PoE, kabel mezi dvěma zařízeními z „Spoje navíc“ jako
       obsazený port, optický nebo SFP port WAN u routeru.
 

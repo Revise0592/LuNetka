@@ -80,7 +80,7 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 | `frontend/src/components/setup/*` | First-run wizard |
 | `frontend/src/components/settings/*` | Settings editor (devices, sites, links, general + backup, integrations, password) |
 | `frontend/src/components/discover/*` | LAN scan, client lists, the review grouped by suggested parent (`FoundReview`), Tailscale list (reused by the wizard and Settings) |
-| `frontend/src/lib/*` | API client, i18n, pure helpers (`wizard.js`, `editing.js`, `discover.js`, `tailnet.js`, `flow.js`, `ids.js`, `history.js`, `ports.js`, `sites.js` location cards, `sockets.js` ports on the cards, `links.js` link looks (copper / fiber / …), `access.js` login / reset-code helpers, `mac.js`, `rename.js`, `proposals.js` AI change cards and draft loading, `zoom.js` map zoom and pan, `netlog.js` change log read/unread, filters, day groups, folding, `summary.js` weekly summary tiles and notes, `devices.js` the device list's groups, deep link and request queue) tested with `node --test` |
+| `frontend/src/lib/*` | API client, i18n, pure helpers (`wizard.js`, `editing.js`, `discover.js`, `tailnet.js`, `flow.js`, `ids.js`, `history.js`, `ports.js`, `sites.js` location cards, `sockets.js` ports on the cards, `links.js` link looks (copper / fiber / …), `route.js` lines around the cards, `access.js` login / reset-code helpers, `mac.js`, `rename.js`, `proposals.js` AI change cards and draft loading, `zoom.js` map zoom and pan, `netlog.js` change log read/unread, filters, day groups, folding, `summary.js` weekly summary tiles and notes, `devices.js` the device list's groups, deep link and request queue) tested with `node --test` |
 | `website/`, `tools/website/` | The site `lunetka.com` in 12 languages: static pages generated from `page.html` + `strings/<lang>.json` by `build.py`, checked by `check.py` (also in pytest); `shots.mjs` + `demo_server.py` retake the screenshots per language (see `website/README.md`) |
 | `tools/release_notes.py` | GitHub release text of a `v*` tag from `CHANGELOG.md` (the version entry's summary + every entry title since the previous tag), used by `release.yml` and `macos.yml` |
 | `macos/` | The macOS app: Swift/AppKit shell (`Sources/LuNetka`: map window, menu-bar extra, backend supervision, data import), `launcher.py` (uvicorn + parent watchdog), `build.sh` (bundled Python 3.12 and iperf3, checks, signing, `.dmg`), icons and en/cs strings |
@@ -100,7 +100,32 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 10:45: SFP ports and fiber cables (this commit)
+## 2026-12-28 10:55: Lines between locations go around the cards (this commit)
+
+**What**
+- A line between two locations that would run behind a card now bends around it, with rounded
+  corners (`frontend/src/lib/route.js`). It leaves a socket straight out of the card's edge; an
+  end without a socket starts at the side of the card that gives the shortest way.
+- Its label sits on the longest free straight piece and stays inside the map. The data flow
+  follows the bends.
+- Several such lines keep a growing distance from the cards, so they do not cover each other.
+
+**Why.** On a user's map the 10 Gbit line between two switches in two rooms ran behind a Raspberry
+Pi and a NAS and looked as if it ended there.
+- A shortest way over the corners of the cards in the way, not right-angled wiring: the other
+  lines are slanted too, and a line with nothing in its way stays exactly as it was.
+- Only lines between locations. Inside a location the rows leave little room and the lines are
+  short. Tailscale lines stay straight: there are many of them, from one point to everywhere.
+
+**Verified.** pytest, npm test (a map like the user's, a line with no way around, 200 cards),
+check:i18n and the build pass. In the browser on a scratch copy modeled on the user's map: wide
+and phone-sized window, a tree link and an extra link between the rooms.
+
+**Known limitations**
+- Inside a location a line to a wrapped row (mostly on a phone) can still run behind a card.
+- Lines avoid cards and location headings, not each other: they can cross.
+
+## 2026-12-28 10:45: SFP ports and fiber cables (`f58af65`)
 
 **What**
 - **SFP ports.** A router, switch or access point has a number of SFP ports next to its RJ45 ones:

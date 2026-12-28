@@ -5,10 +5,11 @@
   import { isAbsent, stateOf } from '../lib/absence.js';
   import { offerOf } from '../lib/address.js';
   import { t } from '../lib/i18n.svelte.js';
-  import { arcOffsets, edgeAnchors, flowSeconds, isActive, labelPoint, placeLabel } from '../lib/flow.js';
+  import { arcOffsets, edgeAnchors, flowSeconds, isActive, labelPoint, placeLabel, placeOnWay } from '../lib/flow.js';
   import { linkLook } from '../lib/links.js';
   import { litPath } from '../lib/path.js';
   import { withLinkLabels } from '../lib/linkspeed.js';
+  import { pathD, pieces, routeAround, routeLength } from '../lib/route.js';
   import { portPlans, socketBlocks, socketEnds } from '../lib/sockets.js';
   import {
     DRAG_PX, DRAG_PX_TOUCH, MAX_K, MIN_K, STEP, clampPan, fitView, fromSaved, isDrag, layoutChanged, layoutSig, parseSaved,
@@ -194,6 +195,25 @@
       const el = key ? cardEls[id]?.querySelector(`[data-sock="${key}"]`) : null;
       return el ? box(el) : null;
     };
+    // lines between two locations go around the cards in their way (route.js); a few of them
+    // keep a growing distance from the cards, so they do not run on top of each other
+    const rect = (b) => ({ l: b.cx - b.w / 2, t: b.top, r: b.cx + b.w / 2, b: b.bottom });
+    const rects = Object.fromEntries(Object.entries(cardEls).filter(([, el]) => el).map(([id, el]) => [id, rect(box(el))]));
+    const avoid = [...Object.values(rects), ...[...mapEl.querySelectorAll('.thead')].map((el) => rect(box(el)))];
+    const bounds = { l: 3, t: 3, r: size.w - 3, b: size.h - 3 };
+    const sideOf = (key) => (key ? (key.startsWith('wan') ? 'top' : 'bottom') : undefined);
+    let routed = 0;
+    const way = (e, ends, sa, sb) => {
+      if (e.kind === 'tailscale' || cardEls[e.a].closest('.tree') === cardEls[e.b].closest('.tree')) return null;
+      const a = { x: sa.cx, y: sa.cy, card: rects[e.a], side: sideOf(ends.a) };
+      const b = { x: sb.cx, y: sb.cy, card: rects[e.b], side: sideOf(ends.b) };
+      const clear = compact ? 4.5 : 8; // the gap between two cards is 10 px on a phone, 18 px elsewhere
+      const pts = routeAround(a, b, avoid, { clear, bounds });
+      if (!pts) return null;
+      const apart = 5 * Math.min(3, routed++);
+      const own = apart ? routeAround(a, b, avoid, { clear: clear + apart, bounds }) : null;
+      return own && routeLength(own) < 1.1 * routeLength(pts) ? own : pts;
+    };
     lines = edges
       .filter((e) => cardEls[e.a] && cardEls[e.b])
       .map((e) => {
@@ -227,7 +247,16 @@
           const k = (ly - sa.cy) / (sb.cy - sa.cy);
           if (k > 0 && k < 1) lx = sa.cx + (sb.cx - sa.cx) * k;
         }
-        return { ...e, x1: sa.cx, y1: sa.cy, x2: sb.cx, y2: sb.cy, lx, ly, dotA: !sockA, dotB: !sockB };
+        const line = { ...e, x1: sa.cx, y1: sa.cy, x2: sb.cx, y2: sb.cy, lx, ly, dotA: !sockA, dotB: !sockB };
+        const pts = way(e, { a: sockA && ends.a, b: sockB && ends.b }, sa, sb)
+          || [{ x: sa.cx, y: sa.cy }, { x: sb.cx, y: sb.cy }];
+        if (pts.length > 2) {
+          const z = pts[pts.length - 1];
+          const [long] = pieces(pts);
+          Object.assign(line, { pts, x1: pts[0].x, y1: pts[0].y, x2: z.x, y2: z.y,
+            lx: (long.x1 + long.x2) / 2, ly: (long.y1 + long.y2) / 2 });
+        }
+        return { ...line, d: pathD(pts), back: pathD([...pts].reverse()) };
       });
     tick().then(placeLabels);
     placeView(compact);
@@ -260,10 +289,12 @@
     const tree = (id) => cardEls[id]?.closest('.tree');
     const order = labelled.map((e, i) => ({ e, i, cross: tree(e.a) !== tree(e.b) }))
       .sort((a, b) => a.cross - b.cross);
+    // a line around the cards can run along the edge of the map: keep its label inside
+    const outside = [{ l: -1e5, r: 0, t: -1e5, b: 1e5 }, { l: mapEl.offsetWidth, r: 1e5, t: -1e5, b: 1e5 }];
     const placed = new Map();
     for (const { e, i } of order) {
       const size = { w: els[i].offsetWidth, h: els[i].offsetHeight };
-      const at = placeLabel(e, { lx: e.lx, ly: e.ly }, size, obstacles);
+      const at = e.pts ? placeOnWay(pieces(e.pts), size, [...obstacles, ...outside]) : placeLabel(e, { lx: e.lx, ly: e.ly }, size, obstacles);
       placed.set(e, at);
       obstacles.push({ l: at.lx - size.w / 2, r: at.lx + size.w / 2, t: at.ly - size.h / 2, b: at.ly + size.h / 2 });
     }
@@ -752,18 +783,18 @@
     <svg class="edges" width={size.w} height={size.h} viewBox="0 0 {size.w} {size.h}" aria-hidden="true">
       {#each lines as e, i (e.a + '|' + e.b + '|' + i)}
         {@const look = linkLook(e)}
-        <path class="edge {look} {edgeClass(e)}" class:off={isOff(e)} d="M{e.x1} {e.y1} L{e.x2} {e.y2}" />
+        <path class="edge {look} {edgeClass(e)}" class:off={isOff(e)} d={e.d} />
         {#if look === 'fiber'}
           <!-- the dark core makes it a double line: fiber differs from copper without the color too -->
-          <path class="core {edgeClass(e)}" d="M{e.x1} {e.y1} L{e.x2} {e.y2}" />
+          <path class="core {edgeClass(e)}" d={e.d} />
         {/if}
       {/each}
       <!-- data flowing inside active links: downlink (parent → device) yellow,
            uplink ochre; faster links flow faster -->
       {#each lines.filter((e) => isActive(e, status)) as e, i (e.a + '|' + e.b + '|' + i)}
         <g class="flow {edgeClass(e)}" style="--dur:{flowSeconds(liveEdge.get(`${e.a}|${e.b}`) || e)}s">
-          <path class="down" d="M{e.x1} {e.y1} L{e.x2} {e.y2}" />
-          <path class="up" d="M{e.x2} {e.y2} L{e.x1} {e.y1}" />
+          <path class="down" d={e.d} />
+          <path class="up" d={e.back} />
         </g>
       {/each}
     </svg>

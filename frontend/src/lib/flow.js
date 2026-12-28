@@ -101,6 +101,20 @@ export function placeLabel(seg, at, size, obstacles, pad = 3) {
 }
 
 /**
+ * The same for a line with bends: the middle of its longest straight piece where the label is
+ * free on that piece, else the next longest. `parts`: `pieces` of lib/route.js, longest first.
+ */
+export function placeOnWay(parts, size, obstacles, pad = 3) {
+  const middle = (s) => ({ lx: (s.x1 + s.x2) / 2, ly: (s.y1 + s.y2) / 2 });
+  for (const s of parts) {
+    const at = placeLabel(s, middle(s), size, obstacles, pad);
+    const r = { l: at.lx - size.w / 2 - pad, r: at.lx + size.w / 2 + pad, t: at.ly - size.h / 2 - pad, b: at.ly + size.h / 2 + pad };
+    if (!obstacles.some((o) => overlaps(r, o))) return at;
+  }
+  return middle(parts[0]);
+}
+
+/**
  * Arc layout: where each child of one parent goes so the children wrap around
  * the parent's lower half (a half-ellipse) instead of a flat row.
  * parent {cx, cy}; children [{cx, cy, w}] all on one row below it.

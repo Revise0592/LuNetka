@@ -898,7 +898,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     @app.put("/api/admin/config", dependencies=[Depends(admin)])
     def admin_put_config(data: dict = Body(...), source: str = Query("settings")):
         """Save the whole config. `source` says which part of the UI saved it (the change
-        log's netlog.SOURCES: settings, assistant, wizard, rename)."""
+        log's netlog.SOURCES: settings, assistant, wizard, rename, map)."""
         try:
             migrated, _ = migrate(data)
             cfg = parse_config(migrated)

@@ -754,6 +754,28 @@
     "port_wan_free": "WAN: wolny",
     "antenna": "Wi-Fi: {names}"
   },
+  "wire": {
+    "start": "Okablowanie",
+    "start_hint": "Przełączanie kabli bezpośrednio na mapie",
+    "hint": "Przeciągnij urządzenie lub kabel na port albo inne urządzenie. Kabel upuszczony poza urządzeniami zostanie odłączony. Możesz też dotknąć jednego, a potem drugiego.",
+    "held": "{name}: wybierz port lub urządzenie.",
+    "held_port": "{name}, port {n}: wybierz urządzenie do podłączenia.",
+    "held_own": "{name}: wybierz inny z jego portów.",
+    "not_this": "{name} nie ma kabla do przełączenia.",
+    "saving": "Zapisywanie…",
+    "moved": "{name} → {to}",
+    "moved_port": "{name} → {to}, port {n}",
+    "unplug": "Odłącz",
+    "unplugged": "{name}: odłączono.",
+    "drop_out": "{name}: upuść tutaj, aby odłączyć kabel.",
+    "undo": "Cofnij",
+    "undone": "Jest tak jak przedtem.",
+    "join": "Przenieś też do: {site}",
+    "joined": "{name}: nowa lokalizacja to {site}.",
+    "failed": "Nie udało się zapisać zmiany.",
+    "login": "Zaloguj się ponownie, aby zmienić okablowanie.",
+    "gone": "Tego nie da się już podłączyć: mapa się zmieniła."
+  },
   "tsmatch": {
     "title": "Te urządzenia są też w Tailscale",
     "hint": "Połącz je z warstwą Tailscale: mapa pokaże każde urządzenie tylko raz, tam gdzie naprawdę jest, z linią Tailscale i jego stanem VPN.",
@@ -1097,6 +1119,7 @@
       "assistant": "propozycja AI",
       "wizard": "kreator konfiguracji",
       "rename": "zmiana nazwy w szczegółach",
+      "map": "okablowanie na mapie",
       "import": "import kopii zapasowej"
     },
     "kind": {

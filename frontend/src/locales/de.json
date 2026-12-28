@@ -754,6 +754,28 @@
     "port_wan_free": "WAN: frei",
     "antenna": "WLAN: {names}"
   },
+  "wire": {
+    "start": "Verkabelung",
+    "start_hint": "Kabel direkt auf der Karte umstecken",
+    "hint": "Ziehen Sie ein Gerät oder ein Kabel auf einen Port oder ein anderes Gerät. Ein neben den Geräten losgelassenes Kabel wird getrennt. Oder tippen Sie erst das eine, dann das andere an.",
+    "held": "{name}: Port oder Gerät wählen.",
+    "held_port": "{name}, Port {n}: Gerät zum Anschließen wählen.",
+    "held_own": "{name}: einen anderen eigenen Port wählen.",
+    "not_this": "{name} hat kein Kabel zum Umstecken.",
+    "saving": "Wird gespeichert…",
+    "moved": "{name} → {to}",
+    "moved_port": "{name} → {to}, Port {n}",
+    "unplug": "Trennen",
+    "unplugged": "{name}: getrennt.",
+    "drop_out": "{name}: hier loslassen, um das Kabel zu trennen.",
+    "undo": "Rückgängig",
+    "undone": "Wieder wie vorher.",
+    "join": "Auch nach {site} verschieben",
+    "joined": "{name} ist jetzt in {site}.",
+    "failed": "Die Änderung konnte nicht gespeichert werden.",
+    "login": "Melden Sie sich erneut an, um die Verkabelung zu ändern.",
+    "gone": "Das lässt sich nicht mehr verbinden: Die Karte hat sich geändert."
+  },
   "tsmatch": {
     "title": "Diese Geräte sind auch in Tailscale",
     "hint": "Verbinde sie mit der Tailscale-Ebene: Die Karte zeigt dann jedes Gerät nur einmal, dort wo es wirklich steht, mit einer Tailscale-Linie und seinem VPN-Zustand.",
@@ -1097,6 +1119,7 @@
       "assistant": "KI-Vorschlag",
       "wizard": "Einrichtungsassistent",
       "rename": "Umbenennen im Gerätedetail",
+      "map": "Verkabelung auf der Karte",
       "import": "Backup-Import"
     },
     "kind": {

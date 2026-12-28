@@ -754,6 +754,28 @@
     "port_wan_free": "WAN: szabad",
     "antenna": "Wi-Fi: {names}"
   },
+  "wire": {
+    "start": "Kábelezés",
+    "start_hint": "Kábelek átdugása közvetlenül a térképen",
+    "hint": "Húzzon egy eszközt vagy kábelt egy portra vagy másik eszközre. Az eszközök mellett elengedett kábel leválik. Vagy koppintson az egyikre, majd a másikra.",
+    "held": "{name}: válasszon portot vagy eszközt.",
+    "held_port": "{name}, {n}. port: válassza ki a csatlakoztatandó eszközt.",
+    "held_own": "{name}: válasszon másikat a saját portjai közül.",
+    "not_this": "{name}: nincs áthelyezhető kábele.",
+    "saving": "Mentés…",
+    "moved": "{name} → {to}",
+    "moved_port": "{name} → {to}, {n}. port",
+    "unplug": "Leválasztás",
+    "unplugged": "{name}: leválasztva.",
+    "drop_out": "{name}: itt elengedve a kábel leválik.",
+    "undo": "Visszavonás",
+    "undone": "Minden a régi.",
+    "join": "Áthelyezés ide is: {site}",
+    "joined": "{name} új helye: {site}.",
+    "failed": "A módosítást nem sikerült menteni.",
+    "login": "A kábelezés módosításához jelentkezzen be újra.",
+    "gone": "Ez már nem köthető össze: a térkép megváltozott."
+  },
   "tsmatch": {
     "title": "Ezek az eszközök a Tailscale-ben is megvannak",
     "hint": "Kösd őket a Tailscale-réteghez: a térkép minden eszközt csak egyszer mutat, ott, ahol valóban van, Tailscale-vonallal és VPN-állapottal.",
@@ -1097,6 +1119,7 @@
       "assistant": "MI-javaslat",
       "wizard": "beállítási varázsló",
       "rename": "átnevezés a részleteknél",
+      "map": "kábelezés a térképen",
       "import": "mentés importálása"
     },
     "kind": {

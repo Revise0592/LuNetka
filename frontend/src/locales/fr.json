@@ -754,6 +754,28 @@
     "port_wan_free": "WAN : libre",
     "antenna": "Wi-Fi : {names}"
   },
+  "wire": {
+    "start": "Câblage",
+    "start_hint": "Rebrancher les câbles directement sur la carte",
+    "hint": "Faites glisser un appareil ou un câble vers un port ou un autre appareil. Un câble lâché à côté des appareils est débranché. Ou touchez l’un, puis l’autre.",
+    "held": "{name} : choisissez un port ou un appareil.",
+    "held_port": "{name}, port {n} : choisissez l’appareil à brancher.",
+    "held_own": "{name} : choisissez un autre de ses ports.",
+    "not_this": "{name} n’a pas de câble à déplacer.",
+    "saving": "Enregistrement…",
+    "moved": "{name} → {to}",
+    "moved_port": "{name} → {to}, port {n}",
+    "unplug": "Débrancher",
+    "unplugged": "{name} : débranché.",
+    "drop_out": "{name} : relâchez ici pour débrancher le câble.",
+    "undo": "Annuler la modification",
+    "undone": "Tout est comme avant.",
+    "join": "Déplacer aussi vers {site}",
+    "joined": "{name} est maintenant dans {site}.",
+    "failed": "La modification n’a pas pu être enregistrée.",
+    "login": "Reconnectez-vous pour modifier le câblage.",
+    "gone": "Ce branchement n’est plus possible : la carte a changé."
+  },
   "tsmatch": {
     "title": "Ces appareils sont aussi dans Tailscale",
     "hint": "Reliez-les à la couche Tailscale : la carte montre alors chaque appareil une seule fois, là où il se trouve vraiment, avec une ligne Tailscale et son état VPN.",
@@ -1097,6 +1119,7 @@
       "assistant": "proposition de l’IA",
       "wizard": "assistant de configuration",
       "rename": "renommage dans le détail",
+      "map": "le câblage sur la carte",
       "import": "import de sauvegarde"
     },
     "kind": {

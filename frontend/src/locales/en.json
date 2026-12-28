@@ -754,6 +754,28 @@
     "port_wan_free": "WAN: free",
     "antenna": "Wi-Fi: {names}"
   },
+  "wire": {
+    "start": "Wiring",
+    "start_hint": "Plug cables elsewhere right on the map",
+    "hint": "Drag a device or a cable to a port or another device. A cable dropped beside the devices is unplugged. Or tap one, then the other.",
+    "held": "{name}: choose a port or a device.",
+    "held_port": "{name}, port {n}: choose the device to plug in.",
+    "held_own": "{name}: choose another of its ports.",
+    "not_this": "{name} has no cable to move.",
+    "saving": "Saving…",
+    "moved": "{name} → {to}",
+    "moved_port": "{name} → {to}, port {n}",
+    "unplug": "Unplug",
+    "unplugged": "{name}: unplugged.",
+    "drop_out": "{name}: let go here to unplug.",
+    "undo": "Undo",
+    "undone": "Back as it was.",
+    "join": "Move to {site} too",
+    "joined": "{name} is now in {site}.",
+    "failed": "The change could not be saved.",
+    "login": "Log in again to change the wiring.",
+    "gone": "This cannot be connected any more: the map has changed."
+  },
   "tsmatch": {
     "title": "These devices are also in Tailscale",
     "hint": "Connect them to the Tailscale layer: the map then shows each device once, where it really is, with a Tailscale line and its VPN state.",
@@ -1097,6 +1119,7 @@
       "assistant": "an AI proposal",
       "wizard": "the setup wizard",
       "rename": "a rename in the device detail",
+      "map": "wiring on the map",
       "import": "a backup import"
     },
     "kind": {

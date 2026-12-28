@@ -130,6 +130,22 @@ def test_layout_child_in_other_site_is_root_there():
     assert view["sites"][0]["levels"][-1] == ["nas"]
 
 
+def test_layout_device_plugged_in_elsewhere_or_nowhere_goes_to_the_last_row():
+    d = minimal()
+    d["sites"].append({"id": "shed", "name": "Shed"})
+    home = d["sites"][0]["id"]
+    d["nodes"] += [
+        {"id": "core", "type": "switch", "name": "Core", "parent": "router", "site": "shed"},
+        {"id": "tv", "type": "tv", "name": "TV", "parent": "core", "site": home},
+        {"id": "ap", "type": "ap", "name": "AP", "parent": "core", "site": home},
+        {"id": "phone", "type": "phone", "name": "Phone", "parent": "ap", "link": {"kind": "wifi"}},
+        {"id": "spare", "type": "pi", "name": "Spare", "site": home},
+    ]
+    view = build_view(parse_config(d))
+    assert view["sites"][0]["levels"] == [["net"], ["router"], ["nas", "tv", "ap", "spare"], ["phone"]]
+    assert view["sites"][1]["levels"] == [["core"]]
+
+
 # ------------------------------------------------------------------ migration
 def test_v1_detected_and_migrated_to_valid_v2():
     raw = yaml.safe_load((FIXTURES / "config_v1.yaml").read_text())

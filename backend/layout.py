@@ -64,6 +64,13 @@ def assign_sockets(cfg: Config) -> dict[str, int]:
     return out
 
 
+def _heads(n: Node, children: dict[str, list[str]], site_of: dict[str, str | None]) -> bool:
+    """Does this root start a tree in its location? The internet, a Tailscale group, or
+    a device that hangs on nothing and has something behind it there."""
+    return not n.parent and (n.type in ("internet", "tailscale")
+                             or any(site_of[c] == site_of[n.id] for c in children.get(n.id, [])))
+
+
 def build_view(cfg: Config) -> dict:
     order = {n.id: i for i, n in enumerate(cfg.nodes)}
     sockets = assign_sockets(cfg)
@@ -81,14 +88,21 @@ def build_view(cfg: Config) -> dict:
         if n.parent:
             children.setdefault(n.parent, []).append(n.id)
 
+    cfg_nodes = cfg.node_map()
     sites = []
     for s in cfg.sites:
         members = [n for n in cfg.nodes if site_of[n.id] == s.id]
         roots = [n.id for n in members if not n.parent or site_of.get(n.parent) != s.id]
+        # A device plugged in somewhere else, or not at all, does not belong at the top next to
+        # the internet: when the location has a tree of its own, it goes to its last row.
+        top = [r for r in roots if _heads(cfg_nodes[r], children, site_of)]
+        loose = [r for r in roots if r not in top] if top else []
         levels: list[list[str]] = []
-        row = roots
+        row = top or roots
         placed: set[str] = set()
-        while row:
+        while row or loose:
+            if not row:
+                row, loose = levels.pop() + loose, []
             levels.append(row)
             placed.update(row)
             nxt: list[str] = []
@@ -108,7 +122,7 @@ def build_view(cfg: Config) -> dict:
                           "label": link.label if link else None,
                           **({"medium": link.medium} if link and link.medium else {})})
     for ln in cfg.links:
-        edges.append({"a": ln.a, "b": ln.b, "kind": ln.kind, "label": ln.label,
+        edges.append({"a": ln.a, "b": ln.b, "kind": ln.kind, "label": ln.label, "extra": True,
                       **({"medium": ln.medium} if ln.medium else {})})
     return {"sites": sites, "edges": edges}
 

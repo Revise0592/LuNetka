@@ -82,7 +82,7 @@ export const api = {
   logoutOthers: () => request('POST', '/api/admin/logout-others'),
   logout: () => request('POST', '/api/logout'),
   adminConfig: () => request('GET', '/api/admin/config'),
-  // source: where the save came from, for the change log (settings | assistant | wizard | rename)
+  // source: where the save came from, for the change log (settings | assistant | wizard | rename | map)
   saveConfig: (config, source = 'settings') =>
     request('PUT', `/api/admin/config?source=${encodeURIComponent(source)}`, config),
   check: (node) => request('POST', '/api/admin/check', { node }),

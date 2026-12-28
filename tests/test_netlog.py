@@ -135,6 +135,20 @@ def test_copper_to_fiber_is_a_link_change():
     assert out[0]["params"] == {"name": "PC", "from": "cable", "to": "fiber"}
 
 
+def test_replugging_on_the_map_logs_only_the_cable_that_moved():
+    def data(links):
+        return parse_config({"version": 2, "sites": [{"id": "h", "name": "Home"}], "nodes": [
+            {"id": "sw", "type": "switch", "name": "Switch", "site": "h", "ports": {"lan": 5}},
+            *({"id": i, "type": "nas", "name": i.upper(), "parent": "sw", "link": {"kind": "cable", **k}}
+              for i, k in links.items())]})
+    old = data({"a": {}, "b": {}, "c": {}})
+    new = data({"a": {"socket": 5}, "b": {"socket": 2}, "c": {"socket": 3}})
+    assert kinds(netlog.config_entries(old, new, "map")) == [("socket_changed", "a")]
+    assert kinds(netlog.config_entries(new, old, "map")) == [("socket_changed", "a")]  # Undo
+    assert len(netlog.config_entries(old, new, "settings")) == 3
+    assert netlog.config_entries(old, new, "map")[0]["source"] == "map"
+
+
 def test_socket_pinned_and_released():
     out = diff(lambda d: node(d, "pc").__setitem__("link", {"kind": "cable", "socket": 3}))
     assert kinds(out) == [("socket_changed", "pc")]

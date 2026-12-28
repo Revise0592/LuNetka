@@ -80,7 +80,7 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 | `frontend/src/components/setup/*` | First-run wizard |
 | `frontend/src/components/settings/*` | Settings editor (devices, sites, links, general + backup, integrations, password) |
 | `frontend/src/components/discover/*` | LAN scan, client lists, the review grouped by suggested parent (`FoundReview`), Tailscale list (reused by the wizard and Settings) |
-| `frontend/src/lib/*` | API client, i18n, pure helpers (`wizard.js`, `editing.js`, `discover.js`, `tailnet.js`, `flow.js`, `ids.js`, `history.js`, `ports.js`, `sites.js` location cards, `sockets.js` ports on the cards, `links.js` link looks (copper / fiber / …), `route.js` lines around the cards, `access.js` login / reset-code helpers, `mac.js`, `rename.js`, `proposals.js` AI change cards and draft loading, `zoom.js` map zoom and pan, `netlog.js` change log read/unread, filters, day groups, folding, `summary.js` weekly summary tiles and notes, `devices.js` the device list's groups, deep link and request queue) tested with `node --test` |
+| `frontend/src/lib/*` | API client, i18n, pure helpers (`wizard.js`, `editing.js`, `discover.js`, `tailnet.js`, `flow.js`, `ids.js`, `history.js`, `ports.js`, `sites.js` location cards, `sockets.js` ports on the cards, `links.js` link looks (copper / fiber / …), `route.js` lines around the cards, `wiring.js` + `rope.js` the wiring mode and its hanging cables, `access.js` login / reset-code helpers, `mac.js`, `rename.js`, `proposals.js` AI change cards and draft loading, `zoom.js` map zoom and pan, `netlog.js` change log read/unread, filters, day groups, folding, `summary.js` weekly summary tiles and notes, `devices.js` the device list's groups, deep link and request queue) tested with `node --test` |
 | `website/`, `tools/website/` | The site `lunetka.com` in 12 languages: static pages generated from `page.html` + `strings/<lang>.json` by `build.py`, checked by `check.py` (also in pytest); `shots.mjs` + `demo_server.py` retake the screenshots per language (see `website/README.md`) |
 | `tools/release_notes.py` | GitHub release text of a `v*` tag from `CHANGELOG.md` (the version entry's summary + every entry title since the previous tag), used by `release.yml` and `macos.yml` |
 | `macos/` | The macOS app: Swift/AppKit shell (`Sources/LuNetka`: map window, menu-bar extra, backend supervision, data import), `launcher.py` (uvicorn + parent watchdog), `build.sh` (bundled Python 3.12 and iperf3, checks, signing, `.dmg`), icons and en/cs strings |
@@ -100,7 +100,69 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 11:42: A requested stop ends with code 0 (this commit)
+## 2026-12-28 12:12: Wiring mode: plug cables elsewhere on the map (this commit)
+
+**What**
+- A logged-in user has a "Wiring" button on the map. In this mode cables hang, swing and settle,
+  and can be plugged elsewhere:
+  - drag a device or its plug to a free port, a card, or a router's antenna (Wi-Fi). A port nearby
+    pulls the plug in; near the edge of the window the map moves along;
+  - drag from a free port to the device that should be in it;
+  - drag a switch's own uplink port to another of its ports;
+  - or tap (Enter on the keyboard) one and then the other. On a phone the map can be moved in
+    between. Esc cancels, then leaves the mode.
+- The change is saved at once. The bar at the bottom says what was done and has Undo. A device
+  plugged into another location stays in its own; the bar offers to move it there too.
+- A cable can be taken out: pull its plug and let go over empty space, or tap the cable (or the
+  device) and press Unplug. The device stays in its location, connected to nothing. This also
+  works for Wi-Fi and for the extra links beside the tree, which can be led to another device too.
+  A device dragged by its card and dropped beside everything stays plugged in.
+- While the mode is open the cards stay where they are, whatever they are plugged into; only
+  "Move to …" moves one. The map is arranged anew when the mode is closed.
+- Layout (`build_view`): a device plugged into another location, or into nothing, is drawn in the
+  last row of its location instead of the first one next to the internet, when the location has a
+  tree of its own. Edges from `links` carry `extra`, so a second link between a device and its
+  parent is not taken for the tree link.
+- `frontend/src/lib/rope.js` the physics, `wiring.js` the rules and the config changes,
+  `CableLayer.svelte` the drawing, `WireBar.svelte` the bar, `wire` in `App.svelte` the saving.
+- The change log has a new source, "wiring on the map" (`map`).
+
+**Why.** A user asked to drag devices between locations and cable them to a free port. The author
+wanted the hanging cables of the BORG XS-20 synthesizer, an earlier project (`initPatchbay`): its verlet rope (gravity,
+inertia, four constraint passes), the magnet of a port, the falling cable and the drawing in three
+strokes with metal plugs were taken over with their tuning. New here: free ends in the coordinates
+of a zoomed map, less slack for plugged cables (they cover the cards), and rest: the animation
+stops when nothing moves.
+- A mode, not always on: dragging moves the map, and nobody should replug a network by accident.
+  Outside the mode the map looks as before, with straight lines, labels and data flow.
+- A canvas for the cables, not SVG: dozens of ropes redrawn in every frame.
+- Saved at once with Undo, not a draft with Save: one cable is one change. Undo restores only the
+  devices it touched, so a change made elsewhere meanwhile stays.
+- **The other cables stay in their ports.** Ports without a number are filled in order, so taking
+  one cable out would shift the rest. A cable that would move gets the number of the port it was
+  drawn in. The change log leaves those out.
+- The first version had no way to take a cable out and let the layout run after every change. The
+  author tried it: a wrong extra link could not be removed, and a device plugged into another
+  location seemed to vanish, because it jumped to the top row before the question about moving it
+  was answered. Hence the unplugging and the cards that stay.
+- Only a plug pulled out unplugs, not a dragged card: that is easily a try to move the card.
+
+**Verified.** pytest, npm test, check:i18n and the build pass. In the browser on a scratch copy with
+a made-up network: dragging with a mouse to a port, a card and another location, Undo, the move to
+the other location, from a free port, the own uplink port, to the antenna, beside everything, onto a
+device behind itself (refused); phone-sized window with simulated touch, a tap, a pan and a tap; the
+keyboard; taking out a cable, Wi-Fi and an extra link and putting them back, an extra link led to
+another device, no card moving until "Move to …"; the detail opens again after leaving the mode.
+
+**Known limitations**
+- Not tried with a finger on a real phone, nor on a big map (dozens of cables). How smoothly the
+  cables move was not measured: the test browser ran in the background at one frame a second.
+- Hanging cables cover parts of the cards; the mode is for plugging, not for reading.
+- Wi-Fi and internet links stay lines in this mode.
+- Extra links are not in the change log (they were not before either).
+- From the keyboard a device goes to a card (a free port is picked), not to a chosen port.
+
+## 2026-12-28 11:42: A requested stop ends with code 0 (`c39ae69`)
 
 **What**
 - New `backend/serve.py`: starts uvicorn for the container and ends with exit code 0 after

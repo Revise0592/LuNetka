@@ -754,6 +754,28 @@
     "port_wan_free": "WAN: volný",
     "antenna": "Wi-Fi: {names}"
   },
+  "wire": {
+    "start": "Zapojování",
+    "start_hint": "Přepojit kabely přímo v mapě",
+    "hint": "Přetáhněte zařízení nebo kabel na port či jiné zařízení. Kabel puštěný mimo zařízení se odpojí. Nebo klepněte na jedno a pak na druhé.",
+    "held": "{name}: vyberte port nebo zařízení.",
+    "held_port": "{name}, port {n}: vyberte zařízení, které se má připojit.",
+    "held_own": "{name}: vyberte jiný z jeho portů.",
+    "not_this": "{name} nemá kabel, který by šel přepojit.",
+    "saving": "Ukládá se…",
+    "moved": "{name} → {to}",
+    "moved_port": "{name} → {to}, port {n}",
+    "unplug": "Odpojit",
+    "unplugged": "{name}: odpojeno.",
+    "drop_out": "{name}: puštěním tady se kabel odpojí.",
+    "undo": "Vrátit",
+    "undone": "Vráceno zpět.",
+    "join": "Přesunout i do lokality {site}",
+    "joined": "{name} je teď v lokalitě {site}.",
+    "failed": "Změnu se nepodařilo uložit.",
+    "login": "Pro změnu zapojení se znovu přihlaste.",
+    "gone": "Tohle už zapojit nejde, mapa se mezitím změnila."
+  },
   "tsmatch": {
     "title": "Tato zařízení jsou i v Tailscale",
     "hint": "Propojte je s vrstvou Tailscale: mapa pak ukáže každé zařízení jen jednou, tam kde opravdu je, s čarou z Tailscale a jeho stavem ve VPN.",
@@ -1097,6 +1119,7 @@
       "assistant": "návrh AI",
       "wizard": "průvodce",
       "rename": "přejmenování v detailu",
+      "map": "zapojování v mapě",
       "import": "import zálohy"
     },
     "kind": {

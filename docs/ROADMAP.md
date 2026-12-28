@@ -449,6 +449,9 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
 - [x] **Role DHCP serveru** (28. 12. 2026, podnět od uživatele): zaškrtávátko u
       zařízení (`dhcp: true`), štítek na kartě a v detailu tlačítko, které prohledá
       jeho síť.
+- [x] **Zapojování v mapě** (28. 12. 2026, podnět od uživatele): režim, ve kterém se
+      kabely prověsí a jdou přepojit tažením nebo klepnutím (port, karta, anténa,
+      jiná lokalita), s vrácením. Fyzika kabelů je převzatá z projektu BORG XS-20.
 - [ ] Později možná: PoE, kabel mezi dvěma zařízeními z „Spoje navíc“ jako
       obsazený port, optický nebo SFP port WAN u routeru.
 

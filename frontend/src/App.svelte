@@ -20,6 +20,8 @@
   import ReviewPanel from './components/ReviewPanel.svelte';
   import SummaryPanel from './components/SummaryPanel.svelte';
   import { renamed } from './lib/rename.js';
+  import { changeLink, connect, connectOwn, joinSite, putBack, unplug } from './lib/wiring.js';
+  import { siteOf } from './lib/editing.js';
   import ChangeLog from './components/ChangeLog.svelte';
   import Devices from './components/Devices.svelte';
   import { linkedNode } from './lib/devices.js';
@@ -290,6 +292,44 @@
       throw { key: e instanceof ApiError && e.status === 401 ? 'rename.login' : 'rename.failed' };
     }
     await load();
+  }
+
+  // a cable plugged elsewhere on the map (its wiring mode): {id, to} | {id, own: port} |
+  // {id, join: true} into the location of its new parent | {id, unplug: true} | {link, end, to} an
+  // end of an extra link, without `to` the link is removed | {back: […]} undo. Works on the saved
+  // config like a rename. → {before, …what was done, for the bar}; throws {key}
+  async function wire(change) {
+    let done;
+    try {
+      const res = await api.adminConfig();
+      const cfg = res.state === 'error' ? null : res.config;
+      done = cfg && (change.back ? putBack(cfg, change.back) : change.join ? joinSite(cfg, change.id)
+        : change.link ? changeLink(cfg, change.link, change.end, change.to)
+          : change.unplug ? unplug(cfg, change.id)
+            : change.own ? connectOwn(cfg, change.id, change.own) : connect(cfg, change.id, change.to));
+      if (done) await api.saveConfig(done.config, 'map');
+    } catch (e) {
+      throw { key: e instanceof ApiError && e.status === 401 ? 'wire.login' : 'wire.failed' };
+    }
+    await load();
+    if (!done) throw { key: 'wire.gone' };
+    if (change.back) return { undone: true };
+    const list = done.config.nodes;
+    const named = (id) => list.find((x) => x.id === id)?.name || id;
+    if (change.link) {
+      const { a, b } = change.link;
+      return change.to ? { before: done.before, name: named(change.end === 'a' ? b : a), to: named(change.to) }
+        : { before: done.before, name: `${named(a)} – ${named(b)}`, unplugged: true };
+    }
+    if (change.unplug) return { before: done.before, name: named(change.id), unplugged: true };
+    const n = list.find((x) => x.id === change.id);
+    const own = siteOf(list, n.id);
+    const there = siteOf(list, n.parent);
+    return {
+      id: n.id, before: done.before, name: n.name, port: change.own || n.link?.socket || null,
+      own: !!change.own, to: change.own ? n.name : change.join ? null : list.find((x) => x.id === n.parent).name,
+      site: change.join || own !== there ? done.config.sites.find((s) => s.id === there)?.name || there : null, joined: !!change.join,
+    };
   }
 
   // the answer to a device's new IP address (the drawer and the change log); throws {key}
@@ -585,6 +625,7 @@
   <TopologyMap view={data.view} {nodes} {status} onselect={selectNode}
     onmapclick={() => aiPeek && peekEvent('map')}
     canEdit={can.admin} onsite={(kind, id) => go(settingsLink(kind, id))}
+    onwire={can.admin ? wire : null}
     onwidth={(id, w) => api.siteWidth(id, w).then(load).catch(() => {})} />
   <Drawer node={selected ? nodes[selected] : null} status={selected ? status[selected] : null}
     onclose={() => { selected = null; closeLog(); }}

@@ -754,6 +754,28 @@
     "port_wan_free": "WAN: ledig",
     "antenna": "Wi-Fi: {names}"
   },
+  "wire": {
+    "start": "Kabling",
+    "start_hint": "Flytt kabler direkte på kartet",
+    "hint": "Dra en enhet eller en kabel til en port eller en annen enhet. En kabel som slippes utenfor enhetene, kobles fra. Eller trykk på den ene og så den andre.",
+    "held": "{name}: velg en port eller en enhet.",
+    "held_port": "{name}, port {n}: velg enheten som skal kobles til.",
+    "held_own": "{name}: velg en annen av portene på enheten.",
+    "not_this": "{name} har ingen kabel å flytte.",
+    "saving": "Lagrer…",
+    "moved": "{name} → {to}",
+    "moved_port": "{name} → {to}, port {n}",
+    "unplug": "Koble fra",
+    "unplugged": "{name}: koblet fra.",
+    "drop_out": "{name}: slipp her for å koble fra kabelen.",
+    "undo": "Angre",
+    "undone": "Tilbake som før.",
+    "join": "Flytt også til {site}",
+    "joined": "{name} er nå i {site}.",
+    "failed": "Endringen kunne ikke lagres.",
+    "login": "Logg inn på nytt for å endre kablingen.",
+    "gone": "Dette kan ikke kobles til lenger: kartet er endret."
+  },
   "tsmatch": {
     "title": "Disse enhetene finnes også i Tailscale",
     "hint": "Koble dem til Tailscale-laget: kartet viser da hver enhet bare én gang, der den faktisk står, med en Tailscale-linje og VPN-status.",
@@ -1097,6 +1119,7 @@
       "assistant": "AI-forslag",
       "wizard": "oppsettsveiviseren",
       "rename": "nytt navn i enhetsdetaljen",
+      "map": "kabling på kartet",
       "import": "import av sikkerhetskopi"
     },
     "kind": {

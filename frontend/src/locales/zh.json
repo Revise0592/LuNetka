@@ -754,6 +754,28 @@
     "port_wan_free": "WAN：空闲",
     "antenna": "Wi-Fi：{names}"
   },
+  "wire": {
+    "start": "接线",
+    "start_hint": "直接在地图上改接网线",
+    "hint": "将设备或线缆拖到端口或另一台设备上。在设备以外松开的线缆会被拔下。也可以先点一个，再点另一个。",
+    "held": "{name}：选择端口或设备。",
+    "held_port": "{name}，端口 {n}：选择要接入的设备。",
+    "held_own": "{name}：选择它的另一个端口。",
+    "not_this": "{name} 没有可以改接的线缆。",
+    "saving": "正在保存…",
+    "moved": "{name} → {to}",
+    "moved_port": "{name} → {to}，端口 {n}",
+    "unplug": "拔下",
+    "unplugged": "{name}：已拔下。",
+    "drop_out": "{name}：在此松开即可拔下线缆。",
+    "undo": "撤销",
+    "undone": "已恢复原状。",
+    "join": "同时移到 {site}",
+    "joined": "{name} 现在位于 {site}。",
+    "failed": "无法保存更改。",
+    "login": "请重新登录后再更改接线。",
+    "gone": "地图已更改，无法再这样连接。"
+  },
   "tsmatch": {
     "title": "这些设备也在 Tailscale 中",
     "hint": "将它们连接到 Tailscale 层：地图会让每台设备只在其实际位置显示一次，并带有 Tailscale 连线和 VPN 状态。",
@@ -1097,6 +1119,7 @@
       "assistant": "AI 建议",
       "wizard": "设置向导",
       "rename": "在设备详情中重命名",
+      "map": "地图上的接线",
       "import": "导入备份"
     },
     "kind": {

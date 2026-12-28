@@ -754,6 +754,28 @@
     "port_wan_free": "WAN: libera",
     "antenna": "Wi-Fi: {names}"
   },
+  "wire": {
+    "start": "Cablaggio",
+    "start_hint": "Ricollegare i cavi direttamente sulla mappa",
+    "hint": "Trascina un dispositivo o un cavo su una porta o su un altro dispositivo. Un cavo rilasciato fuori dai dispositivi viene scollegato. Oppure tocca prima uno e poi l’altro.",
+    "held": "{name}: scegli una porta o un dispositivo.",
+    "held_port": "{name}, porta {n}: scegli il dispositivo da collegare.",
+    "held_own": "{name}: scegli un’altra delle sue porte.",
+    "not_this": "{name} non ha un cavo da spostare.",
+    "saving": "Salvataggio…",
+    "moved": "{name} → {to}",
+    "moved_port": "{name} → {to}, porta {n}",
+    "unplug": "Scollega",
+    "unplugged": "{name}: scollegato.",
+    "drop_out": "{name}: rilascia qui per scollegare il cavo.",
+    "undo": "Annulla modifica",
+    "undone": "Tutto come prima.",
+    "join": "Sposta anche in {site}",
+    "joined": "{name} ora è in {site}.",
+    "failed": "Impossibile salvare la modifica.",
+    "login": "Accedi di nuovo per modificare il cablaggio.",
+    "gone": "Non si può più collegare: la mappa è cambiata."
+  },
   "tsmatch": {
     "title": "Questi dispositivi sono anche in Tailscale",
     "hint": "Collegali al livello Tailscale: la mappa mostra ogni dispositivo una sola volta, dove si trova davvero, con una linea Tailscale e il suo stato VPN.",
@@ -1097,6 +1119,7 @@
       "assistant": "proposta dell’IA",
       "wizard": "procedura guidata",
       "rename": "rinomina nel dettaglio",
+      "map": "il cablaggio sulla mappa",
       "import": "importazione backup"
     },
     "kind": {

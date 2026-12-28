@@ -678,6 +678,13 @@ are not reported until you tick **Should run all the time** in the device's
 settings (`always_on: true`); `always_on: false` turns it off for the others.
 Outage alerts are separate and do not depend on it.
 
+**Wiring on the map.** Logged in, press **Wiring** at the bottom of the map. The cables hang
+loose and can be plugged elsewhere: drag a device or a plug to a free port or another
+device, or drag from a free port to a device. You can also tap one and then the other.
+To take a cable out, pull its plug and let go over empty space, or tap the cable and press
+**Unplug**. Each change is saved at once and can be undone. A device plugged into another location
+stays in its own unless you move it there with the button that appears.
+
 **DHCP server.** Tick **DHCP server** in the settings of the device that hands out
 the IP addresses (`dhcp: true`, usually the router). The map marks it "DHCP" and, when
 you are logged in, its detail has **Find devices in its network**: a search of the

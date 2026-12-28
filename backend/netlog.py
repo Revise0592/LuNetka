@@ -44,10 +44,11 @@ that was renamed or removed later still reads right.
 from __future__ import annotations
 
 from .alerts import Event
+from .layout import assign_sockets
 from .schema import Config, Node
 
 # where a config save came from (PUT /api/admin/config?source=…; import has its own endpoint)
-SOURCES = ("settings", "assistant", "wizard", "rename", "import")
+SOURCES = ("settings", "assistant", "wizard", "rename", "map", "import")
 STATE_KINDS = ("down", "up", "reboot", "integration_down", "integration_up", "unwatched")
 CONFIG_KINDS = ("config_created", "site_added", "site_removed", "site_renamed",
                 "node_added", "node_removed", "node_renamed", "node_moved", "node_type_changed",
@@ -127,6 +128,9 @@ def config_entries(old: Config | None, new: Config, source: str | None) -> list[
         if s.id not in new_sites:
             out.append(entry("site_removed", site=s.id, source=source, name=s.name))
 
+    # replugging on the map also numbers the ports of the cables that stayed where they were
+    # (frontend/src/lib/wiring.js, keepOthers): nothing happened to those
+    was, now = (assign_sockets(old), assign_sockets(new)) if source == "map" else ({}, {})
     old_nodes = old.node_map()
     new_ids = {n.id for n in new.nodes}
     for n in new.nodes:
@@ -152,7 +156,7 @@ def config_entries(old: Config | None, new: Config, source: str | None) -> list[
         if n.parent and o.parent and ok != nk:
             out.append(entry("link_changed", n.id, site, source, **base, **{"from": ok, "to": nk}))
         os_, ns = (o.link.socket if o.link else None), (n.link.socket if n.link else None)
-        if os_ != ns and o.parent == n.parent:
+        if os_ != ns and o.parent == n.parent and not (source == "map" and was.get(n.id) == now.get(n.id)):
             out.append(entry("socket_changed", n.id, site, source, **base, parent_name=nname,
                              **{"from": os_, "to": ns}))
         if _monitor(o) != _monitor(n):

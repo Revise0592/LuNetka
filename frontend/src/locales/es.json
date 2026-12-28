@@ -754,6 +754,28 @@
     "port_wan_free": "WAN: libre",
     "antenna": "Wi-Fi: {names}"
   },
+  "wire": {
+    "start": "Cableado",
+    "start_hint": "Cambiar los cables directamente en el mapa",
+    "hint": "Arrastra un dispositivo o un cable a un puerto o a otro dispositivo. Un cable soltado fuera de los dispositivos se desconecta. O toca uno y luego el otro.",
+    "held": "{name}: elige un puerto o un dispositivo.",
+    "held_port": "{name}, puerto {n}: elige el dispositivo que quieres conectar.",
+    "held_own": "{name}: elige otro de sus puertos.",
+    "not_this": "{name} no tiene ningún cable que mover.",
+    "saving": "Guardando…",
+    "moved": "{name} → {to}",
+    "moved_port": "{name} → {to}, puerto {n}",
+    "unplug": "Desconectar",
+    "unplugged": "{name}: desconectado.",
+    "drop_out": "{name}: suelta aquí para desconectar el cable.",
+    "undo": "Deshacer",
+    "undone": "Todo como antes.",
+    "join": "Mover también a {site}",
+    "joined": "{name} está ahora en {site}.",
+    "failed": "No se pudo guardar el cambio.",
+    "login": "Vuelve a iniciar sesión para cambiar el cableado.",
+    "gone": "Ya no se puede conectar: el mapa ha cambiado."
+  },
   "tsmatch": {
     "title": "Estos dispositivos también están en Tailscale",
     "hint": "Conéctalos a la capa de Tailscale: el mapa mostrará cada dispositivo una sola vez, donde realmente está, con una línea de Tailscale y su estado de VPN.",
@@ -1097,6 +1119,7 @@
       "assistant": "propuesta de IA",
       "wizard": "asistente de configuración",
       "rename": "cambio de nombre en el detalle",
+      "map": "el cableado en el mapa",
       "import": "importación de copia"
     },
     "kind": {

@@ -754,6 +754,28 @@
     "port_wan_free": "WAN: vapaa",
     "antenna": "Wi-Fi: {names}"
   },
+  "wire": {
+    "start": "Kaapelointi",
+    "start_hint": "Siirrä kaapeleita suoraan kartalla",
+    "hint": "Vedä laite tai kaapeli porttiin tai toiseen laitteeseen. Laitteiden ulkopuolelle pudotettu kaapeli irrotetaan. Tai napauta ensin toista ja sitten toista.",
+    "held": "{name}: valitse portti tai laite.",
+    "held_port": "{name}, portti {n}: valitse liitettävä laite.",
+    "held_own": "{name}: valitse jokin muu sen porteista.",
+    "not_this": "{name}: ei siirrettävää kaapelia.",
+    "saving": "Tallennetaan…",
+    "moved": "{name} → {to}",
+    "moved_port": "{name} → {to}, portti {n}",
+    "unplug": "Irrota",
+    "unplugged": "{name}: irrotettu.",
+    "drop_out": "{name}: irrota kaapeli päästämällä irti tässä.",
+    "undo": "Kumoa",
+    "undone": "Kaikki on ennallaan.",
+    "join": "Siirrä myös sijaintiin {site}",
+    "joined": "{name}: uusi sijainti on {site}.",
+    "failed": "Muutosta ei voitu tallentaa.",
+    "login": "Kirjaudu uudelleen, jos haluat muuttaa kaapelointia.",
+    "gone": "Tätä ei voi enää liittää: kartta on muuttunut."
+  },
   "tsmatch": {
     "title": "Nämä laitteet ovat myös Tailscalessa",
     "hint": "Yhdistä ne Tailscale-kerrokseen: kartta näyttää silloin jokaisen laitteen vain kerran, siellä missä se oikeasti on, Tailscale-viivan ja VPN-tilan kanssa.",
@@ -1097,6 +1119,7 @@
       "assistant": "tekoälyn ehdotus",
       "wizard": "ohjattu asennus",
       "rename": "uudelleennimeäminen laitteen tiedoissa",
+      "map": "kaapelointi kartalla",
       "import": "varmuuskopion tuonti"
     },
     "kind": {

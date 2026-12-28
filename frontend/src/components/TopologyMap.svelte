@@ -11,6 +11,9 @@
   import { withLinkLabels } from '../lib/linkspeed.js';
   import { pathD, pieces, routeAround, routeLength } from '../lib/route.js';
   import { portPlans, socketBlocks, socketEnds } from '../lib/sockets.js';
+  import { canPull, edgePan, keepPlaces, linkTargets, nearest, pluggable, targetsFor } from '../lib/wiring.js';
+  import CableLayer from './CableLayer.svelte';
+  import WireBar from './WireBar.svelte';
   import {
     DRAG_PX, DRAG_PX_TOUCH, MAX_K, MIN_K, STEP, clampPan, fitView, fromSaved, isDrag, layoutChanged, layoutSig, parseSaved,
     pinchView, startView, toSaved, wheelFactor, wheelIntent, wheelPan, zoomBy, zoomTo,
@@ -23,7 +26,8 @@
    */
   // onsite(kind, siteId): 'site' | 'add' | 'find' | 'newsite' (shown only when canEdit)
   // onmapclick(): a click into the map (not a pan-drag, not the zoom buttons)
-  let { view, nodes, status, onselect, onsite = null, onwidth = null, onmapclick = null, canEdit = false } = $props();
+  // onwire(change): plug a cable (the wiring mode), see `wire` in App.svelte; null = no such mode
+  let { view, nodes, status, onselect, onwire = null, onsite = null, onwidth = null, onmapclick = null, canEdit = false } = $props();
 
   // Width of a location's box: dragged by its right edge (logged-in only),
   // saved through `onwidth(siteId, px | null)`. With a width the rows wrap into
@@ -78,8 +82,14 @@
   // matching @media block in <style>); keep the two numbers in step.
   const COMPACT = '(max-width: 760px)';
 
-  const topSites = $derived(view.sites.filter((s) => s.position !== 'bottom'));
-  const bottomSites = $derived(view.sites.filter((s) => s.position === 'bottom'));
+  // in the wiring mode the cards stay where they were when it was opened (see keepPlaces)
+  let wiring = $state(false);
+  let base = $state.raw(null); // {sites, parents}
+  const parentOf = (id) => nodes[id]?.parent;
+  const drawn = $derived(wiring && base ? keepPlaces(base, view.sites, parentOf) : { sites: view.sites, parents: null });
+  const topSites = $derived(drawn.sites.filter((s) => s.position !== 'bottom'));
+  const bottomSites = $derived(drawn.sites.filter((s) => s.position === 'bottom'));
+  const isTreeLink = (e) => !e.vpn && !e.extra && nodes[e.b]?.parent === e.a;
 
   // The Tailscale layer: a dashed line from the tailnet node to every physical
   // device the backend found in the tailnet (status[id].tailscale.via).
@@ -93,7 +103,7 @@
       }
     }
     // automatic link speeds (status[child].link) fill in what the manual label leaves out
-    const tree = withLinkLabels(view.edges, status, (e) => nodes[e.b]?.parent === e.a, t);
+    const tree = withLinkLabels(view.edges, status, isTreeLink, t);
     return vpn.length ? [...tree, ...vpn] : tree;
   });
   const edgeKey = $derived(edges.map((e) => `${e.a}|${e.b}`).join(','));
@@ -129,7 +139,7 @@
     const off = {};
     for (const el of mapEl.querySelectorAll('.level')) el.style.marginBottom = '';
     if (!compact) {
-      for (const site of view.sites) {
+      for (const site of drawn.sites) {
         const head = mapEl.querySelector(`section.tree[aria-label="${CSS.escape(site.name)}"] .thead`);
         const top = head ? layoutBox(head).b + 8 : -Infinity;
         for (let i = 1; i < site.levels.length; i++) {
@@ -138,8 +148,9 @@
           const eff = (id) => { const b = box(id); const o = off[id] || 0; return b && { ...b, t: b.t + o, b: b.b + o, cy: b.cy + o }; };
           const groups = {};
           for (const id of site.levels[i]) {
-            const p = nodes[id]?.parent;
-            if (p && cardEls[p] && cardEls[id]) (groups[p] ||= []).push(id);
+            const p = drawn.parents ? drawn.parents[id] : parentOf(id);
+            // only under a parent in the same location
+            if (p && cardEls[p] && cardEls[id] && site.levels.some((r) => r.includes(p))) (groups[p] ||= []).push(id);
           }
           let sink = 0;
           const placed = [];
@@ -220,7 +231,7 @@
         const p = box(cardEls[e.a]);
         const q = box(cardEls[e.b]);
         // a tree link into a device with a port count ends in its socket / antenna
-        const ends = !e.vpn && nodes[e.b]?.parent === e.a ? socketEnds(plans, e.a, e.b) : { a: null, b: null };
+        const ends = isTreeLink(e) ? socketEnds(plans, e.a, e.b) : { a: null, b: null };
         const sockA = sockAt(e.a, ends.a);
         const sockB = sockAt(e.b, ends.b);
         // without a socket the line ends on the card's edge (the side facing the
@@ -299,6 +310,244 @@
       obstacles.push({ l: at.lx - size.w / 2, r: at.lx + size.w / 2, t: at.ly - size.h / 2, b: at.ly + size.h / 2 });
     }
     lines = lines.map((e) => (placed.has(e) ? { ...e, ...placed.get(e) } : e));
+  }
+
+  // ---- wiring mode: cables hang and can be replugged (lib/wiring.js, CableLayer) ----
+  // Drag a device, a plug or a port and drop it on a port or a card; or tap one, then the
+  // other (also from the keyboard, and on a phone with a pan in between).
+  // held.mode: 'plug' the parent's end of device `id` · 'own' the device's end of its uplink,
+  // for another of its ports · 'new' a cable from the free `socket` of device `id` ·
+  // 'link' the `end` of an extra `link`, now at device `id`
+  let held = $state.raw(null); // {mode, id, socket?, rope, end, fixed, look, targets: Set}
+  let hot = $state.raw(null); // where it would be plugged now: {id, socket?, wifi?, x, y}
+  let out = $state(false); // pulled over empty space: letting go takes the cable out
+  let landing = $state.raw(null); // dropped and being saved: {id, end, at}: the cable stays there; no `at`: it falls
+  let bar = $state(); // WireBar
+  let layer = $state(); // CableLayer
+  let pointer = null; // {x, y} on the screen
+  let grab = null; // {id: pointerId, sx, sy, touch, what, dragging}
+  const SNAP = 26; // screen px around a port
+  const REACH = 13; // screen px around a plug
+
+  // the name of a line's cable
+  const ropeOf = (e) => (e.extra ? `x|${e.a}|${e.b}|${e.kind}|${e.label || ''}` : e.b);
+  // the lines drawn as hanging cables instead (Wi-Fi, internet and Tailscale stay lines)
+  const hangs = (e) => wiring && (isTreeLink(e) || e.extra) && (e.kind || 'cable') === 'cable';
+  const cables = $derived(!wiring ? [] : lines.filter((e) => hangs(e) && held?.rope !== ropeOf(e)
+    && !(landing?.id === ropeOf(e) && !landing.at)).map((e) => ({
+    id: ropeOf(e), a: landing?.id === ropeOf(e) && landing.end === 'a' ? landing.at : { x: e.x1, y: e.y1 },
+    b: landing?.id === ropeOf(e) && landing.end === 'b' ? landing.at : { x: e.x2, y: e.y2 }, look: linkLook(e), off: isOff(e),
+  })));
+
+  function openWiring() {
+    base = { sites: view.sites, parents: Object.fromEntries(Object.keys(nodes).map((id) => [id, parentOf(id)])) };
+    wiring = true;
+  }
+  export function closeWiring() {
+    drop();
+    wiring = false;
+  }
+  $effect(() => { if (wiring && !(canEdit && onwire)) closeWiring(); });
+  // the device in hand changed or went away meanwhile
+  $effect(() => { if (held && !nodes[held.id]) drop(); });
+
+  function drop() {
+    held = null;
+    hot = null;
+    out = false;
+    grab = null;
+  }
+
+  const toMap = (x, y) => {
+    const { mr, k } = mapScale();
+    return { x: (x - mr.left) / k, y: (y - mr.top) / k };
+  };
+  const place = () => {
+    const { mr, k } = mapScale();
+    const w = wrapEl.getBoundingClientRect();
+    return { k, x: mr.left - w.left, y: mr.top - w.top };
+  };
+  const freeEnd = () => (hot ? { x: hot.x, y: hot.y } : pointer ? toMap(pointer.x, pointer.y) : { ...held.fixed });
+
+  const cableOf = (e, end = 'a') => (e.extra ? { mode: 'link', id: e[end], link: e, end, plug: true } : { mode: 'plug', id: e.b, plug: true });
+
+  // what is under the pointer to be taken: a port, a plug nearby, a card; with a tap also a
+  // cable anywhere along its way (dragging there moves the map). plug: the cable itself was
+  // taken, not a card, so it can be pulled out
+  function thingAt(target, x, y, tap = false) {
+    const card = target?.closest?.('.node');
+    const id = card && Object.keys(cardEls).find((c) => cardEls[c] === card);
+    const key = target?.closest?.('[data-sock]')?.dataset.sock;
+    const pl = id && plans[id];
+    if (pl && key?.startsWith('lan-')) {
+      const s = pl.lan[Number(key.slice(4)) - 1];
+      if (s && !s.id) return { mode: 'new', id, socket: s.n };
+      if (s?.up) return { mode: 'own', id, plug: true };
+      if (s) return { mode: 'plug', id: s.id, plug: true };
+    }
+    if (pl && key === 'over') return { mode: 'plug', id: pl.over[0], plug: true };
+    if (pl && key === 'wifi' && pl.wifi.length === 1) return { mode: 'plug', id: pl.wifi[0], plug: true };
+    const p = toMap(x, y);
+    const mine = lines.filter((e) => e.extra || (isTreeLink(e) && canPull(nodes[e.b])));
+    const ends = mine.flatMap((e) => [{ x: e.x1, y: e.y1, e, end: 'a' }, { x: e.x2, y: e.y2, e, end: 'b' }]);
+    const near = x == null ? null : nearest(ends, p.x, p.y, REACH / mapScale().k);
+    if (near) return cableOf(near.e, near.end);
+    if (id) return { mode: 'plug', id };
+    if (!tap || x == null) return null;
+    const rope = layer?.at(p.x, p.y, REACH / mapScale().k);
+    const way = document.elementsFromPoint(x, y).find((el) => el.classList.contains('hit'));
+    const e = mine.find((l) => ropeOf(l) === (rope || way?.dataset.line));
+    if (!e) return null;
+    return cableOf(e, Math.hypot(e.x1 - p.x, e.y1 - p.y) <= Math.hypot(e.x2 - p.x, e.y2 - p.y) ? 'a' : 'b');
+  }
+
+  function take(what) {
+    const n = nodes[what.id];
+    if (!n || landing) return false;
+    const list = Object.values(nodes);
+    const line = lines.find((e) => e.b === what.id && isTreeLink(e));
+    const { mr, k } = mapScale();
+    const boxOf = (el) => {
+      const r = el.getBoundingClientRect();
+      return { x: (r.left + r.width / 2 - mr.left) / k, y: (r.top + r.height / 2 - mr.top) / k, top: (r.top - mr.top) / k };
+    };
+    if (what.mode === 'new') {
+      const el = cardEls[what.id].querySelector(`[data-sock="lan-${what.socket}"]`);
+      held = { ...what, rope: '+', end: 'b', fixed: boxOf(el), look: plans[what.id].lan[what.socket - 1].sfp ? 'fiber' : 'cable',
+        targets: pluggable(list, what.id) };
+    } else if (what.mode === 'link') {
+      const e = what.link;
+      held = { ...what, rope: ropeOf(e), fixed: what.end === 'a' ? { x: e.x2, y: e.y2 } : { x: e.x1, y: e.y1 }, look: linkLook(e),
+        targets: linkTargets(list, view.edges.filter((l) => l.extra), e, what.end) };
+    } else if (!canPull(n)) {
+      bar?.say('wire.not_this', { name: n.name });
+      return false;
+    } else if (what.mode === 'own') {
+      if (!line) return false;
+      held = { ...what, rope: n.id, end: 'b', fixed: { x: line.x1, y: line.y1 }, look: linkLook(line), targets: new Set([n.id]) };
+    } else {
+      const top = boxOf(cardEls[n.id]);
+      held = { ...what, rope: n.id, end: 'a', fixed: line ? { x: line.x2, y: line.y2 } : { x: top.x, y: top.top },
+        look: linkLook(line || n.link), targets: targetsFor(list, n.id) };
+    }
+    hot = null;
+    out = false;
+    hovered = null;
+    bar?.clear();
+    return true;
+  }
+
+  // where the cable in hand would be plugged: a free port nearby, else the card under the pointer
+  function spotAt(x, y) {
+    if (!held) return null;
+    const { mr, k } = mapScale();
+    const mid = (el) => {
+      const r = el.getBoundingClientRect();
+      return { x: (r.left + r.width / 2 - mr.left) / k, y: (r.top + r.height / 2 - mr.top) / k };
+    };
+    const p = toMap(x, y);
+    const spots = [];
+    if (held.mode === 'plug' || held.mode === 'own') {
+      for (const id of held.targets) {
+        const pl = plans[id];
+        const el = cardEls[id];
+        if (!pl || !el) continue;
+        const r = el.getBoundingClientRect();
+        if (x < r.left - SNAP || x > r.right + SNAP || y < r.top - SNAP || y > r.bottom + SNAP) continue;
+        for (const s of el.querySelectorAll('[data-sock]')) {
+          const key = s.dataset.sock;
+          const n = key.startsWith('lan-') ? Number(key.slice(4)) : 0;
+          const slot = n && pl.lan[n - 1];
+          const mine = slot?.id && (held.mode === 'own' ? slot.up : !slot.up && slot.id === held.id); // where it was: back
+          if (n && (!slot.id || mine)) spots.push({ id, socket: n, ...(mine ? { back: true } : {}), ...mid(s) });
+          else if (key === 'wifi' && held.mode === 'plug') spots.push({ id, wifi: true, ...(pl.wifi.includes(held.id) ? { back: true } : {}), ...mid(s) });
+        }
+      }
+    }
+    const port = nearest(spots, p.x, p.y, SNAP / k);
+    if (port || held.mode === 'own') return port;
+    for (const id of held.targets) {
+      const r = cardEls[id]?.getBoundingClientRect();
+      if (r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return cardSpot(id, { ...p });
+    }
+    return null;
+  }
+  const cardSpot = (id, at) => ({ id, ...at, ...((held.mode === 'link' ? held.id : held.mode === 'plug' && nodes[held.id].parent) === id ? { back: true } : {}) });
+
+  // empty space of the map, away from every card: a cable let go here is taken out
+  function isClear(x, y) {
+    const hits = (r, m) => x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m;
+    return hits(wrapEl.getBoundingClientRect(), 0)
+      && ![...wrapEl.querySelectorAll('.wirebar, .zoomctl')].some((el) => hits(el.getBoundingClientRect(), 0))
+      && !Object.values(cardEls).some((el) => el && hits(el.getBoundingClientRect(), SNAP));
+  }
+
+  function seek() {
+    const spot = pointer ? spotAt(pointer.x, pointer.y) : null;
+    const same = (a, b) => a?.id === b?.id && a?.socket === b?.socket && a?.wifi === b?.wifi && a?.x === b?.x && a?.y === b?.y;
+    if (!same(spot, hot)) hot = spot;
+    out = !!(grab?.dragging && held?.plug && pointer && !spot && isClear(pointer.x, pointer.y));
+  }
+
+  // near the edge the map moves along, so a port outside the viewport can be reached
+  function wireTick(dt) {
+    if (!grab?.dragging || !pointer) return;
+    const w = wrapEl.getBoundingClientRect();
+    const { dx, dy } = edgePan(pointer.x - w.left, pointer.y - w.top, w.width, w.height, dt);
+    if (!dx && !dy) return;
+    nudge();
+    setCam({ ...cam, x: cam.x + dx, y: cam.y + dy });
+    seek();
+  }
+
+  async function plugIn(spot) {
+    const h = held;
+    if (!h) return;
+    if (!spot || spot.back) return drop();
+    const change = h.mode === 'link' ? { link: pure(h.link), end: h.end, to: spot.id } : h.mode === 'own' ? { id: h.id, own: spot.socket }
+      : h.mode === 'new' ? { id: spot.id, to: { parent: h.id, socket: h.socket } }
+        : { id: h.id, to: { parent: spot.id, socket: spot.socket || null, wifi: !!spot.wifi } };
+    landing = { id: h.mode === 'new' ? change.id : h.rope, end: h.end, at: { x: spot.x, y: spot.y } };
+    drop();
+    await bar.run(change);
+    landing = null;
+  }
+
+  const pure = ({ a, b, kind, label }) => ({ a, b, kind, label });
+  const canUnplug = $derived(!!held && (held.mode === 'link' || (held.mode !== 'new' && !!nodes[held.id]?.parent)));
+
+  async function pullOut() {
+    const h = held;
+    if (!canUnplug) return;
+    landing = { id: h.rope };
+    drop();
+    await bar.run(h.mode === 'link' ? { link: pure(h.link) } : { id: h.id, unplug: true });
+    landing = null;
+  }
+
+  // a tap or Enter: take, then plug in
+  function wireTap(ev) {
+    const key = ev.detail === 0; // Enter or Space on a card
+    const r = ev.target.getBoundingClientRect?.();
+    const [x, y] = key && r ? [r.left + r.width / 2, r.top + r.height / 2] : [ev.clientX, ev.clientY];
+    if (!held) {
+      const what = thingAt(ev.target, key ? null : x, y, !key);
+      if (what && take(what)) {
+        pointer = { x, y: y + (key ? 40 : 0) };
+        layer?.wake();
+      }
+      return;
+    }
+    pointer = { x, y };
+    const id = key ? Object.keys(cardEls).find((c) => cardEls[c] === ev.target.closest?.('.node')) : null;
+    const spot = key ? (held.targets.has(id) && held.mode !== 'own' ? cardSpot(id, toMap(x, y)) : null) : spotAt(x, y);
+    if (spot || id === held.id || ev.target.closest?.('.node')) plugIn(spot); // beside the cards it stays in hand
+  }
+
+  function wireKey(ev) {
+    if (!wiring || ev.key !== 'Escape' || ev.defaultPrevented) return;
+    if (held) drop();
+    else closeWiring();
   }
 
   // ---- zoom and pan (lib/zoom.js) -------------------------------------------
@@ -438,7 +687,7 @@
   // keep their own pointer handling. A drag never opens the device drawer: the
   // click after it is swallowed. Pointer capture only once it is a drag, so a
   // plain click still lands on the card.
-  const OWN = '.grip, .tact, .newsite, .zoomctl, input, textarea, select, a';
+  const OWN = '.grip, .tact, .newsite, .zoomctl, .wirebar, input, textarea, select, a';
   const pointers = new Map(); // pointerId → local(ev)
   let pan = null; // {id, sx, sy, start: cam, dragging, touch, over}
   let pinch = null; // {a, b, start: cam, ids}
@@ -452,7 +701,12 @@
     // keys (+ − 0) work once the map was clicked
     if (!ev.target.closest?.('button')) wrapEl.focus({ preventScroll: true });
     pointers.set(ev.pointerId, local(ev));
+    if (wiring && pointers.size === 1 && !held) {
+      const what = thingAt(ev.target, ev.clientX, ev.clientY);
+      if (what) grab = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, touch: ev.pointerType === 'touch', what, dragging: false };
+    }
     if (pointers.size === 2) {
+      if (grab) drop(); // a pinch
       const [[ia, a], [ib, b]] = [...pointers];
       pinch = { a, b, start: { ...cam }, ids: [ia, ib] };
       pan = null;
@@ -466,6 +720,10 @@
   }
 
   function onpointermove(ev) {
+    if (held && (!pointers.size || grab?.dragging)) {
+      pointer = { x: ev.clientX, y: ev.clientY };
+      seek();
+    }
     if (!pointers.has(ev.pointerId)) return;
     const p = local(ev);
     pointers.set(ev.pointerId, p);
@@ -477,6 +735,20 @@
         setCam(pinchView(pinch.start, pinch.a, pinch.b, a, b));
       }
       return;
+    }
+    if (grab?.id === ev.pointerId) {
+      if (grab.dragging || !isDrag(p.cx - grab.sx, p.cy - grab.sy, grab.touch ? DRAG_PX_TOUCH : DRAG_PX)) return;
+      swallow = true;
+      try { wrapEl.setPointerCapture(ev.pointerId); } catch { /* released */ }
+      if (take(grab.what)) {
+        grab.dragging = true;
+        pan = null;
+        pointer = { x: ev.clientX, y: ev.clientY };
+        seek();
+        window.getSelection?.()?.removeAllRanges();
+        return;
+      }
+      grab = null; // nothing to take here: the map moves
     }
     if (!pan || pan.id !== ev.pointerId) return;
     const dx = p.cx - pan.sx;
@@ -504,6 +776,12 @@
 
   function onpointerup(ev) {
     if (!pointers.delete(ev.pointerId)) return;
+    if (grab?.id === ev.pointerId) {
+      if (!grab.dragging) grab = null; // a tap: the click decides (wireTap)
+      else if (ev.type === 'pointercancel') drop();
+      else if (out) pullOut();
+      else { grab = null; plugIn(hot); }
+    }
     if (pinch) {
       pinch = null;
       // the finger left on the glass carries on panning from here
@@ -524,7 +802,9 @@
     ev.preventDefault();
   }
   function onclick(ev) {
-    if (!ev.target.closest?.('.zoomctl')) onmapclick?.();
+    if (ev.target.closest?.('.zoomctl, .wirebar')) return;
+    if (wiring) { if (!ev.target.closest?.(OWN)) wireTap(ev); return; }
+    onmapclick?.();
   }
 
   function onkeydown(ev) {
@@ -569,7 +849,7 @@
   let ro;
 
   $effect(() => {
-    view; edgeKey; labelKey; widths; // re-measure on topology, Tailscale layer, label or box width changes
+    view; drawn; edgeKey; labelKey; widths; // re-measure on topology, Tailscale layer, label or box width changes
     tick().then(() => {
       if (ro) {
         ro.disconnect();
@@ -643,6 +923,8 @@
   });
 </script>
 
+<svelte:window onkeydown={wireKey} />
+
 <!-- one RJ45 jack, the same size on every device: body, opening with the
      latch notch, contacts. Used = a plug in it (filled). -->
 {#snippet rj45()}
@@ -662,6 +944,8 @@
       <span class="sock" class:used={!!x.id} class:up={x.up} class:fiber={x.id && linkLook(nodes[x.up ? id : x.id]?.link) === 'fiber'}
         class:lit={x.id && (x.up ? sockLit(x.id, id) : sockLit(id, x.id))}
         class:down={x.id && !x.up && status[x.id]?.state === 'down'} data-sock="lan-{x.n}"
+        class:open={wiring && !x.id && (!held || (held.mode !== 'new' && held.targets.has(id)))}
+        class:aim={hot?.id === id && hot.socket === x.n}
         title={(x.up ? t('map.port_up', { n: x.n, name: nameOf(x.id) })
           : x.id ? t('map.port', { n: x.n, name: nameOf(x.id) }) : t('map.port_free', { n: x.n })) + (x.sfp ? ' · SFP' : '')}
         >{#if x.sfp}{@render sfp()}{:else}{@render rj45()}{/if}</span>
@@ -710,14 +994,17 @@
             class:dim={neighbours && !neighbours.has(id)}
             class:hl={hovered === id}
             class:off={off(id)}
+            class:aim={held && hot?.id === id && !hot.back}
+            class:cant={held && held.id !== id && !held.targets.has(id)}
+            class:inhand={held?.id === id}
             class:ported={!!pl}
             style:--prows={pl ? Math.max(1, blocks.rows) : null}
             bind:this={cardEls[id]}
-            onmouseenter={() => (hovered = id)}
+            onmouseenter={() => { if (!held) hovered = id; }}
             onmouseleave={() => (hovered = null)}
-            onfocus={() => (hovered = id)}
+            onfocus={() => { if (!held) hovered = id; }}
             onblur={() => (hovered = null)}
-            onclick={() => onselect?.(id)}
+            onclick={() => { if (!wiring) onselect?.(id); }}
           >
             <span class="ic">{@html NODE_ICONS[n.type] || NODE_ICONS.other}</span>
             <span class="nm">{n.name}</span>
@@ -762,7 +1049,7 @@
                     title={t('map.ports_over_title', { names: pl.over.map(nameOf).join(', ') })}>+{pl.over.length}</span>
                 {/if}
                 {#if pl.wifi.length}
-                  <span class="antenna" class:lit={pl.wifi.some((c) => sockLit(id, c))} data-sock="wifi"
+                  <span class="antenna" class:lit={pl.wifi.some((c) => sockLit(id, c)) || (hot?.wifi && hot.id === id)} data-sock="wifi"
                     title={t('map.antenna', { names: pl.wifi.map(nameOf).join(', ') })}>{@html LINK_ICONS.wifi}</span>
                 {/if}
               </span>
@@ -775,7 +1062,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div class="wrap" class:panning bind:this={wrapEl} tabindex="0" role="region"
+<div class="wrap" class:panning class:wiring class:held={!!held} bind:this={wrapEl} tabindex="0" role="region"
   aria-label={t('map.region')} aria-roledescription={t('map.region_role')}
   onpointerdown={onpointerdown} onpointermove={onpointermove} onpointerup={onpointerup} onpointercancel={onpointerup}
   onclickcapture={onclickcapture} onclick={onclick} onkeydown={onkeydown} onfocusin={onfocusin}>
@@ -784,22 +1071,25 @@
     <svg class="edges" width={size.w} height={size.h} viewBox="0 0 {size.w} {size.h}" aria-hidden="true">
       {#each lines as e, i (e.a + '|' + e.b + '|' + i)}
         {@const look = linkLook(e)}
+        {#if !hangs(e)}
         <path class="edge {look} {edgeClass(e)}" class:off={isOff(e)} d={e.d} />
         {#if look === 'fiber'}
           <!-- the dark core makes it a double line: fiber differs from copper without the color too -->
           <path class="core {edgeClass(e)}" d={e.d} />
         {/if}
+        {#if wiring && !e.vpn}<path class="hit" data-line={ropeOf(e)} d={e.d} />{/if}
+        {/if}
       {/each}
       <!-- data flowing inside active links: downlink (parent → device) yellow,
            uplink ochre; faster links flow faster -->
-      {#each lines.filter((e) => isActive(e, status)) as e, i (e.a + '|' + e.b + '|' + i)}
+      {#each lines.filter((e) => !wiring && isActive(e, status)) as e, i (e.a + '|' + e.b + '|' + i)}
         <g class="flow {edgeClass(e)}" style="--dur:{flowSeconds(liveEdge.get(`${e.a}|${e.b}`) || e)}s">
           <path class="down" d={e.d} />
           <path class="up" d={e.back} />
         </g>
       {/each}
     </svg>
-    <div class="labels" aria-hidden="true">
+    <div class="labels" class:gone={wiring} aria-hidden="true">
       {#each lines.filter((e) => e.label) as e, i (e.a + '|' + e.b + '|' + i)}
         <span class="elabel {edgeClass(e)}" style="left:{e.lx}px; top:{e.ly}px">
           <span class="licon k-{linkLook(e)}">{@html LINK_ICONS[linkLook(e)] || ''}</span>{e.label}
@@ -807,7 +1097,7 @@
       {/each}
     </div>
     <svg class="anchors" width={size.w} height={size.h} viewBox="0 0 {size.w} {size.h}" aria-hidden="true">
-      {#each dots as d (d.k)}
+      {#each wiring ? [] : dots as d (d.k)}
         <circle class="adot {d.kind} {d.cls}" class:off={d.off} cx={d.x} cy={d.y} r="3.2" />
       {/each}
     </svg>
@@ -821,6 +1111,15 @@
       {/if}
     </div>
   </div>
+  {#if wiring}
+    <CableLayer bind:this={layer} {cables} {cam} {place} free={freeEnd} ontick={wireTick}
+      held={held && { id: held.rope, end: held.end, fixed: held.fixed, look: held.look }} />
+  {/if}
+  {#if canEdit && onwire}
+    <WireBar bind:this={bar} on={wiring} {onwire} held={held && { mode: held.mode, n: held.socket, out,
+      name: held.link ? `${nameOf(held.link.a)} – ${nameOf(held.link.b)}` : nameOf(held.id) }}
+      onunplug={canUnplug ? pullOut : null} onopen={openWiring} onclose={closeWiring} oncancel={drop} />
+  {/if}
   <div class="zoomctl" role="group" aria-label={t('map.zoom')}>
     <button type="button" onclick={zoomOut} disabled={cam.k <= MIN_K + 1e-6}
       title="{t('map.zoom_out')} (−)" aria-label={t('map.zoom_out')}>−</button>
@@ -853,6 +1152,18 @@
   .map.moving { will-change: transform; }
   .map.smooth { transition: transform 0.18s ease-out; }
   @media (prefers-reduced-motion: reduce) { .map.smooth { transition: none; } }
+
+  /* wiring mode: everything can be taken, free ports shine, what does not fit is dimmed */
+  .wrap.wiring .node { cursor: grab; }
+  .wrap.held, .wrap.held .node { cursor: grabbing; }
+  .node.cant { opacity: 0.35; }
+  .node.aim { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .node.inhand { border-color: var(--accent); border-style: dashed; }
+  .sock.open { --c: var(--green); }
+  .sock.aim { box-shadow: 0 0 0 2.5px var(--accent), 0 0 10px 2px var(--accent); }
+  .labels.gone { visibility: hidden; }
+  /* a line that does not hang: a wider strip to tap (thingAt asks for it by position) */
+  .hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; }
 
   .zoomctl {
     position: absolute; right: 14px; bottom: 14px; z-index: 5; display: flex; align-items: center;

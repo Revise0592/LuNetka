@@ -25,8 +25,8 @@ def test_dockerfile_port_comes_from_env():
     assert f"EXPOSE {DEFAULT_PORT}" in df
     cmd = [line for line in df.splitlines() if line.startswith("CMD ")]
     assert len(cmd) == 1
-    # shell form with exec: variables expand and uvicorn stays PID 1
-    assert cmd[0].startswith("CMD exec uvicorn ")
+    # shell form with exec: variables expand and the server stays PID 1
+    assert cmd[0].startswith("CMD exec python -m backend.serve ")
     assert '--port "$LUNETKA_PORT"' in cmd[0] and '--host "$LUNETKA_HOST"' in cmd[0]
     health = df.split("HEALTHCHECK", 1)[1]
     assert "${LUNETKA_PORT}/api/healthz" in health.split("\n\n", 1)[0]

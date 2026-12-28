@@ -100,7 +100,35 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 11:25: Home Assistant app 0.9.14, the Mac download is 0.9.14 (this commit)
+## 2026-12-28 11:42: A requested stop ends with code 0 (this commit)
+
+**What**
+- New `backend/serve.py`: starts uvicorn for the container and ends with exit code 0 after
+  SIGTERM. The Dockerfile's `CMD` runs `python -m backend.serve` instead of `uvicorn`.
+- `tests/test_serve.py`: a real server gets SIGTERM and must end with 0 after a clean
+  shutdown; a start on a taken port must still be an error.
+
+**Why.** The Home Assistant Supervisor warned at every stop and update that LuNetka "did not
+handle SIGTERM" (exit code 143). LuNetka did shut down cleanly, but uvicorn then puts the
+previous signal handler back and sends itself the same signal again, and the default handler
+kills the process. `serve.py` installs a handler that exits normally before uvicorn starts,
+so the repeated signal ends in it. It also covers a stop while the app is still being
+imported.
+
+**Alternatives.** Turning 143 into 0 in the entrypoint would need a shell that stays around
+as the parent and passes signals on. Calling `uvicorn.run()` with our own arguments would
+drop the `UVICORN_*` variables; `serve.py` calls uvicorn's own command, so they still work.
+
+**Verified.** The old command ends with 143, the new one with 0, also when it is stopped
+during the import. The image built locally ends with 0 after `docker stop`, both with an
+init process (as in Home Assistant, server as PID 7) and without (server as PID 1). Not tried
+in Home Assistant itself. pytest, npm test, check:i18n and the build pass.
+
+**Known limitations.** The warning itself disappears only with the next release, and at the
+stop after it: the update to it still stops the old version. The Mac app has its own launcher
+(`macos/launcher.py`) and did not change.
+
+## 2026-12-28 11:25: Home Assistant app 0.9.14, the Mac download is 0.9.14 (`1b3ed65`)
 
 **What**
 - `homeassistant/lunetka/`: version 0.9.14 and its changelog; the version list in

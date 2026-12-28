@@ -52,7 +52,8 @@ HEALTHCHECK --interval=30s --timeout=4s --start-period=10s \
   CMD h="${LUNETKA_HOST:-0.0.0.0}"; case "$h" in 0.0.0.0|::|"") h=127.0.0.1 ;; *:*) h="[$h]" ;; esac; \
       curl -fsS "http://$h:${LUNETKA_PORT}/api/healthz" || exit 1
 
-# The entrypoint execs the command, and the shell form of CMD execs uvicorn,
-# so uvicorn ends up as PID 1 (it gets SIGTERM directly and shuts down cleanly).
+# The entrypoint execs the command, and the shell form of CMD execs the server,
+# so it ends up as PID 1 (it gets SIGTERM directly and shuts down cleanly).
+# backend.serve is uvicorn that ends with code 0 after such a stop.
 ENTRYPOINT ["/usr/local/bin/lunetka-entrypoint"]
-CMD exec uvicorn backend.main:app --host "$LUNETKA_HOST" --port "$LUNETKA_PORT"
+CMD exec python -m backend.serve --host "$LUNETKA_HOST" --port "$LUNETKA_PORT"

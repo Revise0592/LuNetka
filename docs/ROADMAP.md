@@ -452,8 +452,10 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
 - [x] **Zapojování v mapě** (28. 12. 2026, podnět od uživatele): režim, ve kterém se
       kabely prověsí a jdou přepojit tažením nebo klepnutím (port, karta, anténa,
       jiná lokalita), s vrácením. Fyzika kabelů je převzatá z projektu BORG XS-20.
-- [ ] Později možná: PoE, kabel mezi dvěma zařízeními z „Spoje navíc“ jako
-      obsazený port, optický nebo SFP port WAN u routeru.
+- [x] **Port u každého zařízení na kabelu** (28. 12. 2026): zásuvka RJ45 nebo SFP místo
+      kuličky, v mapě i při zapojování; počet portů i u NAS. Kabel ze „Spojů navíc“
+      se kreslí do volného portu (rozbor sítě ho zatím nepočítá).
+- [ ] Později možná: PoE, optický nebo SFP port WAN u routeru.
 
 ## Fáze 13: Lokality a detail zařízení ✅
 

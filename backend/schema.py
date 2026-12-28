@@ -31,7 +31,7 @@ LINK_KINDS = ("cable", "wifi", "internet", "tailscale")
 # port, a speed and a place in the review like any other cable, it only looks different.
 CABLE_MEDIA = ("fiber",)
 # device types that can have a port count (`Node.ports`); only a router has WAN ports
-PORT_TYPES = ("router", "switch", "ap")
+PORT_TYPES = ("router", "switch", "ap", "nas")
 # device types that run all the time unless `Node.always_on` says otherwise. The rest is switched
 # off, carried away or sleeps (a PC, a TV, a washing machine), or nothing is known about it
 # ("other"). Mirrored in frontend/src/lib/wizard.js (tests/test_always_on.py compares them).
@@ -145,9 +145,9 @@ class ExtraLink(_Model):
 
 
 class Ports(_Model):
-    """Physical ports of a router / switch / access point, drawn as sockets on its card.
+    """Physical ports of a router / switch / access point / NAS, drawn as sockets on its card.
     `lan` counts the RJ45 LAN ports, `sfp` the SFP / SFP+ slots, numbered after them
-    (8 + 2: sockets 1-8 and 9-10); on a switch or AP the cable uplink to the parent
+    (8 + 2: sockets 1-8 and 9-10); on a switch, AP or NAS the cable uplink to the parent
     takes one of them. `wan` (router only) takes the router's own uplink instead."""
     lan: int = Field(ge=0, le=MAX_LAN_PORTS)
     sfp: int | None = Field(default=None, ge=0, le=MAX_LAN_PORTS)  # None = none, left out of the config

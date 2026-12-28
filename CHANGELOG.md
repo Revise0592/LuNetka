@@ -100,7 +100,36 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 12:35: Home Assistant app 0.9.15, the Mac download is 0.9.15 (this commit)
+## 2026-12-28 12:57: Every device on a cable has a port (this commit)
+
+**What**
+- Where a cable meets a card without a port count, the map draws a jack (RJ45, or an SFP slot for
+  fiber) instead of a small circle, also in the wiring mode, where the cable used to end in the
+  air. Several cables on one side get a jack each, side by side; Wi-Fi, internet and Tailscale
+  keep the circle (`spreadJacks` in `frontend/src/lib/sockets.js`).
+- A NAS can have a port count (`ports: {lan, sfp}`), with the fields in the device form. Its ports
+  are on the top edge of the card, towards the switch it hangs on.
+- An extra cable (`links`) takes a free port of a device with a port count, after all the others.
+  The map and the device's detail show it there.
+
+**Why.** The author's map: devices behind a switch had their cable plugged into nothing.
+- Drawn from the cables, not stored: nobody has to fill in "1 port" at every device, and the
+  configuration does not change. Only a NAS often has more ports than cables, so it can be counted.
+- An extra cable takes a port because the second cable of a NAS is just that; with a count of 2 one
+  port would look free and the cable would end beside it.
+
+**Verified.** pytest, npm test, check:i18n and the build pass. In the browser on a scratch copy with
+a made-up network: the map and the wiring mode, a phone-sized window, both cables of a device pulled
+out by their jacks and put back, a cable from and to a port of a NAS, the ports of a NAS set in the
+form, its detail.
+
+**Known limitations**
+- 0.9.15 and older refuse a configuration in which a NAS has a port count.
+- Extra cables take a port only in the picture: the port choice in the device form, the usage in
+  Settings and the network review do not count them. A cable plugged into that port moves them.
+- The texts in ten languages were not read by a native speaker.
+
+## 2026-12-28 12:35: Home Assistant app 0.9.15, the Mac download is 0.9.15 (`bdf1b61`)
 
 **What**
 - `homeassistant/lunetka/`: version 0.9.15 and its changelog; the version list in

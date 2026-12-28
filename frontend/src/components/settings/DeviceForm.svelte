@@ -125,7 +125,7 @@
     <div class="grid2">
       <label class="field"><span>{t('settings.ports_lan')}</span>
         <input class="input" type="number" min="0" max={MAX_LAN_PORTS} step="1" inputmode="numeric"
-          bind:value={node.ports.lan} placeholder={node.type === 'switch' ? '8' : '4'} /></label>
+          bind:value={node.ports.lan} placeholder={{ switch: '8', nas: '1' }[node.type] || '4'} /></label>
       <label class="field"><span>{t('settings.ports_sfp')}</span>
         <input class="input" type="number" min="0" max={MAX_LAN_PORTS} step="1" inputmode="numeric"
           bind:value={node.ports.sfp} placeholder="0" /></label>

@@ -209,7 +209,7 @@ TOOLS: list[dict] = [
                     "copper); link.socket: the parent's port number (the parent needs ports); link.uplink_socket: "
                     "the port number on the device itself where the cable to its parent is (the device needs ports). "
                     "ports.lan counts the RJ45 ports, ports.sfp the SFP / SFP+ slots, which are numbered after them "
-                    "({lan: 8, sfp: 2}: ports 1-8 and 9-10). Device types: " + ", ".join(NODE_TYPE_LIST) + ". "
+                    "({lan: 8, sfp: 2}: ports 1-8 and 9-10); only a router, switch, ap or nas has ports. Device types: " + ", ".join(NODE_TYPE_LIST) + ". "
                     "Returns {proposal: {id, changes, warnings}} or {errors: [{code, path, params}]}. Error "
                     "codes: " + "; ".join(f"{k}: {v}" for k, v in proposals.CODE_MEANINGS.items()) + "; other "
                     "codes are schema checks (socket_out_of_range, socket_taken, parent_cycle, "

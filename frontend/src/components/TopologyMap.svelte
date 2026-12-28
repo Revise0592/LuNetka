@@ -10,7 +10,7 @@
   import { litPath } from '../lib/path.js';
   import { withLinkLabels } from '../lib/linkspeed.js';
   import { pathD, pieces, routeAround, routeLength } from '../lib/route.js';
-  import { portPlans, socketBlocks, socketEnds } from '../lib/sockets.js';
+  import { extraEnds, portPlans, socketBlocks, socketEnds, spreadJacks } from '../lib/sockets.js';
   import { canPull, edgePan, keepPlaces, linkTargets, nearest, pluggable, targetsFor } from '../lib/wiring.js';
   import CableLayer from './CableLayer.svelte';
   import WireBar from './WireBar.svelte';
@@ -103,7 +103,9 @@
       }
     }
     // automatic link speeds (status[child].link) fill in what the manual label leaves out
-    const tree = withLinkLabels(view.edges, status, isTreeLink, t);
+    let x = 0; // the position of an extra link in the config's `links`
+    const own = view.edges.map((e) => (e.extra ? { ...e, x: x++ } : e));
+    const tree = withLinkLabels(own, status, isTreeLink, t);
     return vpn.length ? [...tree, ...vpn] : tree;
   });
   const edgeKey = $derived(edges.map((e) => `${e.a}|${e.b}`).join(','));
@@ -114,7 +116,10 @@
 
   // Routers / switches / APs with a port count (`ports`) draw their sockets on
   // the card; tree lines end in them (see sockets.js and measure()).
-  const plans = $derived(portPlans(nodes));
+  const extras = $derived(view.edges.filter((e) => e.extra));
+  const plans = $derived(portPlans(nodes, extras));
+  // a NAS hangs at the end of its cable: its ports are on the top edge, towards the switch
+  const onTop = (id) => nodes[id]?.type === 'nas';
   const nameOf = (id) => nodes[id]?.name || id;
   const sockLit = (a, b) => !!lit?.edges.has(`${a}|${b}`);
 
@@ -212,12 +217,12 @@
     const rects = Object.fromEntries(Object.entries(cardEls).filter(([, el]) => el).map(([id, el]) => [id, rect(box(el))]));
     const avoid = [...Object.values(rects), ...[...mapEl.querySelectorAll('.thead')].map((el) => rect(box(el)))];
     const bounds = { l: 3, t: 3, r: size.w - 3, b: size.h - 3 };
-    const sideOf = (key) => (key ? (key.startsWith('wan') ? 'top' : 'bottom') : undefined);
+    const sideOf = (id, key) => (key ? (key.startsWith('wan') || (onTop(id) && key.startsWith('lan')) ? 'top' : 'bottom') : undefined);
     let routed = 0;
     const way = (e, ends, sa, sb) => {
       if (e.kind === 'tailscale' || cardEls[e.a].closest('.tree') === cardEls[e.b].closest('.tree')) return null;
-      const a = { x: sa.cx, y: sa.cy, card: rects[e.a], side: sideOf(ends.a) };
-      const b = { x: sb.cx, y: sb.cy, card: rects[e.b], side: sideOf(ends.b) };
+      const a = { x: sa.cx, y: sa.cy, card: rects[e.a], side: sideOf(e.a, ends.a) };
+      const b = { x: sb.cx, y: sb.cy, card: rects[e.b], side: sideOf(e.b, ends.b) };
       const clear = compact ? 4.5 : 8; // the gap between two cards is 10 px on a phone, 18 px elsewhere
       const pts = routeAround(a, b, avoid, { clear, bounds });
       if (!pts) return null;
@@ -225,20 +230,28 @@
       const own = apart ? routeAround(a, b, avoid, { clear: clear + apart, bounds }) : null;
       return own && routeLength(own) < 1.1 * routeLength(pts) ? own : pts;
     };
-    lines = edges
+    const met = edges
       .filter((e) => cardEls[e.a] && cardEls[e.b])
       .map((e) => {
         const p = box(cardEls[e.a]);
         const q = box(cardEls[e.b]);
         // a tree link into a device with a port count ends in its socket / antenna
-        const ends = isTreeLink(e) ? socketEnds(plans, e.a, e.b) : { a: null, b: null };
+        const ends = isTreeLink(e) ? socketEnds(plans, e.a, e.b)
+          : e.extra ? extraEnds(plans, e.a, e.b, e.x) : { a: null, b: null };
         const sockA = sockAt(e.a, ends.a);
         const sockB = sockAt(e.b, ends.b);
         // without a socket the line ends on the card's edge (the side facing the
         // other end), not in its middle under the card
         const anchor = edgeAnchors(sockA || p, sockB || q);
-        const sa = sockA || anchor.a;
-        const sb = sockB || anchor.b;
+        return { e, p, q, ends, sockA, sockB, sa: sockA || anchor.a, sb: sockB || anchor.b };
+      });
+    // a card without a port count: a jack for every cable, side by side (spreadJacks)
+    const cable = (e) => ['cable', 'fiber'].includes(linkLook(e));
+    const loose = met.flatMap((m) => [['sa', m.e.a, m.p, m.q, m.sockA], ['sb', m.e.b, m.q, m.p, m.sockB]]
+      .filter(([, id, , , sock]) => !sock && !plans[id]).map(([key, id, card, to]) => ({ m, key, id, card, to })));
+    spreadJacks(loose.map(({ m, key, id, card, to }) => ({ ...m[key], id, cable: cable(m.e), w: card.w, h: card.h, to })))
+      .forEach((at, i) => { const { m, key } = loose[i]; m[key] = { ...m[key], ...at }; });
+    lines = met.map(({ e, p, q, ends, sockA, sockB, sa, sb }) => {
         let { lx, ly } = labelPoint(p, q);
         // When a row of children wraps, the midpoint of a line to the second
         // row lands behind a card of the first row. Put the label in the gap
@@ -258,7 +271,7 @@
           const k = (ly - sa.cy) / (sb.cy - sa.cy);
           if (k > 0 && k < 1) lx = sa.cx + (sb.cx - sa.cx) * k;
         }
-        const line = { ...e, x1: sa.cx, y1: sa.cy, x2: sb.cx, y2: sb.cy, lx, ly, dotA: !sockA, dotB: !sockB };
+        const line = { ...e, x1: sa.cx, y1: sa.cy, x2: sb.cx, y2: sb.cy, lx, ly, dotA: !sockA, dotB: !sockB, jackA: !!sa.jack, jackB: !!sb.jack };
         const pts = way(e, { a: sockA && ends.a, b: sockB && ends.b }, sa, sb)
           || [{ x: sa.cx, y: sa.cy }, { x: sb.cx, y: sb.cy }];
         if (pts.length > 2) {
@@ -383,6 +396,8 @@
       const s = pl.lan[Number(key.slice(4)) - 1];
       if (s && !s.id) return { mode: 'new', id, socket: s.n };
       if (s?.up) return { mode: 'own', id, plug: true };
+      const e = s?.extra != null && lines.find((l) => l.x === s.extra);
+      if (e) return cableOf(e, e.a === id ? 'a' : 'b');
       if (s) return { mode: 'plug', id: s.id, plug: true };
     }
     if (pl && key === 'over') return { mode: 'plug', id: pl.over[0], plug: true };
@@ -458,7 +473,7 @@
           const key = s.dataset.sock;
           const n = key.startsWith('lan-') ? Number(key.slice(4)) : 0;
           const slot = n && pl.lan[n - 1];
-          const mine = slot?.id && (held.mode === 'own' ? slot.up : !slot.up && slot.id === held.id); // where it was: back
+          const mine = slot?.id && slot.extra == null && (held.mode === 'own' ? slot.up : !slot.up && slot.id === held.id); // where it was: back
           if (n && (!slot.id || mine)) spots.push({ id, socket: n, ...(mine ? { back: true } : {}), ...mid(s) });
           else if (key === 'wifi' && held.mode === 'plug') spots.push({ id, wifi: true, ...(pl.wifi.includes(held.id) ? { back: true } : {}), ...mid(s) });
         }
@@ -907,12 +922,12 @@
   const dots = $derived.by(() => {
     const out = new Map();
     for (const e of lines) {
-      for (const [on, x, y] of [[e.dotA, e.x1, e.y1], [e.dotB, e.x2, e.y2]]) {
+      for (const [on, x, y, jack] of [[e.dotA, e.x1, e.y1, e.jackA], [e.dotB, e.x2, e.y2, e.jackB]]) {
         if (!on) continue;
         const k = `${Math.round(x)},${Math.round(y)}`;
         const cls = edgeClass(e);
         const d = out.get(k);
-        if (!d) out.set(k, { k, x, y, kind: linkLook(e), cls, off: isOff(e) });
+        if (!d) out.set(k, { k, x, y, jack, kind: linkLook(e), cls, off: isOff(e) });
         else {
           if (cls === 'hl' || (cls === '' && d.cls === 'dim')) d.cls = cls;
           if (!isOff(e)) d.off = false;
@@ -941,8 +956,8 @@
 {#snippet socketRow(id, slots)}
   <span class="prow">
     {#each slots as x (x.n)}
-      <span class="sock" class:used={!!x.id} class:up={x.up} class:fiber={x.id && linkLook(nodes[x.up ? id : x.id]?.link) === 'fiber'}
-        class:lit={x.id && (x.up ? sockLit(x.id, id) : sockLit(id, x.id))}
+      <span class="sock" class:used={!!x.id} class:up={x.up} class:fiber={x.id && linkLook(x.extra != null ? extras[x.extra] : nodes[x.up ? id : x.id]?.link) === 'fiber'}
+        class:lit={x.id && (x.up ? sockLit(x.id, id) : sockLit(id, x.id) || (x.extra != null && sockLit(x.id, id)))}
         class:down={x.id && !x.up && status[x.id]?.state === 'down'} data-sock="lan-{x.n}"
         class:open={wiring && !x.id && (!held || (held.mode !== 'new' && held.targets.has(id)))}
         class:aim={hot?.id === id && hot.socket === x.n}
@@ -998,6 +1013,7 @@
             class:cant={held && held.id !== id && !held.targets.has(id)}
             class:inhand={held?.id === id}
             class:ported={!!pl}
+            class:ontop={onTop(id)}
             style:--prows={pl ? Math.max(1, blocks.rows) : null}
             bind:this={cardEls[id]}
             onmouseenter={() => { if (!held) hovered = id; }}
@@ -1097,10 +1113,16 @@
       {/each}
     </div>
     <svg class="anchors" width={size.w} height={size.h} viewBox="0 0 {size.w} {size.h}" aria-hidden="true">
-      {#each wiring ? [] : dots as d (d.k)}
+      {#each dots.filter((d) => !d.jack && !wiring) as d (d.k)}
         <circle class="adot {d.kind} {d.cls}" class:off={d.off} cx={d.x} cy={d.y} r="3.2" />
       {/each}
     </svg>
+    <div class="jacks" aria-hidden="true">
+      {#each dots.filter((d) => d.jack) as d (d.k)}
+        <span class="sock used jack {d.cls}" class:fiber={d.kind === 'fiber'} class:lit={d.cls === 'hl'} class:off={d.off}
+          style="left:{d.x}px; top:{d.y}px">{#if d.kind === 'fiber'}{@render sfp()}{:else}{@render rj45()}{/if}</span>
+      {/each}
+    </div>
     <div class="scene">
       {#if topSites.length}
         <div class="top">{#each topSites as site (site.id)}{@render tree(site)}{/each}</div>
@@ -1248,6 +1270,12 @@
   /* every socket has the same size on every device (13 × 11 px); longer rows
      wrap after 8 (socketRows), so a 16-port switch gets two rows */
   .node.ported { padding-bottom: calc(8px + var(--prows, 1) * 14px); }
+  /* a NAS: the ports are on the top edge, further rows below the first */
+  .node.ported.ontop { padding-top: calc(11px + (var(--prows, 1) - 1) * 14px); padding-bottom: 11px; }
+  .ontop .ports { top: -6px; bottom: auto; align-items: flex-start; }
+  .ontop .prows { flex-direction: column; }
+  .ontop .pblocks { align-items: flex-start; }
+  .ontop .pblocks.stacked { flex-direction: column; }
   .pinfo { font-size: 9.5px; color: var(--muted); margin-top: 3px; letter-spacing: 0.01em; }
   .pinfo.over { color: var(--red); }
   .ports {
@@ -1334,7 +1362,10 @@
 
   .labels { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
   /* above the cards: the dot sits on the card's border */
-  .anchors { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .anchors, .jacks { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  /* the port of a device without a port count, where its cable ends */
+  .jack { position: absolute; transform: translate(-50%, -50%); }
+  .jack.off { opacity: 0.5; } .jack.dim { opacity: 0.15; }
   .adot { fill: var(--bg); stroke-width: 1.6; stroke: var(--cable); transition: opacity 0.15s; }
   .adot.fiber { stroke: var(--fiber); }
   .adot.wifi { stroke: var(--wifi); } .adot.internet { stroke: var(--net); } .adot.tailscale { stroke: var(--ts); }

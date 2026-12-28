@@ -630,7 +630,7 @@
   <Drawer node={selected ? nodes[selected] : null} status={selected ? status[selected] : null}
     onclose={() => { selected = null; closeLog(); }}
     onback={logOpen ? () => (selected = null) : null} backLabel={t('log.title')}
-    ports={selected ? portPlan(nodes[selected], nodes) : null}
+    ports={selected ? portPlan(nodes[selected], nodes, data.config.links) : null}
     socket={selected ? socketOf(portPlan(nodes[nodes[selected]?.parent], nodes), selected) : null}
     parent={selected ? nodes[nodes[selected]?.parent] : null} mine={!!selected && !can.on && me?.node === selected && !me?.local}
     {nameOf} ondone={loadStatus}

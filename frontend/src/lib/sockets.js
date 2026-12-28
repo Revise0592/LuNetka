@@ -1,11 +1,11 @@
-// Port counts of routers / switches / APs (`node.ports` in the config), drawn as
+// Port counts of routers / switches / APs / NAS (`node.ports` in the config), drawn as
 // sockets on the device's card. Pure helpers, tested with `npm test`.
 // (`ports.js` is the open-port scan; this is the physical ports.)
 
 import { linkLook } from './links.js';
 
 /** Device types that can have a port count; only a router has WAN ports (backend/schema.py). */
-export const PORT_TYPES = ['router', 'switch', 'ap'];
+export const PORT_TYPES = ['router', 'switch', 'ap', 'nas'];
 export const MAX_LAN_PORTS = 52;
 export const MAX_WAN_PORTS = 2;
 
@@ -32,10 +32,13 @@ const wired = (kind) => kind === 'cable' || kind === 'internet';
  *   taken) is treated as no pin.
  * - Wi-Fi children go to the antenna (`wifi`); Tailscale children take no port.
  *
+ * - Extra cables (`links`, the config's list) take what is left after all of these, like the
+ *   second cable of a NAS. They are only drawn there: the backend does not count them.
+ *
  * nodes: {id: node} or [node]
- * → {lan: [{n, id, up, pinned, sfp?}], wan: [{n, id, up}], total, used, free, over: [id], wifi: [id], up: 'wan'|'lan'|null}
+ * → {lan: [{n, id, up, pinned, sfp?, extra?: index in links}], wan: [{n, id, up}], total, used, free, over: [id], wifi: [id], up: 'wan'|'lan'|null}
  */
-export function portPlan(node, nodes) {
+export function portPlan(node, nodes, links = []) {
   if (!node?.ports || !PORT_TYPES.includes(node.type)) return null;
   const rj45 = Math.max(0, Math.min(MAX_LAN_PORTS, Number(node.ports.lan) || 0));
   const total = Math.max(rj45, Math.min(MAX_LAN_PORTS, rj45 + (Number(node.ports.sfp) || 0)));
@@ -83,6 +86,11 @@ export function portPlan(node, nodes) {
     if (free) free.id = c.id;
     else over.push(c.id);
   }
+  links.forEach((l, i) => {
+    if ((l.kind || 'cable') !== 'cable' || l.a === l.b || (l.a !== node.id && l.b !== node.id)) return;
+    const free = freeFor({ link: l });
+    if (free) Object.assign(free, { id: l.a === node.id ? l.b : l.a, extra: i });
+  });
   const wifi = kids.filter((c) => kindOf(c) === 'wifi').map((c) => c.id);
   const used = lan.filter((s) => s.id).length;
   return { lan, wan, total, used, free: total - used, over, wifi, up };
@@ -104,7 +112,7 @@ export function uplinkPinOf(n) {
 
 /** The LAN socket `childId` sits in on `plan`'s device, or null. */
 export function socketOf(plan, childId) {
-  return plan?.lan.find((x) => x.id === childId && !x.up)?.n ?? null;
+  return plan?.lan.find((x) => x.id === childId && !x.up && x.extra == null)?.n ?? null;
 }
 
 /**
@@ -135,11 +143,11 @@ export function uplinkChoices(node, nodes) {
 }
 
 /** Port plans of every device that has a port count: {id: plan}. */
-export function portPlans(nodes) {
+export function portPlans(nodes, links = []) {
   const out = {};
   const list = Array.isArray(nodes) ? nodes : Object.values(nodes || {});
   for (const n of list) {
-    const p = portPlan(n, list);
+    const p = portPlan(n, list, links);
     if (p) out[n.id] = p;
   }
   return out;
@@ -155,7 +163,7 @@ export function socketEnds(plans, a, b) {
   const pb = plans[b];
   let ka = null;
   if (pa) {
-    const s = pa.lan.find((x) => x.id === b && !x.up);
+    const s = pa.lan.find((x) => x.id === b && !x.up && x.extra == null);
     if (s) ka = `lan-${s.n}`;
     else if (pa.over.includes(b)) ka = 'over';
     else if (pa.wifi.includes(b)) ka = 'wifi';
@@ -166,6 +174,43 @@ export function socketEnds(plans, a, b) {
     if (s) kb = `${pb.up}-${s.n}`;
   }
   return { a: ka, b: kb };
+}
+
+/** The same for the extra link a – b with this index in the config's `links`. */
+export function extraEnds(plans, a, b, index) {
+  const key = (id) => {
+    const s = plans[id]?.lan.find((x) => x.extra === index);
+    return s ? `lan-${s.n}` : null;
+  };
+  return { a: key(a), b: key(b) };
+}
+
+/**
+ * A device without a port count still has a port for every cable in it: where the line meets
+ * the card's edge a jack is drawn. Several cables on one side get one each, next to each other
+ * in the order of where they lead; everything else on that side (Wi-Fi, internet, Tailscale)
+ * shares one place after them.
+ * ends: [{id, side, cable, cx, cy, w, h, to: {cx, cy}}] (w, h: the card) → [{cx, cy, jack}]
+ */
+export function spreadJacks(ends) {
+  const out = ends.map((e) => ({ cx: e.cx, cy: e.cy, jack: !!e.cable }));
+  const groups = new Map();
+  ends.forEach((e, i) => {
+    const k = `${e.id}|${e.side}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(i);
+  });
+  for (const list of groups.values()) {
+    const first = ends[list[0]];
+    const [axis, room, size] = first.side === 'left' || first.side === 'right' ? ['cy', first.h, 13] : ['cx', first.w, 15];
+    const places = list.filter((i) => ends[i].cable).sort((i, j) => ends[i].to[axis] - ends[j].to[axis]).map((i) => [i]);
+    if (!places.length) continue;
+    const rest = list.filter((i) => !ends[i].cable);
+    if (rest.length) places.push(rest);
+    const step = Math.min(size, (room - 24) / places.length);
+    places.forEach((ids, n) => ids.forEach((i) => { out[i][axis] += (n - (places.length - 1) / 2) * step; }));
+  }
+  return out;
 }
 
 /** Rows of LAN sockets on the card: at most `per` sockets a row (the socket size is fixed). */

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  cleanPorts, cleanSocket, cleanUplinkSocket, pinOf, portPlan, portPlans, socketBlocks, socketChoices, socketEnds, socketOf, socketRows,
+  extraEnds, spreadJacks, cleanPorts, cleanSocket, cleanUplinkSocket, pinOf, portPlan, portPlans, socketBlocks, socketChoices, socketEnds, socketOf, socketRows,
   uplinkChoices,
 } from '../src/lib/sockets.js';
 
@@ -56,7 +56,7 @@ test('more cable children than ports: the rest overflow', () => {
 
 test('no port count, wrong type or a Wi-Fi uplink', () => {
   assert.equal(portPlan({ id: 'r', type: 'router' }, []), null);
-  assert.equal(portPlan({ id: 'n', type: 'nas', ports: { lan: 2 } }, []), null);
+  assert.equal(portPlan({ id: 'n', type: 'desktop', ports: { lan: 2 } }, []), null);
   assert.equal(portPlan({ id: 'r', type: 'router', ports: { lan: 0 } }, []), null);
   const mesh = portPlan({ id: 'ap', type: 'ap', parent: 'r', link: { kind: 'wifi' }, ports: { lan: 1 } }, []);
   assert.equal(mesh.up, null);
@@ -94,7 +94,8 @@ test('cleanPorts: form values to config', () => {
   assert.deepEqual(cleanPorts('switch', 99, 0), { lan: 52 });
   assert.equal(cleanPorts('switch', '', ''), undefined);
   assert.equal(cleanPorts('switch', '0', ''), undefined);
-  assert.equal(cleanPorts('nas', '4', ''), undefined);
+  assert.equal(cleanPorts('desktop', '4', ''), undefined);
+  assert.deepEqual(cleanPorts('nas', '2', '1', '1'), { lan: 2, sfp: 1 });
 });
 
 // ---------------------------------------------------------------- pinned sockets (link.socket)
@@ -203,4 +204,26 @@ test('cleanPorts and socketBlocks with SFP slots', () => {
   assert.deepEqual(socketBlocks(lan(24, 4)), { rj45: [[0, 8], [8, 16], [16, 24]], sfp: [[24, 26], [26, 28]], stacked: false, rows: 3 });
   assert.deepEqual(socketBlocks(lan(8, 24)), { rj45: [[0, 8]], sfp: [[8, 16], [16, 24], [24, 32]], stacked: true, rows: 4 });
   assert.deepEqual(socketBlocks(lan(0, 8)), { rj45: [], sfp: [[0, 8]], stacked: false, rows: 1 });
+});
+
+test('a NAS with ports: the uplink first, then the extra cables; without a free port they get none', () => {
+  const nodes = [{ id: 'sw', type: 'switch', ports: { lan: 3 } }, { id: 'nas', type: 'nas', parent: 'sw', ports: { lan: 1, sfp: 1 } },
+    { id: 'tv', parent: 'sw' }];
+  const links = [{ a: 'nas', b: 'tv', kind: 'tailscale' }, { a: 'tv', b: 'nas', medium: 'fiber' }, { a: 'nas', b: 'sw' }];
+  const plans = portPlans(nodes, links);
+  assert.deepEqual(plans.nas.lan.map((x) => [x.id, x.up, x.extra]), [['sw', true, undefined], ['tv', false, 1]]);
+  assert.deepEqual(plans.sw.lan.map((x) => [x.id, x.extra]), [['nas', undefined], ['tv', undefined], ['nas', 2]]);
+  assert.deepEqual(extraEnds(plans, 'tv', 'nas', 1), { a: null, b: 'lan-2' });
+  assert.deepEqual(extraEnds(plans, 'nas', 'sw', 2), { a: null, b: 'lan-3' });
+  assert.deepEqual(socketEnds(plans, 'sw', 'nas'), { a: 'lan-1', b: 'lan-1' });
+  assert.equal(socketOf(plans.nas, 'tv'), null);
+});
+
+test('jacks of a card without a port count: one per cable, side by side, the rest after them', () => {
+  const at = (id, side, cable, x, to) => ({ id, side, cable, cx: x, cy: 50, w: 176, h: 50, to: { cx: to, cy: 200 } });
+  const out = spreadJacks([at('m', 'bottom', true, 100, 300), at('m', 'bottom', false, 100, 0), at('m', 'bottom', true, 100, 20),
+    at('m', 'top', false, 100, 100), at('pc', 'top', true, 40, 100)]);
+  assert.deepEqual(out.map((p) => [p.cx, p.cy, p.jack]), [[100, 50, true], [115, 50, false], [85, 50, true], [100, 50, false], [40, 50, true]]);
+  const many = spreadJacks(Array.from({ length: 30 }, (_, i) => at('h', 'bottom', true, 100, i)));
+  assert.ok(many[0].cx > 12 && many[29].cx < 188);
 });

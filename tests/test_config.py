@@ -217,8 +217,10 @@ def test_ports_need_a_lan_count():
     assert codes(with_ports("router", {"wan": 1})) == ["field_required"]
 
 
-def test_ports_only_on_router_switch_ap():
-    assert codes(with_ports("nas", {"lan": 2})) == ["ports_wrong_type"]
+def test_ports_only_on_router_switch_ap_nas():
+    assert parse_config(with_ports("nas", {"lan": 2, "sfp": 1}))
+    assert codes(with_ports("nas", {"lan": 2, "wan": 1})) == ["ports_wan_router_only"]
+    assert codes(with_ports("nas", {"lan": 2}, type="desktop")) == ["ports_wrong_type"]
     parse_config(with_ports("nas", {"lan": 8}, type="ap"))
 
 

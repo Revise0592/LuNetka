@@ -145,7 +145,7 @@ export function siteSummary(siteId, nodes, status = {}, generic = []) {
   let ports = null;
   for (const n of list) {
     const plan = portPlan(n, nodes);
-    if (!plan || n.type === 'ap') continue;
+    if (!plan || !['router', 'switch'].includes(n.type)) continue;
     ports = { used: (ports?.used || 0) + plan.used, total: (ports?.total || 0) + plan.total };
   }
 

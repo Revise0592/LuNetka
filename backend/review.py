@@ -217,7 +217,7 @@ def slow_links(cfg: Config, status: dict[str, dict], **_) -> list[Finding]:
 
 
 def port_overflow(cfg: Config, **_) -> list[Finding]:
-    """More cable devices than a router / switch / AP has ports (the "+N" on
+    """More cable devices than a router / switch / AP / NAS has ports (the "+N" on
     its card): the count is wrong or something is plugged in elsewhere."""
     sockets = assign_sockets(cfg)
     out = []

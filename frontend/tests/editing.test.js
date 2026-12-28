@@ -137,7 +137,7 @@ test('cleanNode keeps a port count only where it belongs', () => {
   const base = { id: 'r', name: 'R', site: 'home', parent: '' };
   assert.deepEqual(cleanNode({ ...base, type: 'router', ports: { lan: '4', wan: '1' } }).ports, { lan: 4, wan: 1 });
   assert.deepEqual(cleanNode({ ...base, type: 'switch', ports: { lan: 16, wan: 1 } }).ports, { lan: 16 });
-  assert.equal('ports' in cleanNode({ ...base, type: 'nas', ports: { lan: 4 } }), false);
+  assert.equal('ports' in cleanNode({ ...base, type: 'desktop', ports: { lan: 4 } }), false);
   assert.equal('ports' in cleanNode({ ...base, type: 'router', ports: { lan: '', wan: '' } }), false);
   assert.equal('ports' in cleanNode({ ...base, type: 'router' }), false);
 });

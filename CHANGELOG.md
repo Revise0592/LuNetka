@@ -100,7 +100,25 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 12:15: The legend starts folded (this commit)
+## 2026-12-28 12:31: Version 0.9.15 (this commit, tag `v0.9.15`)
+
+**Why.** The user asked for a release after trying the wiring mode.
+
+**What 0.9.15 contains since 0.9.14**
+- **Wiring on the map.** Logged in, the "Wiring" button lets the cables hang loose. A device or a
+  plug can be dragged (or tapped) to another port, device or location, and a cable or an extra link
+  can be taken out. Every change is saved at once and can be undone.
+- **A device plugged into another location, or into nothing,** is drawn at the bottom of its own
+  location instead of the top.
+- **The legend** starts folded on a computer too. A choice already made in a browser stays.
+- **A requested stop** of the server ends with code 0, not as an error.
+
+**Verified.** pytest, npm test, check:i18n and the build with the new version. The configuration
+format did not change, so 0.9.14 can read what 0.9.15 saved.
+
+**Known limitations.** Wiring was not tried with a finger on a real phone.
+
+## 2026-12-28 12:15: The legend starts folded (`74fbbb5`)
 
 - The legend is folded until it is opened, on a computer too (so far only on a phone).
   **Why:** the author asked for it; the folded line still shows all the swatches, and the map gets

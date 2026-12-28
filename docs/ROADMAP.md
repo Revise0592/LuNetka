@@ -644,6 +644,8 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
       (data předána 568); zkušební katalogová aplikace pinguje i při
       `ping_group_range` = `1 0`, najde zařízení, čte UPnP a Tailscale,
       zapisuje jako 568
+- [x] Vydání 0.9.15 (28. 12. 2026): zapojování kabelů přímo v mapě, legenda
+      na začátku sbalená
 - [x] Vydání 0.9.14 (28. 12. 2026): SFP porty a optika, čáry kolem karet, role DHCP
       serveru
 - [x] Vydání 0.9.13 (24. 12. 2026): „Není v síti“ u telefonů a notebooků, změny

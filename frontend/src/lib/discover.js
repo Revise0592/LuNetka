@@ -18,8 +18,9 @@ export function knownAddresses(items) {
 
 export const isKnown = (known, ...addresses) => addresses.some((a) => norm(a) && known.has(norm(a)));
 
-/** Phones and laptops are usually on Wi-Fi, everything else on a cable. */
-export const linkFor = (type) => (type === 'phone' || type === 'laptop' ? 'wifi' : 'cable');
+/** Phones, laptops, TVs, streamers and speakers are usually on Wi-Fi, everything else on a cable. */
+export const WIFI_TYPES = ['phone', 'laptop', 'tv', 'streamer', 'speaker'];
+export const linkFor = (type) => (WIFI_TYPES.includes(type) ? 'wifi' : 'cable');
 
 /** Link of a found device: also Wi-Fi when it uses a random ("private") MAC,
  * which phones and laptops do per Wi-Fi network. */
@@ -133,7 +134,9 @@ export function scanSiteNodes(found, siteId, takenIds, labels, gateway = '') {
  * already in it are kept.
  */
 export function applyScanToSite(site, found, gateway = '', newDevice) {
-  const router = pickRouter(found, gateway || site.router.address);
+  let router = pickRouter(found, gateway || site.router.address);
+  // the site has its router already: another one (a mesh node, the provider's box) is a device
+  if (router && site.router.address.trim() && norm(site.router.address) !== norm(router.ip)) router = null;
   if (router) {
     if (!site.router.address.trim()) site.router.address = router.ip;
     if (!site.router.name.trim()) site.router.name = router.name;
@@ -162,6 +165,43 @@ export function applyScanToSite(site, found, gateway = '', newDevice) {
       ...(f.hostname ? { hostname: f.hostname } : {}), ...(check ? (check.port ? { port: check.port } : {}) : { noCheck: true }),
       ...(check?.type === 'unifi' ? { unifi: true } : {}) });
   }
+  return site;
+}
+
+/**
+ * The wizard's found list is the choice itself: the ticked devices are on the
+ * proposed map, with no button to press. Called on every change of the list:
+ * what the list put there and is no longer ticked leaves, the rest follows the
+ * list's names and types, new ticks are added. What the user wrote by hand stays.
+ */
+export function syncScanToSite(site, found, newDevice) {
+  const want = new Map(found.map((f) => [norm(f.ip), f]));
+  const gone = (x) => x.fromScan && !want.has(norm(x.address));
+  if (site.devices.some(gone)) site.devices = site.devices.filter((d) => !gone(d));
+  for (const slot of [site.switch, site.ap]) {
+    if (slot.enabled && gone(slot)) {
+      Object.assign(slot, { enabled: false, name: '', address: '', fromScan: false });
+      delete slot.hostname; delete slot.unifi;
+    }
+  }
+  if (gone(site.router)) {
+    Object.assign(site.router, { name: '', address: '', fromScan: false });
+    delete site.router.hostname;
+  }
+  const parts = () => [site.router, site.switch, site.ap, ...site.devices];
+  for (const x of parts()) {
+    const f = x.fromScan && want.get(norm(x.address));
+    if (!f) continue;
+    if (x.name !== (f.name || f.ip)) x.name = f.name || f.ip;
+    if (site.devices.includes(x) && f.type && x.type !== f.type) x.type = f.type;
+  }
+  const before = new Set(parts().map((x) => norm(x.address)).filter(Boolean));
+  applyScanToSite(site, found, site.router.address, newDevice);
+  for (const x of parts()) {
+    const a = norm(x.address);
+    if (a && want.has(a) && !before.has(a)) x.fromScan = true;
+  }
+  site.scanPicked = found.map((f) => f.ip);
   return site;
 }
 
@@ -235,14 +275,23 @@ export const CONFIDENCE = ['strong', 'medium', 'weak', 'guess'];
 
 /** Review rows from search results. `fallback`: the parent key for a device with
  * no suggestion (the "Connect to" choice, or the found router). Nothing starts
- * confirmed. */
-export function reviewRows(results, { known = new Set(), nodes = [], fallback = '', nameFor = (r) => r.name } = {}) {
+ * confirmed, unless `preconfirm` (the wizard): then everything but the devices that
+ * come and go (phones, laptops, the ones that do not answer ping). */
+export function reviewRows(results, { known = new Set(), nodes = [], fallback = '', nameFor = (r) => r.name, preconfirm = false } = {}) {
   return results.map((r) => {
     const k = onTheMap(r, { known, nodes, results });
     const suggested = parentKey(r.suggestion?.parent);
     const own = fallback === `ip:${r.ip}`; // the found router itself: it has no parent here
-    return { ...r, name: nameFor(r), known: k, confirmed: false, parentKey: suggested || (own ? '' : fallback) || '' };
+    return { ...r, name: nameFor(r), known: k, confirmed: preconfirm && !k && !isTransient(r),
+      parentKey: suggested || (own ? '' : fallback) || '', fallbackParent: !suggested && !own };
   });
+}
+
+/** The "connect to" choice changed: rows that were only there for want of a better
+ * place move along; a parent the user or the search picked stays. Changes rows in place. */
+export function moveFallback(rows, from, to) {
+  for (const r of rows) if (r.fallbackParent && !r.known && r.parentKey === from) r.parentKey = to;
+  return rows;
 }
 
 const HUBS = new Set(['router', 'modem5g', 'switch', 'ap', 'hub']);
@@ -328,6 +377,9 @@ export function confirmedNodes(rows, takenIds, fallback, nodes = [], ids = {}) {
     if (key.startsWith('node:') && nodes.some((n) => n.id === key.slice(5))) return key.slice(5);
     if (key.startsWith('ip:') && !seen.has(key)) {
       seen.add(key);
+      // added in an earlier batch of the same search: it is a node on the map now
+      const onMap = nodes.find((n) => norm(n.address) === norm(key.slice(3)));
+      if (onMap) return onMap.id;
       const r = byIp.get(key.slice(3));
       if (r) return resolve(r.parentKey || '', seen);
     }
@@ -360,4 +412,46 @@ export function wizardVia(row, site) {
   if (ip && site.switch.enabled && norm(site.switch.address) === norm(ip)) return 'switch';
   if (ip && site.ap.enabled && norm(site.ap.address) === norm(ip)) return 'ap';
   return 'router';
+}
+
+// ---------------------------------------------------------------- open services in plain words
+// The search probes a fixed list of ports (PROBE_PORTS in backend/discovery.py). A
+// newcomer reads "shares files", an admin wants the number: both are always shown,
+// "shares files (445) · web interface (80, 443)".
+const SERVICE_OF = { 22: 'ssh', 80: 'web', 443: 'web', 445: 'files', 548: 'files', 2049: 'files', 554: 'camera',
+  631: 'print', 9100: 'print', 1883: 'mqtt', 3389: 'rdp', 5001: 'dsm', 8006: 'proxmox', 7000: 'airplay',
+  8001: 'samsung', 8123: 'ha', 32400: 'plex', 62078: 'apple' };
+
+/** [{service, ports: [..]}] in the order of the first port of each service; a port the
+ * list does not know is its own entry with service ''. Port 5000 is AirPlay on Apple
+ * devices (with 7000 or 62078) and the web interface of a Synology NAS otherwise. */
+export function portServices(ports) {
+  const list = [...new Set((ports || []).map(Number).filter((p) => Number.isInteger(p) && p > 0))];
+  const apple = list.includes(7000) || list.includes(62078);
+  const out = [];
+  for (const p of list) {
+    const service = p === 5000 ? (apple ? 'airplay' : 'dsm') : SERVICE_OF[p] || '';
+    const hit = service && out.find((x) => x.service === service);
+    if (hit) hit.ports.push(p);
+    else out.push({ service, ports: [p] });
+  }
+  return out;
+}
+
+/** "shares files (445) · web interface (80, 443)": the text for a found device's row. */
+export const portsText = (ports, t) => portServices(ports)
+  .map((x) => (x.service ? `${t(`discover.service.${x.service}`)} (${x.ports.join(', ')})` : String(x.ports[0]))).join(' · ');
+
+/**
+ * Devices confirmed in the search of a location that was empty when the search began.
+ * The first batch becomes the location's tree (internet → router → devices); a later
+ * batch joins what the first one made (`siteParent`: where devices of that location
+ * hang now) instead of a second internet and router. `mapped`: the searched network's
+ * router already on the map, in another location.
+ */
+export function siteBatch(items, siteId, nodes, labels, { mapped = null, siteParent = '' } = {}) {
+  const ids = nodes.map((n) => n.id);
+  if (mapped) return confirmedNodes(items, ids, mapped.id, nodes);
+  if (siteParent) return confirmedNodes(items, ids, siteParent, nodes);
+  return scanSiteNodes(items, siteId, ids, labels);
 }

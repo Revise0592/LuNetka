@@ -10,20 +10,27 @@
 
   let done = $state.raw(null); // what `onwire` returned for the last change
   let error = $state.raw(null); // {key, params}
+  let note = $state.raw(null); // {key, params}: said while a cable is in hand (it stays there)
   let busy = $state(false);
 
   export function clear() {
     error = null;
+    note = null;
     if (!busy) done = null;
   }
   export function say(key, params) {
     done = null;
     error = { key, params };
   }
+  /** Why the cable in hand cannot go where it was just put; shown until it is taken again or let go. */
+  export function warn(key, params) {
+    note = { key, params };
+  }
   export async function run(change) {
     const before = change.join ? done?.before : null;
     busy = true;
     error = null;
+    note = null;
     try {
       const res = await onwire(change);
       // Undo after "Move to …" takes back both
@@ -34,6 +41,8 @@
       error = { key: e?.key || 'wire.failed' };
     }
     busy = false;
+    // the mode was closed while this was being saved: no Undo left over for the next opening
+    if (!on) done = null;
   }
   function close() {
     clear();
@@ -41,7 +50,8 @@
   }
 
   const text = $derived(
-    held ? t(held.out ? 'wire.drop_out' : { new: 'wire.held_port', own: 'wire.held_own' }[held.mode] || 'wire.held', { name: held.name, n: held.n })
+    held && note && !held.out ? t(note.key, note.params)
+      : held ? t(held.out ? 'wire.drop_out' : { new: 'wire.held_port', own: 'wire.held_own' }[held.mode] || 'wire.held', { name: held.name, n: held.n })
       : error ? t(error.key, error.params)
         : busy ? t('wire.saving')
           : done?.undone ? t('wire.undone')
@@ -58,7 +68,7 @@
       <svg viewBox="0 0 18 16" aria-hidden="true"><path d="M2 3v2.5C2 14 16 14 16 5.5V3" /><path class="end" d="M2 1.5v3M16 1.5v3" /></svg>
       <span>{t('wire.start')}</span></button>
   {:else}
-    <span class="text" class:err={!held && error} role="status">{text}</span>
+    <span class="text" class:err={held ? note && !held.out : error} role="status">{text}</span>
     {#if held}
       {#if onunplug}<button type="button" onclick={onunplug}>{t('wire.unplug')}</button>{/if}
       <button type="button" onclick={oncancel}>{t('common.cancel')}</button>

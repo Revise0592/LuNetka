@@ -32,6 +32,7 @@ def test_vendor_type():
     assert oui.vendor_type("Raspberry Pi Trading") == "pi"
     assert oui.vendor_type("Ubiquiti") == "ap"
     assert oui.vendor_type("Apple") == "phone" and oui.vendor_type("Intel Corporate") is None
+    assert oui.vendor_type("Earda Technologies co Ltd") == "appliance"  # the Wi-Fi module of a robot vacuum
     assert oui.vendor_type("TP-Link Technologies") is None and oui.vendor_type(None) is None
 
 

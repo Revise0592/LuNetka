@@ -3,6 +3,7 @@
 // cables (rope.js), App saves the config whole, like a rename.
 
 import { descendants, siteOf } from './editing.js';
+import { linkLook } from './links.js';
 import { portPlan } from './sockets.js';
 
 const byId = (nodes, id) => nodes.find((n) => n.id === id);
@@ -10,6 +11,9 @@ const kindOf = (n) => n?.link?.kind || 'cable';
 
 /** Can the cable (or Wi-Fi) of this device be taken and led elsewhere? */
 export const canPull = (n) => !!n && n.type !== 'internet' && n.type !== 'tailscale' && kindOf(n) !== 'tailscale';
+
+/** Wi-Fi comes from an access point or a router: only they have an antenna to plug into. */
+export const hasWifi = (n) => n?.type === 'ap' || n?.type === 'router';
 
 /** The devices `id` can be connected to: not itself, not what hangs behind it, not the Tailscale group. */
 export function targetsFor(nodes, id) {
@@ -27,25 +31,40 @@ const linkOf = (n, link) => {
 };
 const without = (o, ...keys) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !keys.includes(k)));
 
-/** Where every cable of these devices is now: {parent: plan}. */
-const plansOf = (nodes, ids) => Object.fromEntries(ids.filter(Boolean).map((id) => [id, portPlan(byId(nodes, id), nodes)]));
+/**
+ * Where every cable of these devices is now: {parent: plan}. With the extra cables
+ * (config.links) in the ports they are drawn in: such a port is not free to plug into.
+ */
+const plansOf = (nodes, ids, links) => Object.fromEntries(ids.filter(Boolean).map((id) => [id, portPlan(byId(nodes, id), nodes, links)]));
 
 /**
  * The other cables stay where they were. Ports without a number in the config are filled in
  * order, so taking one cable out would shift the rest, which nobody did with their hands:
  * a cable that would move gets the port it was drawn in.
+ *
+ * - Pinning one cable can push the next (a fiber cable off its SFP slot when a copper one
+ *   is pinned beside it), so this is repeated until nothing moves; every pass pins at least
+ *   one more cable, the limit is only a guard.
+ * - Only a `cable` child can be pinned (backend/schema.py: `socket_not_cable`). A child on an
+ *   `internet` link (a second router behind an ONT) takes the first free port as before.
+ * - Extra cables have no port number in the config either: they are left out.
  */
 function keepOthers(nodes, before, moved) {
   let out = nodes;
-  for (const [pid, plan] of Object.entries(before)) {
-    if (!plan) continue;
-    const now = portPlan(byId(out, pid), out);
-    if (!now) continue;
-    const stay = plan.lan.filter((x) => x.id && (x.up ? pid : x.id) !== moved && now.lan[x.n - 1]?.id !== x.id);
-    for (const x of stay) {
-      const id = x.up ? pid : x.id;
-      const key = x.up ? 'uplink_socket' : 'socket';
-      out = out.map((n) => (n.id === id ? { ...n, link: { ...n.link, kind: kindOf(n), [key]: x.n } } : n));
+  for (let pass = 0, again = true; again && pass <= nodes.length; pass++) {
+    again = false;
+    for (const [pid, plan] of Object.entries(before)) {
+      if (!plan) continue;
+      const now = portPlan(byId(out, pid), out);
+      if (!now) continue;
+      const stay = plan.lan.filter((x) => x.id && x.extra == null && (x.up ? pid : x.id) !== moved && now.lan[x.n - 1]?.id !== x.id
+        && (x.up || kindOf(byId(out, x.id)) === 'cable'));
+      for (const x of stay) {
+        const id = x.up ? pid : x.id;
+        const key = x.up ? 'uplink_socket' : 'socket';
+        out = out.map((n) => (n.id === id ? { ...n, link: { ...n.link, kind: kindOf(n), [key]: x.n } } : n));
+        again = true;
+      }
     }
   }
   return out;
@@ -59,8 +78,10 @@ const changedFrom = (old, now) => old.filter((n) => {
 
 /**
  * Connect device `id` to `to`: {parent, socket?, wifi?}.
- * - `socket`: that port, by cable. `wifi`: the antenna. Neither (dropped on the card): the
- *   link stays what it was and a cable takes a free port by itself.
+ * - `socket`: that port, by cable: fiber in an SFP slot, copper in an RJ45 port. `wifi`: the
+ *   antenna (an access point or a router). Neither (dropped on the card): the link stays what
+ *   it was and a cable takes a free port by itself; Wi-Fi dropped on a device without Wi-Fi
+ *   (a switch, a NAS) becomes a cable.
  * - The device stays in its location; what hangs behind it goes along.
  * - What belonged to the old end goes: the port number, the SNMP port name.
  * → {config, before} or null when it cannot be done or nothing changes.
@@ -69,21 +90,31 @@ export function connect(config, id, { parent, socket = null, wifi = false }) {
   const nodes = config?.nodes || [];
   const n = byId(nodes, id);
   const p = byId(nodes, parent);
-  if (!canPull(n) || !p || !targetsFor(nodes, id).has(parent)) return null;
-  const before = plansOf(nodes, [...new Set([n.parent, parent, id])]);
+  if (!canPull(n) || !p || !targetsFor(nodes, id).has(parent) || (wifi && !hasWifi(p))) return null;
+  const before = plansOf(nodes, [...new Set([n.parent, parent, id])], config.links);
+  const place = socket ? before[parent]?.lan[socket - 1] : null;
   if (socket) {
-    const place = before[parent]?.lan[socket - 1];
-    if (!place || (place.id && place.id !== id)) return null;
+    // taken by another cable, or by an extra one (also one that leads to this very device)
+    if (!place || (place.id && (place.id !== id || place.up || place.extra != null))) return null;
   } else if (!wifi && n.parent === parent) return null;
 
   let kind = wifi ? 'wifi' : socket ? 'cable' : kindOf(n);
+  if (kind === 'wifi' && !hasWifi(p)) kind = 'cable';
   if (p.type === 'internet') kind = 'internet';
   else if (kind === 'internet') kind = 'cable';
   const old = byId(nodes, n.parent);
-  let link = without(n.link, 'socket', ...(kind === 'cable' ? [] : ['medium']), ...(kind === 'wifi' ? ['uplink_socket'] : []),
+  // what the cable is made of follows the port it was put into; on a card it stays what it was
+  let link = without(n.link, 'socket', ...(kind === 'cable' && !socket ? [] : ['medium']), ...(kind === 'wifi' ? ['uplink_socket'] : []),
     // link.port names a port of the old parent, unless the device itself is the one read over SNMP
     ...(n.parent !== parent && !(n.snmp && !old?.snmp) ? ['port'] : []));
-  link = { ...link, kind, ...(socket ? { socket } : {}) };
+  link = { ...link, kind, ...(socket ? { socket } : {}), ...(place?.sfp ? { medium: 'fiber' } : {}) };
+  if (kind === 'cable' && !socket && before[parent]?.lan.some((x) => x.extra != null)) {
+    // The backend fills ports without counting the extra cables, so by itself this cable would
+    // go into a port where an extra one is drawn: it gets a port that is free on the map.
+    const left = before[parent].lan.filter((x) => !x.id);
+    const free = left.find((x) => !!x.sfp === (linkLook(link) === 'fiber')) || left[0];
+    if (free) link.socket = free.n;
+  }
 
   const home = siteOf(nodes, id);
   const moved = linkOf({ ...without(n, 'site'), parent }, link);
@@ -98,8 +129,9 @@ export function connect(config, id, { parent, socket = null, wifi = false }) {
 export function connectOwn(config, id, socket) {
   const nodes = config?.nodes || [];
   const n = byId(nodes, id);
-  const plan = n && portPlan(n, nodes);
-  if (!plan || !n.parent || !plan.lan[socket - 1] || plan.lan[socket - 1].id) return null;
+  const plan = n && portPlan(n, nodes, config.links);
+  // only a cable has an end to put into a port (a Wi-Fi uplink with a port number is refused)
+  if (!plan || !n.parent || !['cable', 'internet'].includes(kindOf(n)) || !plan.lan[socket - 1] || plan.lan[socket - 1].id) return null;
   let out = nodes.map((x) => (x.id === id ? { ...x, link: { ...x.link, kind: kindOf(x), uplink_socket: socket } } : x));
   // the port it left would be filled by the next cable: keep them
   const before = { [id]: { ...plan, lan: plan.lan.filter((x) => !x.up) } };
@@ -121,7 +153,7 @@ export function unplug(config, id) {
   const nodes = config?.nodes || [];
   const n = byId(nodes, id);
   if (!canPull(n) || !n.parent) return null;
-  const before = plansOf(nodes, [n.parent, id]);
+  const before = plansOf(nodes, [n.parent, id], config.links);
   const moved = { ...without(n, 'parent', 'link'), site: siteOf(nodes, id) };
   const out = keepOthers(nodes.map((x) => (x.id === id ? moved : x)), before, id);
   return { config: { ...config, nodes: out }, before: changedFrom(nodes, out) };

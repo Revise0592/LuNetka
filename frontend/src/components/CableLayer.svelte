@@ -21,6 +21,10 @@
   let last = 0;
   let awake = 0;
   let quiet = 0;
+  // The map layer moves to a new zoom in a 180 ms transition (`.map.smooth` in TopologyMap) and
+  // place() reads where it is right now: keep drawing until it has arrived, with some margin.
+  const MOVE_MS = 260;
+  let moveUntil = 0;
 
   export function wake() {
     awake = 0;
@@ -53,6 +57,7 @@
   });
   $effect(() => {
     cam.k; cam.x; cam.y;
+    moveUntil = performance.now() + MOVE_MS;
     wake();
   });
   onDestroy(() => cancelAnimationFrame(raf));
@@ -107,7 +112,7 @@
     }
     draw();
     quiet = fastest < REST ? quiet + 1 : 0;
-    if (held || falling.length || (quiet < 6 && awake < MAX_SWING)) raf = requestAnimationFrame(frame);
+    if (held || falling.length || now < moveUntil || (quiet < 6 && awake < MAX_SWING)) raf = requestAnimationFrame(frame);
   }
 
   function draw() {

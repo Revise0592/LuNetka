@@ -300,3 +300,32 @@ def test_tailscale_cli_gets_shlvl(monkeypatch, tmp_path):
     assert seen.get("SHLVL") == "1"
     monkeypatch.setenv("SHLVL", "3")
     assert pollers.cli_env()["SHLVL"] == "3"  # a real shell's value is kept
+
+
+class Endless(httpx.AsyncByteStream):
+    """A camera's MJPEG stream: the headers come, the body never ends."""
+
+    async def __aiter__(self):
+        while True:
+            await asyncio.sleep(0.01)
+            yield b"--frame\r\n"
+
+
+def test_http_does_not_read_an_endless_body():
+    async def go():
+        c = ctx(lambda q: httpx.Response(200, stream=Endless()))
+        return await asyncio.wait_for(pollers.poll_node(node({"type": "http", "url": "http://cam/video"}), c), 3)
+    r = asyncio.run(go())
+    assert (r["state"], r["reason"], r["params"]) == ("online", "http_status", {"status": 200})
+
+
+def test_a_check_that_never_ends_is_cut(monkeypatch):
+    async def hang(node, m, ctx):
+        await asyncio.sleep(3600)
+    monkeypatch.setitem(pollers.POLLERS, "ping", hang)
+    monkeypatch.setattr(pollers, "CHECK_MARGIN", 0.05)
+
+    async def go():
+        return await asyncio.wait_for(pollers.poll_node(node({"type": "ping", "timeout": 0.05}), ctx()), 3)
+    r = asyncio.run(go())
+    assert (r["state"], r["reason"]) == ("down", "unreachable") and "updated" in r

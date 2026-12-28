@@ -3,11 +3,13 @@
   import { DEVICE_TYPES, INTERNET_KINDS, newDevice } from '../../lib/wizard.js';
   import TestButton from '../TestButton.svelte';
   import LanScan from '../discover/LanScan.svelte';
-  import { applyScanToSite, knownAddresses } from '../../lib/discover.js';
+  import { untrack } from 'svelte';
+  import { applyScanToSite, knownAddresses, syncScanToSite } from '../../lib/discover.js';
 
   // scanFirst: the "find devices" path: the search comes first and its result
   // becomes the proposed map; autostart: search right away (only where LuNetka is)
-  let { site = $bindable(), scanFirst = false, autostart = false } = $props();
+  // scanJob: this location's search (kept by the wizard: Back and Next do not search again)
+  let { site = $bindable(), scanFirst = false, autostart = false, scanJob = $bindable() } = $props();
 
   const QUICK = [
     { type: 'nas', name: 'NAS' },
@@ -34,6 +36,10 @@
 
   let scanning = $state(false);
   const known = $derived(knownAddresses([site.router, site.switch, site.ap, ...site.devices]));
+  // the search-first list is the choice itself: what it ticked is not "already on the map"
+  const byHand = $derived(knownAddresses([site.router, site.switch, site.ap, ...site.devices].filter((x) => !x.fromScan)));
+  const picked = untrack(() => (site.scanPicked ? new Set(site.scanPicked) : null));
+  const pickFound = (items) => syncScanToSite(site, items, newDevice);
 
   // the router fills the router fields; everything else is connected to it
   // (the user moves devices under a switch / access point afterwards)
@@ -47,9 +53,12 @@
 {#if scanFirst}
   <h3>{t('wizard.scan.title')}</h3>
   <p class="hint">{t(autostart ? 'wizard.scan.lead' : 'wizard.scan.lead_other')}</p>
-  <div class="box"><LanScan seeds={[site.router.address]} gateway={site.router.address.trim()} {known} onadd={addFound}
-    {autostart} addLabel="wizard.scan.use" /></div>
+  <div class="box"><LanScan bind:jobId={scanJob} seeds={[site.router.address]} gateway={site.router.address.trim()} known={byHand} onpick={pickFound} {picked}
+    {autostart} preconfirm /></div>
 {/if}
+
+<label class="field sname"><span>{t('wizard.sites.name')}</span>
+  <input class="input" bind:value={site.name} placeholder={t('wizard.defaults.site')} /></label>
 
 <h3>{t('wizard.site.internet')}</h3>
 <div class="choices" role="radiogroup" aria-label={t('wizard.site.internet')}>
@@ -65,6 +74,10 @@
     <input class="input" bind:value={site.internet.speed} placeholder={t('wizard.site.speed_ph')} /></label>
 </div>
 
+<!-- after a search the found list above is the way in; the hand-written forms stay one click away -->
+<details class="manual" open={!scanFirst}>
+<summary class:plain={!scanFirst}>{t('wizard.site.manual')}{#if site.devices.length}<small> · {site.devices.length}</small>{/if}
+  <small class="mh">{t('wizard.site.manual_hint')}</small></summary>
 <h3>{t('wizard.site.router')}</h3>
 <p class="hint">{t('wizard.site.router_hint')}</p>
 <div class="grid2">
@@ -102,7 +115,7 @@
   {scanning ? t('discover.hide') : `🔍 ${t('discover.find')}`}</button>
 {/if}
 {#if scanning && !scanFirst}
-  <div class="box"><LanScan seeds={[site.router.address]} gateway={site.router.address.trim()} {known} onadd={addFound} /></div>
+  <div class="box"><LanScan bind:jobId={scanJob} seeds={[site.router.address]} gateway={site.router.address.trim()} {known} onadd={addFound} addedKey="wizard.scan.used" /></div>
 {/if}
 {#each site.devices as d, i (d.key)}
   <div class="box device">
@@ -137,10 +150,17 @@
     <button class="choice" type="button" onclick={() => add(q)}>+ {t(`wizard.quick.${q.type}`)}</button>
   {/each}
 </div>
+</details>
 
 <style>
+  .manual { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .manual > summary { cursor: pointer; font-weight: 600; }
+  .manual > summary.plain { display: none; }
+  .manual > summary small { color: var(--muted); font-weight: 400; }
+  .manual > summary .mh { display: block; margin: 2px 0 0 16px; }
   .indent { margin-left: 24px; }
   .device .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   h3:first-child { margin-top: 0; }
   .find { margin-bottom: 12px; }
+  .sname { max-width: 360px; }
 </style>

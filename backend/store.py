@@ -142,7 +142,9 @@ class Store:
         if self.secrets_path.exists():
             try:
                 data = yaml.safe_load(self.secrets_path.read_text(encoding="utf-8")) or {}
-            except (yaml.YAMLError, UnicodeDecodeError) as e:
+            # OSError: a wrong owner, or a directory after a wrong bind mount; the checks
+            # that need no credentials must go on
+            except (yaml.YAMLError, UnicodeDecodeError, OSError) as e:
                 log.warning("secrets.yaml cannot be read, the integrations are off until it is fixed: %s",
                             type(e).__name__)
                 data = {}

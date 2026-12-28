@@ -1,0 +1,1348 @@
+{
+ "internet_child_not_pinned": {
+  "version": 2,
+  "sites": [
+   {
+    "id": "home",
+    "name": "Home"
+   },
+   {
+    "id": "shed",
+    "name": "Shed"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "net",
+    "type": "internet",
+    "name": "Internet",
+    "site": "home"
+   },
+   {
+    "id": "ont",
+    "type": "router",
+    "name": "ONT",
+    "parent": "net",
+    "link": {
+     "kind": "internet",
+     "uplink_socket": 4
+    },
+    "ports": {
+     "lan": 4
+    }
+   },
+   {
+    "id": "r2",
+    "type": "router",
+    "name": "Router",
+    "parent": "ont",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4,
+     "wan": 1
+    }
+   },
+   {
+    "id": "box",
+    "type": "streamer",
+    "name": "TV box",
+    "parent": "ont",
+    "link": {
+     "kind": "cable",
+     "socket": 3
+    }
+   },
+   {
+    "id": "sw",
+    "type": "switch",
+    "name": "Switch",
+    "parent": "r2",
+    "ports": {
+     "lan": 5,
+     "sfp": 2
+    }
+   },
+   {
+    "id": "pc",
+    "type": "desktop",
+    "name": "PC",
+    "parent": "sw"
+   },
+   {
+    "id": "nas",
+    "type": "nas",
+    "name": "NAS",
+    "parent": "sw",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber"
+    },
+    "ports": {
+     "lan": 2
+    }
+   },
+   {
+    "id": "core",
+    "type": "switch",
+    "name": "Core",
+    "parent": "sw",
+    "site": "shed",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber"
+    },
+    "ports": {
+     "lan": 3,
+     "sfp": 1
+    }
+   },
+   {
+    "id": "cam",
+    "type": "other",
+    "name": "Camera",
+    "parent": "core"
+   },
+   {
+    "id": "ap",
+    "type": "ap",
+    "name": "AP",
+    "parent": "sw",
+    "ports": {
+     "lan": 1
+    }
+   },
+   {
+    "id": "phone",
+    "type": "phone",
+    "name": "Phone",
+    "parent": "ap",
+    "link": {
+     "kind": "wifi"
+    }
+   },
+   {
+    "id": "laptop",
+    "type": "laptop",
+    "name": "Laptop",
+    "parent": "r2",
+    "link": {
+     "kind": "wifi"
+    }
+   }
+  ],
+  "links": [
+   {
+    "a": "nas",
+    "b": "sw",
+    "kind": "cable"
+   }
+  ]
+ },
+ "fiber_stays_in_sfp": {
+  "version": 2,
+  "sites": [
+   {
+    "id": "home",
+    "name": "Home"
+   },
+   {
+    "id": "shed",
+    "name": "Shed"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "net",
+    "type": "internet",
+    "name": "Internet",
+    "site": "home"
+   },
+   {
+    "id": "ont",
+    "type": "router",
+    "name": "ONT",
+    "parent": "net",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4
+    }
+   },
+   {
+    "id": "r2",
+    "type": "router",
+    "name": "Router",
+    "parent": "ont",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4,
+     "wan": 1
+    }
+   },
+   {
+    "id": "box",
+    "type": "streamer",
+    "name": "TV box",
+    "parent": "ont"
+   },
+   {
+    "id": "sw",
+    "type": "switch",
+    "name": "Switch",
+    "parent": "r2",
+    "ports": {
+     "lan": 5,
+     "sfp": 2
+    }
+   },
+   {
+    "id": "pc",
+    "type": "desktop",
+    "name": "PC",
+    "parent": "sw"
+   },
+   {
+    "id": "nas",
+    "type": "nas",
+    "name": "NAS",
+    "parent": "sw",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber"
+    },
+    "ports": {
+     "lan": 2
+    }
+   },
+   {
+    "id": "core",
+    "type": "switch",
+    "name": "Core",
+    "parent": "sw",
+    "site": "shed",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber"
+    },
+    "ports": {
+     "lan": 3,
+     "sfp": 1
+    }
+   },
+   {
+    "id": "cam",
+    "type": "other",
+    "name": "Camera",
+    "parent": "sw",
+    "link": {
+     "kind": "cable",
+     "socket": 5
+    },
+    "site": "shed"
+   },
+   {
+    "id": "ap",
+    "type": "ap",
+    "name": "AP",
+    "parent": "sw",
+    "ports": {
+     "lan": 1
+    }
+   },
+   {
+    "id": "phone",
+    "type": "phone",
+    "name": "Phone",
+    "parent": "ap",
+    "link": {
+     "kind": "wifi"
+    }
+   },
+   {
+    "id": "laptop",
+    "type": "laptop",
+    "name": "Laptop",
+    "parent": "r2",
+    "link": {
+     "kind": "wifi"
+    }
+   }
+  ],
+  "links": [
+   {
+    "a": "nas",
+    "b": "sw",
+    "kind": "cable"
+   }
+  ]
+ },
+ "unplug_keeps_the_rest": {
+  "version": 2,
+  "sites": [
+   {
+    "id": "home",
+    "name": "Home"
+   },
+   {
+    "id": "shed",
+    "name": "Shed"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "net",
+    "type": "internet",
+    "name": "Internet",
+    "site": "home"
+   },
+   {
+    "id": "ont",
+    "type": "router",
+    "name": "ONT",
+    "parent": "net",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4
+    }
+   },
+   {
+    "id": "r2",
+    "type": "router",
+    "name": "Router",
+    "parent": "ont",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4,
+     "wan": 1
+    }
+   },
+   {
+    "id": "box",
+    "type": "streamer",
+    "name": "TV box",
+    "parent": "ont"
+   },
+   {
+    "id": "sw",
+    "type": "switch",
+    "name": "Switch",
+    "parent": "r2",
+    "ports": {
+     "lan": 5,
+     "sfp": 2
+    }
+   },
+   {
+    "id": "pc",
+    "type": "desktop",
+    "name": "PC",
+    "site": "home"
+   },
+   {
+    "id": "nas",
+    "type": "nas",
+    "name": "NAS",
+    "parent": "sw",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber"
+    },
+    "ports": {
+     "lan": 2
+    }
+   },
+   {
+    "id": "core",
+    "type": "switch",
+    "name": "Core",
+    "parent": "sw",
+    "site": "shed",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber"
+    },
+    "ports": {
+     "lan": 3,
+     "sfp": 1
+    }
+   },
+   {
+    "id": "cam",
+    "type": "other",
+    "name": "Camera",
+    "parent": "core"
+   },
+   {
+    "id": "ap",
+    "type": "ap",
+    "name": "AP",
+    "parent": "sw",
+    "ports": {
+     "lan": 1
+    },
+    "link": {
+     "kind": "cable",
+     "socket": 3
+    }
+   },
+   {
+    "id": "phone",
+    "type": "phone",
+    "name": "Phone",
+    "parent": "ap",
+    "link": {
+     "kind": "wifi"
+    }
+   },
+   {
+    "id": "laptop",
+    "type": "laptop",
+    "name": "Laptop",
+    "parent": "r2",
+    "link": {
+     "kind": "wifi"
+    }
+   }
+  ],
+  "links": [
+   {
+    "a": "nas",
+    "b": "sw",
+    "kind": "cable"
+   }
+  ]
+ },
+ "own_uplink_into_sfp": {
+  "version": 2,
+  "sites": [
+   {
+    "id": "home",
+    "name": "Home"
+   },
+   {
+    "id": "shed",
+    "name": "Shed"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "net",
+    "type": "internet",
+    "name": "Internet",
+    "site": "home"
+   },
+   {
+    "id": "ont",
+    "type": "router",
+    "name": "ONT",
+    "parent": "net",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4
+    }
+   },
+   {
+    "id": "r2",
+    "type": "router",
+    "name": "Router",
+    "parent": "ont",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4,
+     "wan": 1
+    }
+   },
+   {
+    "id": "box",
+    "type": "streamer",
+    "name": "TV box",
+    "parent": "ont"
+   },
+   {
+    "id": "sw",
+    "type": "switch",
+    "name": "Switch",
+    "parent": "r2",
+    "ports": {
+     "lan": 5,
+     "sfp": 2
+    }
+   },
+   {
+    "id": "pc",
+    "type": "desktop",
+    "name": "PC",
+    "parent": "sw"
+   },
+   {
+    "id": "nas",
+    "type": "nas",
+    "name": "NAS",
+    "parent": "sw",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber"
+    },
+    "ports": {
+     "lan": 2
+    }
+   },
+   {
+    "id": "core",
+    "type": "switch",
+    "name": "Core",
+    "parent": "sw",
+    "site": "shed",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber",
+     "uplink_socket": 2
+    },
+    "ports": {
+     "lan": 3,
+     "sfp": 1
+    }
+   },
+   {
+    "id": "cam",
+    "type": "other",
+    "name": "Camera",
+    "parent": "core"
+   },
+   {
+    "id": "ap",
+    "type": "ap",
+    "name": "AP",
+    "parent": "sw",
+    "ports": {
+     "lan": 1
+    }
+   },
+   {
+    "id": "phone",
+    "type": "phone",
+    "name": "Phone",
+    "parent": "ap",
+    "link": {
+     "kind": "wifi"
+    }
+   },
+   {
+    "id": "laptop",
+    "type": "laptop",
+    "name": "Laptop",
+    "parent": "r2",
+    "link": {
+     "kind": "wifi"
+    }
+   }
+  ],
+  "links": [
+   {
+    "a": "nas",
+    "b": "sw",
+    "kind": "cable"
+   }
+  ]
+ },
+ "wifi_on_a_switch_is_a_cable": {
+  "version": 2,
+  "sites": [
+   {
+    "id": "home",
+    "name": "Home"
+   },
+   {
+    "id": "shed",
+    "name": "Shed"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "net",
+    "type": "internet",
+    "name": "Internet",
+    "site": "home"
+   },
+   {
+    "id": "ont",
+    "type": "router",
+    "name": "ONT",
+    "parent": "net",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4
+    }
+   },
+   {
+    "id": "r2",
+    "type": "router",
+    "name": "Router",
+    "parent": "ont",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4,
+     "wan": 1
+    }
+   },
+   {
+    "id": "box",
+    "type": "streamer",
+    "name": "TV box",
+    "parent": "ont"
+   },
+   {
+    "id": "sw",
+    "type": "switch",
+    "name": "Switch",
+    "parent": "r2",
+    "ports": {
+     "lan": 5,
+     "sfp": 2
+    }
+   },
+   {
+    "id": "pc",
+    "type": "desktop",
+    "name": "PC",
+    "parent": "sw"
+   },
+   {
+    "id": "nas",
+    "type": "nas",
+    "name": "NAS",
+    "parent": "sw",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber"
+    },
+    "ports": {
+     "lan": 2
+    }
+   },
+   {
+    "id": "core",
+    "type": "switch",
+    "name": "Core",
+    "parent": "sw",
+    "site": "shed",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber"
+    },
+    "ports": {
+     "lan": 3,
+     "sfp": 1
+    }
+   },
+   {
+    "id": "cam",
+    "type": "other",
+    "name": "Camera",
+    "parent": "core"
+   },
+   {
+    "id": "ap",
+    "type": "ap",
+    "name": "AP",
+    "parent": "sw",
+    "ports": {
+     "lan": 1
+    }
+   },
+   {
+    "id": "phone",
+    "type": "phone",
+    "name": "Phone",
+    "parent": "sw",
+    "link": {
+     "kind": "cable",
+     "socket": 5
+    }
+   },
+   {
+    "id": "laptop",
+    "type": "laptop",
+    "name": "Laptop",
+    "parent": "r2",
+    "link": {
+     "kind": "wifi"
+    }
+   }
+  ],
+  "links": [
+   {
+    "a": "nas",
+    "b": "sw",
+    "kind": "cable"
+   }
+  ]
+ },
+ "cable_into_sfp_is_fiber": {
+  "version": 2,
+  "sites": [
+   {
+    "id": "home",
+    "name": "Home"
+   },
+   {
+    "id": "shed",
+    "name": "Shed"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "net",
+    "type": "internet",
+    "name": "Internet",
+    "site": "home"
+   },
+   {
+    "id": "ont",
+    "type": "router",
+    "name": "ONT",
+    "parent": "net",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4
+    }
+   },
+   {
+    "id": "r2",
+    "type": "router",
+    "name": "Router",
+    "parent": "ont",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4,
+     "wan": 1
+    }
+   },
+   {
+    "id": "box",
+    "type": "streamer",
+    "name": "TV box",
+    "parent": "ont"
+   },
+   {
+    "id": "sw",
+    "type": "switch",
+    "name": "Switch",
+    "parent": "r2",
+    "ports": {
+     "lan": 5,
+     "sfp": 2
+    }
+   },
+   {
+    "id": "pc",
+    "type": "desktop",
+    "name": "PC",
+    "parent": "sw",
+    "link": {
+     "kind": "cable",
+     "socket": 6,
+     "medium": "fiber"
+    }
+   },
+   {
+    "id": "nas",
+    "type": "nas",
+    "name": "NAS",
+    "ports": {
+     "lan": 2
+    },
+    "site": "home"
+   },
+   {
+    "id": "core",
+    "type": "switch",
+    "name": "Core",
+    "parent": "sw",
+    "site": "shed",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber",
+     "socket": 7
+    },
+    "ports": {
+     "lan": 3,
+     "sfp": 1
+    }
+   },
+   {
+    "id": "cam",
+    "type": "other",
+    "name": "Camera",
+    "parent": "core"
+   },
+   {
+    "id": "ap",
+    "type": "ap",
+    "name": "AP",
+    "parent": "sw",
+    "ports": {
+     "lan": 1
+    },
+    "link": {
+     "kind": "cable",
+     "socket": 3
+    }
+   },
+   {
+    "id": "phone",
+    "type": "phone",
+    "name": "Phone",
+    "parent": "ap",
+    "link": {
+     "kind": "wifi"
+    }
+   },
+   {
+    "id": "laptop",
+    "type": "laptop",
+    "name": "Laptop",
+    "parent": "r2",
+    "link": {
+     "kind": "wifi"
+    }
+   }
+  ],
+  "links": [
+   {
+    "a": "nas",
+    "b": "sw",
+    "kind": "cable"
+   }
+  ]
+ },
+ "fiber_into_rj45_is_copper": {
+  "version": 2,
+  "sites": [
+   {
+    "id": "home",
+    "name": "Home"
+   },
+   {
+    "id": "shed",
+    "name": "Shed"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "net",
+    "type": "internet",
+    "name": "Internet",
+    "site": "home"
+   },
+   {
+    "id": "ont",
+    "type": "router",
+    "name": "ONT",
+    "parent": "net",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4
+    }
+   },
+   {
+    "id": "r2",
+    "type": "router",
+    "name": "Router",
+    "parent": "ont",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4,
+     "wan": 1
+    }
+   },
+   {
+    "id": "box",
+    "type": "streamer",
+    "name": "TV box",
+    "parent": "ont"
+   },
+   {
+    "id": "sw",
+    "type": "switch",
+    "name": "Switch",
+    "parent": "r2",
+    "ports": {
+     "lan": 5,
+     "sfp": 2
+    }
+   },
+   {
+    "id": "pc",
+    "type": "desktop",
+    "name": "PC",
+    "parent": "sw"
+   },
+   {
+    "id": "nas",
+    "type": "nas",
+    "name": "NAS",
+    "parent": "r2",
+    "ports": {
+     "lan": 2
+    },
+    "link": {
+     "kind": "cable",
+     "socket": 4
+    }
+   },
+   {
+    "id": "core",
+    "type": "switch",
+    "name": "Core",
+    "parent": "sw",
+    "site": "shed",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber",
+     "socket": 7
+    },
+    "ports": {
+     "lan": 3,
+     "sfp": 1
+    }
+   },
+   {
+    "id": "cam",
+    "type": "other",
+    "name": "Camera",
+    "parent": "core"
+   },
+   {
+    "id": "ap",
+    "type": "ap",
+    "name": "AP",
+    "parent": "sw",
+    "ports": {
+     "lan": 1
+    }
+   },
+   {
+    "id": "phone",
+    "type": "phone",
+    "name": "Phone",
+    "parent": "ap",
+    "link": {
+     "kind": "wifi"
+    }
+   },
+   {
+    "id": "laptop",
+    "type": "laptop",
+    "name": "Laptop",
+    "parent": "r2",
+    "link": {
+     "kind": "wifi"
+    }
+   }
+  ],
+  "links": [
+   {
+    "a": "nas",
+    "b": "sw",
+    "kind": "cable"
+   }
+  ]
+ },
+ "antenna_makes_wifi": {
+  "version": 2,
+  "sites": [
+   {
+    "id": "home",
+    "name": "Home"
+   },
+   {
+    "id": "shed",
+    "name": "Shed"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "net",
+    "type": "internet",
+    "name": "Internet",
+    "site": "home"
+   },
+   {
+    "id": "ont",
+    "type": "router",
+    "name": "ONT",
+    "parent": "net",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4
+    }
+   },
+   {
+    "id": "r2",
+    "type": "router",
+    "name": "Router",
+    "parent": "ont",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 4,
+     "wan": 1
+    }
+   },
+   {
+    "id": "box",
+    "type": "streamer",
+    "name": "TV box",
+    "parent": "ont"
+   },
+   {
+    "id": "sw",
+    "type": "switch",
+    "name": "Switch",
+    "parent": "r2",
+    "ports": {
+     "lan": 5,
+     "sfp": 2
+    }
+   },
+   {
+    "id": "pc",
+    "type": "desktop",
+    "name": "PC",
+    "parent": "ap",
+    "link": {
+     "kind": "wifi"
+    }
+   },
+   {
+    "id": "nas",
+    "type": "nas",
+    "name": "NAS",
+    "parent": "sw",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber"
+    },
+    "ports": {
+     "lan": 2
+    }
+   },
+   {
+    "id": "core",
+    "type": "switch",
+    "name": "Core",
+    "parent": "sw",
+    "site": "shed",
+    "link": {
+     "kind": "cable",
+     "medium": "fiber"
+    },
+    "ports": {
+     "lan": 3,
+     "sfp": 1
+    }
+   },
+   {
+    "id": "cam",
+    "type": "other",
+    "name": "Camera",
+    "parent": "core"
+   },
+   {
+    "id": "ap",
+    "type": "ap",
+    "name": "AP",
+    "parent": "sw",
+    "ports": {
+     "lan": 1
+    },
+    "link": {
+     "kind": "cable",
+     "socket": 3
+    }
+   },
+   {
+    "id": "phone",
+    "type": "phone",
+    "name": "Phone",
+    "parent": "ap",
+    "link": {
+     "kind": "wifi"
+    }
+   },
+   {
+    "id": "laptop",
+    "type": "laptop",
+    "name": "Laptop",
+    "parent": "r2",
+    "link": {
+     "kind": "wifi"
+    }
+   }
+  ],
+  "links": [
+   {
+    "a": "nas",
+    "b": "sw",
+    "kind": "cable"
+   }
+  ]
+ },
+ "digit_ids": {
+  "version": 2,
+  "sites": [
+   {
+    "id": "home",
+    "name": "Home"
+   },
+   {
+    "id": "shed",
+    "name": "Shed"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "net",
+    "type": "internet",
+    "name": "Internet",
+    "site": "home"
+   },
+   {
+    "id": "r",
+    "type": "router",
+    "name": "Router",
+    "parent": "net",
+    "link": {
+     "kind": "internet"
+    },
+    "ports": {
+     "lan": 3,
+     "wan": 1
+    }
+   },
+   {
+    "id": "sw",
+    "type": "switch",
+    "name": "Switch",
+    "parent": "r",
+    "ports": {
+     "lan": 3,
+     "sfp": 1
+    },
+    "link": {
+     "kind": "cable",
+     "uplink_socket": 4,
+     "medium": "fiber"
+    }
+   },
+   {
+    "id": "tv",
+    "type": "tv",
+    "name": "TV",
+    "parent": "sw",
+    "link": {
+     "kind": "cable",
+     "socket": 2
+    }
+   },
+   {
+    "id": "20",
+    "type": "desktop",
+    "name": "PC 20",
+    "site": "home"
+   },
+   {
+    "id": "3",
+    "type": "printer",
+    "name": "Printer 3",
+    "parent": "sw",
+    "link": {
+     "kind": "cable",
+     "socket": 3
+    }
+   },
+   {
+    "id": "pi",
+    "type": "pi",
+    "name": "Pi",
+    "parent": "sw"
+   },
+   {
+    "id": "ap",
+    "type": "ap",
+    "name": "AP",
+    "parent": "r"
+   },
+   {
+    "id": "tab",
+    "type": "phone",
+    "name": "Tablet",
+    "parent": "ap",
+    "link": {
+     "kind": "wifi"
+    }
+   },
+   {
+    "id": "lone",
+    "type": "server",
+    "name": "Server",
+    "site": "shed"
+   }
+  ],
+  "links": [
+   {
+    "a": "r",
+    "b": "lone",
+    "kind": "cable"
+   },
+   {
+    "a": "sw",
+    "b": "lone",
+    "kind": "wifi"
+   }
+  ]
+ },
+ "walk": {
+  "version": 2,
+  "sites": [
+   {
+    "id": "home",
+    "name": "Home"
+   },
+   {
+    "id": "shed",
+    "name": "Shed"
+   }
+  ],
+  "nodes": [
+   {
+    "id": "net",
+    "type": "internet",
+    "name": "Internet",
+    "site": "home"
+   },
+   {
+    "id": "r",
+    "type": "router",
+    "name": "Router",
+    "ports": {
+     "lan": 3,
+     "wan": 1
+    },
+    "site": "home"
+   },
+   {
+    "id": "sw",
+    "type": "switch",
+    "name": "Switch",
+    "parent": "tab",
+    "ports": {
+     "lan": 3,
+     "sfp": 1
+    },
+    "link": {
+     "kind": "cable",
+     "uplink_socket": 4,
+     "medium": "fiber"
+    }
+   },
+   {
+    "id": "tv",
+    "type": "tv",
+    "name": "TV",
+    "site": "home"
+   },
+   {
+    "id": "20",
+    "type": "desktop",
+    "name": "PC 20",
+    "parent": "r",
+    "link": {
+     "kind": "cable",
+     "socket": 3
+    }
+   },
+   {
+    "id": "3",
+    "type": "printer",
+    "name": "Printer 3",
+    "parent": "ap",
+    "link": {
+     "kind": "wifi"
+    }
+   },
+   {
+    "id": "pi",
+    "type": "pi",
+    "name": "Pi",
+    "parent": "lone",
+    "link": {
+     "kind": "cable"
+    },
+    "site": "home"
+   },
+   {
+    "id": "ap",
+    "type": "ap",
+    "name": "AP",
+    "parent": "r",
+    "link": {
+     "kind": "wifi"
+    }
+   },
+   {
+    "id": "tab",
+    "type": "phone",
+    "name": "Tablet",
+    "site": "home"
+   },
+   {
+    "id": "lone",
+    "type": "server",
+    "name": "Server",
+    "site": "shed"
+   }
+  ],
+  "links": [
+   {
+    "a": "r",
+    "b": "lone",
+    "kind": "cable"
+   },
+   {
+    "a": "sw",
+    "b": "lone",
+    "kind": "wifi"
+   }
+  ]
+ }
+}

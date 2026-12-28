@@ -141,12 +141,15 @@ async def poll_ping(node: Node, m, ctx: PollContext) -> dict:
 async def poll_http(node: Node, m, ctx: PollContext) -> dict:
     start = time.perf_counter()
     try:
-        r = await ctx.http(m.verify_tls).get(m.url, timeout=m.timeout, follow_redirects=True)
+        # only the status line and the headers: the body may never end (a camera's MJPEG
+        # stream, server-sent events), and httpx's timeout is per read, not for the whole
+        async with ctx.http(m.verify_tls).stream("GET", m.url, timeout=m.timeout, follow_redirects=True) as r:
+            status = r.status_code
     except Exception:
         return result("down", "unreachable")
     lat = round((time.perf_counter() - start) * 1000, 1)
-    state = "online" if r.status_code < m.max_status else "down"
-    return result(state, "http_status", lat, status=r.status_code)
+    state = "online" if status < m.max_status else "down"
+    return result(state, "http_status", lat, status=status)
 
 
 # ---------- Home Assistant entity state ----------
@@ -461,6 +464,13 @@ POLLERS = {
 }
 
 
+# A check has its own timeouts, but they are per step (a connect, one read, one DNS
+# lookup). The poll cycle waits for all checks, so each one also gets a limit for the
+# whole: its timeout and this much on top (queueing for a ping slot included).
+CHECK_MARGIN = 30.0   # s
+CHECK_TIMEOUT = 10.0  # s, for a check without a timeout of its own
+
+
 async def poll_node(node: Node, ctx: PollContext) -> dict:
     m = node.monitor
     if m is None:
@@ -468,7 +478,10 @@ async def poll_node(node: Node, ctx: PollContext) -> dict:
     else:
         fn = POLLERS.get(m.type)
         try:
-            res = await fn(node, m, ctx) if fn else result("unknown", "unknown_monitor", type=m.type)
+            res = await asyncio.wait_for(fn(node, m, ctx), getattr(m, "timeout", CHECK_TIMEOUT) + CHECK_MARGIN) \
+                if fn else result("unknown", "unknown_monitor", type=m.type)
+        except asyncio.TimeoutError:  # no answer in time is no answer
+            res = result("down", "unreachable")
         except Exception as e:  # a broken poller must never stop the loop
             res = result("unknown", "poll_error", error=str(e)[:200])
     res["updated"] = time.time()

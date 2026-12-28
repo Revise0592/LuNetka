@@ -98,7 +98,8 @@ export function buildConfig(answers, labels) {
 
     const parentFor = { router, switch: sw || router, ap: ap || sw || router };
     for (const d of s.devices) {
-      const name = clean(d.name);
+      // a row with an address and no name is still a device: it is called by its address
+      const name = clean(d.name) || clean(d.address);
       if (!name) continue; // empty rows are ignored
       nodes.push(drop({
         id: uniqueId(name, nodeIds, 'device'), type: d.type || 'other', name,
@@ -117,9 +118,9 @@ export function buildConfig(answers, labels) {
     const tailnet = uniqueId('tailnet', nodeIds);
     nodes.push({ id: tailnet, type: 'tailscale', name: labels.tailscale, site });
     for (const d of answers.tailscale.devices) {
-      const name = clean(d.name);
       const address = clean(d.address);
-      if (!name || !address) continue;
+      const name = clean(d.name) || address;
+      if (!address) continue;
       nodes.push({
         id: uniqueId(name, nodeIds, 'device'), type: d.type || 'other', name, parent: tailnet,
         link: { kind: 'tailscale', label: address }, address, monitor: { type: 'tailscale' },

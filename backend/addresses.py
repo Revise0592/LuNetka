@@ -16,7 +16,8 @@ passes for the wrong device. `AddressBook` compares every answer with the ARP ca
    address of the local network is touched so that the ARP cache fills up. A hit counts
    only when it answers a ping.
 3. **What happens then**: a device with a changing address (`follows`: phones and
-   laptops, or `Node.dynamic_ip`) is checked at the new address from now on; the
+   laptops, or `Node.dynamic_ip`) is checked at the new address from now on, if its
+   own check passes there (a ping proves only that the machine has that address); the
    config is not rewritten, `effective` gives the poll loop a copy with the current
    addresses. Any other device keeps its address and gets an *offer* (`address_moved`),
    which the user accepts (the config is changed) or dismisses.
@@ -57,6 +58,7 @@ NO_ANSWER = (*presence.FALLBACK_REASONS, "via_tailscale")
 
 Arp = dict[str, str]
 ReadArp = Callable[[], Awaitable[Arp]]
+Check = Callable[[Node], Awaitable[dict]]   # the device's own check (pollers.poll_node)
 
 
 @dataclass
@@ -276,10 +278,10 @@ class AddressBook:
 
     # ------------------------------------------------------------ looking for a device
     def start(self, cfg: Config, missing: set[str], read_arp: ReadArp, sightings: list[dict],
-              nets: list[ipaddress.IPv4Interface] | None) -> None:
+              nets: list[ipaddress.IPv4Interface] | None, check: Check | None = None) -> None:
         """Look for missing devices in the background (one search at a time)."""
         if self.enabled and missing and (self.task is None or self.task.done()):
-            self.task = asyncio.create_task(self._run(cfg, missing, read_arp, sightings, nets))
+            self.task = asyncio.create_task(self._run(cfg, missing, read_arp, sightings, nets, check))
 
     async def _run(self, *args) -> None:
         try:
@@ -293,7 +295,8 @@ class AddressBook:
             await asyncio.gather(self.task, return_exceptions=True)
 
     async def locate(self, cfg: Config, missing: set[str], read_arp: ReadArp, sightings: list[dict],
-                     nets: list[ipaddress.IPv4Interface] | None) -> None:
+                     nets: list[ipaddress.IPv4Interface] | None, check: Check | None = None) -> None:
+        """`check`: the device's own check, asked before an address is followed."""
         nodes = [n for n in cfg.nodes if n.id in missing]
         found = await self._search(cfg, nodes, read_arp, sightings)
         now, targets, swept = time.time(), {}, []
@@ -308,6 +311,15 @@ class AddressBook:
         if targets:
             await self.touch(list(targets))
             found.update(await self._search(cfg, swept, read_arp, []))
+        # A device with two addresses (Wi-Fi and a cable) whose watched service is dead
+        # answers a ping at both: following would jump from one to the other for ever. So
+        # an address is followed only when the device's own check passes there.
+        dead = set()
+        if check:
+            ask = [n for n in nodes if n.id in found and follows(n)]
+            answers = await asyncio.gather(*(check(with_address(n, found[n.id])) for n in ask),
+                                           return_exceptions=True)
+            dead = {n.id for n, a in zip(ask, answers) if not (isinstance(a, dict) and a.get("state") == "online")}
         entries, moved = [], False
         for n in nodes:
             rec = self.records.get(n.id)
@@ -319,6 +331,8 @@ class AddressBook:
             if ip is None:
                 continue
             log_it = {"name": n.name, "from": n.address, "to": ip}
+            if n.id in dead:
+                continue
             if follows(n):
                 rec.current = None if ip == rec.address else ip
                 rec.offer, rec.other, rec.misses, rec.at = None, None, 0, time.time()

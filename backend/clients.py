@@ -314,8 +314,12 @@ async def unifi_sightings(s: UnifiSettings, client: httpx.AsyncClient) -> list[d
         return await _unifi_official(base, s, client)
     except SourceError:
         raise
-    except httpx.HTTPError:
+    except (httpx.HTTPError, httpx.InvalidURL):  # InvalidURL (a mistyped address) is not an HTTPError
         raise SourceError("integration_unreachable", integration="unifi") from None
+    except (AttributeError, TypeError, KeyError, ValueError):
+        # JSON of another shape than the controller's (a list, text, numbers where objects
+        # belong): some other service answers at this address
+        raise SourceError("clients_bad_reply") from None
 
 
 async def _unifi_official(base: str, s: UnifiSettings, client: httpx.AsyncClient) -> list[dict]:

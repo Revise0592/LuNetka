@@ -52,19 +52,21 @@ class Lan:
     async def read(self):
         return dict(self.arp)
 
-    def cycle(self, c, sightings=(), nets=NETS):
-        """One poll cycle without the parts that have nothing to do with addresses."""
+    def cycle(self, c, sightings=(), nets=NETS, dead=(), check=None):
+        """One poll cycle without the parts that have nothing to do with addresses.
+        `dead`: devices that answer a ping but whose own check fails."""
         async def run():
             self.book.sync(c)
             eff = self.book.effective(c)
             st = {}
             for n in eff.nodes:
                 up, _ = await self.ping(n.address)
+                up = up and n.id not in dead
                 st[n.id] = pollers.result("online", "reachable", 1.0) if up else pollers.result("down", "unreachable")
             self.book.judge(eff, st, await self.read())
             missing = self.book.conclude(eff, st)
             if missing:
-                await self.book.locate(eff, missing, self.read, list(sightings), nets)
+                await self.book.locate(eff, missing, self.read, list(sightings), nets, check)
             return st
         return asyncio.run(run())
 
@@ -100,6 +102,32 @@ def test_a_phone_is_followed_and_the_config_stays(lan, tmp_path):
     for _ in range(3):
         st = lan.cycle(c)["phone"]
     assert st["state"] == "online" and "address" not in st
+
+
+def test_no_ping_pong_between_two_addresses_of_one_device(lan):
+    # a laptop on Wi-Fi and on a cable, its watched service is dead on both
+    c = cfg(phone={"monitor": {"type": "http", "url": f"http://{OLD}:8080/"}})
+    lan.cycle(c)
+    lan.hosts[NEW] = PHONE
+    asked = []
+
+    async def check(n):
+        asked.append((n.address, n.monitor.url))
+        return pollers.result("down", "unreachable")
+
+    for _ in range(12):
+        st = lan.cycle(c, dead={"phone"}, check=check)["phone"]
+    assert lan.log == [] and "address" not in st and st["state"] == "down"
+    assert set(asked) == {(NEW, f"http://{NEW}:8080/")}
+    # the service runs at the other address: that one is taken
+
+    async def works(n):
+        return pollers.result("online", "http_status", 3.0, status=200)
+
+    lan.cycle(c, dead={"phone"}, check=works)
+    assert lan.cycle(c)["phone"]["state"] == "online"
+    assert [e["kind"] for e in lan.log] == ["address_followed"]
+    assert lan.book.effective(c).node_map()["phone"].address == NEW
 
 
 def test_another_device_gets_an_offer_once(lan):

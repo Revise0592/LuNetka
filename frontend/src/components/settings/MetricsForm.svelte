@@ -1,68 +1,42 @@
 <script>
   // The "Prometheus metrics" box in Settings → General. On/off and the optional
-  // bearer token live in secrets.yaml, saved with this box's own button; the token
-  // is never sent back to the browser (`stored.metrics.token_set` only), so a
-  // generated one is shown once, until this page is left.
-  import { api } from '../../lib/api.js';
+  // bearer token live in secrets.yaml (`form`, kept and saved by Settings with its one
+  // Save button); the token is never sent back to the browser
+  // (`stored.metrics.token_set` only), so a saved one is shown once (`shown`).
   import { t } from '../../lib/i18n.svelte.js';
   import { metricsUrl, newToken, scrapeTarget } from '../../lib/metrics.js';
 
-  let { stored = $bindable() } = $props();
+  /** form: {enabled, token}; shown: the token just saved; onclear(body): remove the saved token */
+  let { form = $bindable(), stored = null, shown = '', onclear } = $props();
 
   const st = $derived(stored?.metrics || { enabled: false, token_set: false });
   const url = metricsUrl(location.href);
   const target = scrapeTarget(url);
-  let enabled = $state(false);
-  let token = $state('');
-  let shown = $state('');   // the token just saved, to copy into Prometheus
-  let msg = $state('');
-  let ok = $state(false);
-
-  let filled = false;
-  $effect(() => {
-    if (filled || !stored?.metrics) return;
-    filled = true;
-    enabled = stored.metrics.enabled;
-  });
 
   const sample = $derived([
     'scrape_configs:',
     '  - job_name: lunetka',
     `    scheme: ${target.scheme}`,
     `    metrics_path: ${target.path}`,
-    ...(st.token_set || token.trim()
+    ...(st.token_set || form.token.trim()
       ? ['    authorization:', '      type: Bearer', '      credentials_file: /etc/prometheus/lunetka.token']
       : []),
     '    static_configs:',
     `      - targets: ['${target.target}']`,
   ].join('\n'));
 
-  async function save(extra = {}) {
-    msg = '';
-    const typed = token.trim();
-    try {
-      stored = await api.saveSecrets({ metrics: { enabled, token: typed || null, ...extra } });
-      shown = extra.token === '' ? '' : typed || shown;
-      token = '';
-      ok = true;
-      msg = t('settings.saved');
-    } catch {
-      ok = false;
-      msg = t('app.api_error');
-    }
-  }
 </script>
 
 <div class="box">
   <h3>{t('metrics.title')}</h3>
   <p class="hint">{t('metrics.hint')}</p>
-  <label class="check"><input type="checkbox" bind:checked={enabled} />{t('metrics.enable')}</label>
+  <label class="check"><input type="checkbox" bind:checked={form.enabled} />{t('metrics.enable')}</label>
   <p class="hint">{t('metrics.url')} <code>{url}</code></p>
   <div class="field"><span>{t('metrics.token')}</span>
     <div class="row">
-      <input class="input mono" bind:value={token} aria-label={t('metrics.token')} autocomplete="off" spellcheck="false"
+      <input class="input mono" bind:value={form.token} aria-label={t('metrics.token')} autocomplete="off" spellcheck="false"
         placeholder={st.token_set ? t('integrations.keep') : t('metrics.token_none')} />
-      <button class="btn secondary small" type="button" onclick={() => (token = newToken())}>{t('metrics.generate')}</button>
+      <button class="btn secondary small" type="button" onclick={() => (form.token = newToken())}>{t('metrics.generate')}</button>
     </div>
     <small>{t('metrics.token_hint')}</small></div>
   {#if shown && st.token_set}
@@ -72,14 +46,11 @@
     <summary class="hint">{t('metrics.sample')}</summary>
     <pre>{sample}</pre>
   </details>
-  <div class="actions">
-    {#if st.token_set}
-      <button class="btn link" type="button" onclick={() => save({ token: '' })}>{t('metrics.clear_token')}</button>
-    {/if}
-    <span class="spacer"></span>
-    {#if msg}<span class={ok ? 'ok-msg' : 'problems'}>{msg}</span>{/if}
-    <button class="btn" type="button" onclick={() => save()}>{t('metrics.save')}</button>
-  </div>
+  {#if st.token_set}
+    <div class="actions">
+      <button class="btn link" type="button" onclick={() => onclear?.({ metrics: { token: '' } })}>{t('metrics.clear_token')}</button>
+    </div>
+  {/if}
 </div>
 
 <style>

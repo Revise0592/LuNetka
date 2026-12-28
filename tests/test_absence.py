@@ -214,3 +214,28 @@ def test_api(tmp_path, monkeypatch):
         assert "phone" not in rt.absence.records and "phone" not in c.get("/api/status").json()
         assert "node_removed" in [e["kind"] for e in c.get("/api/admin/changes").json()["entries"]]
         assert "absent_long" in netlog.KINDS
+
+
+def test_a_device_known_only_from_a_client_list_does_not_flap(tmp_path):
+    # it has not answered a ping since the start, but the switch sees it all the time
+    k = Clock(AbsenceBook(tmp_path), cfg())
+    row, seen = [{"kind": "uplink", "mac": MAC, "ip": None}], set()
+    for _ in range(4):               # the list is read again every 15 minutes
+        read = k.now
+        for _ in range(15):
+            seen.add(k.run(60, phone=DOWN, lists=[(read, row)])["phone"]["reason"])
+    assert seen == {"in_client_list"}
+    # after a restart too
+    now = k.now
+    k.book.save()
+    k = Clock(AbsenceBook(tmp_path), cfg())
+    k.now = now
+    assert k.run(60, phone=DOWN, lists=[(read, row)])["phone"]["reason"] == "in_client_list"
+    # its own answer is remembered over a restart: a list read right after it proves nothing
+    k.run(60)
+    k.book.save()
+    answered = k.now
+    k = Clock(AbsenceBook(tmp_path), cfg())
+    k.now = answered
+    assert k.book.records["phone"].answered == answered
+    assert k.run(600, phone=DOWN, lists=[(answered + 60, row)])["phone"]["reason"] == "absent"

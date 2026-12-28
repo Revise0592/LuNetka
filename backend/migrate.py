@@ -18,12 +18,36 @@ CURRENT_VERSION = 2
 _KIND_V1 = {"cable": "cable", "wifi": "wifi", "net": "internet", "ts": "tailscale"}
 
 
+# node keys that only version 2 has: where a device is plugged in and what was added since.
+# (Not "everything a version 1 node did not have": old files carry keys of their own.)
+_NODE_KEYS_V2 = {"parent", "site", "address", "link", "ports", "tailscale", "mac", "snmp", "iperf3", "dhcp",
+                 "always_on", "dynamic_ip", "may_leave"}
+
+
+def _v2_keys(data: dict) -> list[str]:
+    """Keys that only version 2 has, found in `data` (a few, for the error message)."""
+    found = ["sites"] if "sites" in data else []
+    nodes = data.get("nodes") or []
+    for n in nodes.values() if isinstance(nodes, dict) else nodes:
+        if isinstance(n, dict):
+            found += sorted(f"nodes.{k}" for k in set(n) & _NODE_KEYS_V2 if f"nodes.{k}" not in found)
+    return found[:5]
+
+
 def detect_version(data: Any) -> int:
+    """1 for the old format, which is known by its `groups`, not by what the file says:
+    a version 2 file with `version: 1` at the top (edited by hand, a merged backup) would
+    be "converted" and lose its parents, addresses, ports and links. Such a file, and one
+    that mixes both formats, raises ValueError (the caller answers migration_failed)."""
     if isinstance(data, dict):
-        if "version" in data:
-            return int(data["version"])
-        if "groups" in data:
+        declared = int(data["version"]) if "version" in data else None
+        if declared == 1 or (declared is None and "groups" in data):
+            mixed = _v2_keys(data)
+            if mixed:
+                raise ValueError(f"version 1 expected, but the file has version 2 keys: {', '.join(mixed)}")
             return 1
+        if declared is not None:
+            return declared
     return CURRENT_VERSION
 
 

@@ -203,7 +203,8 @@
     "absent_long": "ikke sett på lenge",
     "not_answering": "svarer ikke, det letes",
     "in_client_list": "tilkoblet ifølge en klientliste, svarer ikke",
-    "parent_down": "ukjent: {name} svarer ikke"
+    "parent_down": "ukjent: {name} svarer ikke",
+    "integration_credential_needed": "{integration}: skriv inn tilgangsnøkkelen på nytt for den nye adressen. Den lagrede nøkkelen hører til den forrige adressen."
   },
   "setup": {
     "title": "Velkommen til LuNetka",
@@ -263,7 +264,9 @@
     "proposal_not_found": "Forslaget finnes ikke lenger.",
     "proposal_outdated": "Konfigurasjonen ble lagret etter at dette forslaget ble laget.",
     "proposal_no_config": "Det finnes ingen gyldig lagret konfigurasjon å endre.",
-    "reset_code_invalid": "Koden er feil, utløpt eller allerede brukt. Lag en ny."
+    "reset_code_invalid": "Koden er feil, utløpt eller allerede brukt. Lag en ny.",
+    "request_too_large": "Forespørselen er for stor (høyst {max_mb} MB).",
+    "proposal_link_exists": "Det finnes allerede en forbindelse mellom «{a}» og «{b}»."
   },
   "common": {
     "back": "Tilbake",
@@ -356,7 +359,9 @@
     "unifi_key": "API-nøkkel",
     "unifi_user": "Lokal konto (bare lesing)",
     "unifi_password": "Passord",
-    "unifi_account_hint": "En API-nøkkel holder for tilgangspunktet eller svitsjen til hver enhet. Svitsjporten krever en lokal konto med bare lesetilgang. Er begge fylt ut, brukes kontoen."
+    "unifi_account_hint": "En API-nøkkel holder for tilgangspunktet eller svitsjen til hver enhet. Svitsjporten krever en lokal konto med bare lesetilgang. Er begge fylt ut, brukes kontoen.",
+    "tn_verify_hint": "Gjelder Test-knappen. For en overvåket enhet settes sertifikatkontrollen i enhetens egen kontroll.",
+    "reenter": "Adressen peker til en annen server: skriv inn nøkkelen eller passordet på nytt. Det lagrede sendes ikke til den nye adressen."
   },
   "wizard": {
     "progress": "Trinn {step} av {total}",
@@ -405,7 +410,9 @@
       "add_device": "Legg til enhet",
       "via_router": "ruteren",
       "via_switch": "svitsjen",
-      "via_ap": "Wi-Fi-tilgangspunktet"
+      "via_ap": "Wi-Fi-tilgangspunktet",
+      "manual": "Legg til eller endre enheter for hånd",
+      "manual_hint": "Bare hvis søket ikke fant noe, eller du vil endre ruter, svitsj eller tilgangspunkt."
     },
     "internet": {
       "kinds": {
@@ -446,7 +453,10 @@
       "title": "Se over og lagre",
       "lead": "Dette vil LuNetka tegne. Etter lagring ser du sanntidskartet.",
       "save": "Lagre og vis kartet",
-      "monitored": "{count} av {total} enheter blir sjekket."
+      "monitored": "{count} av {total} enheter blir sjekket.",
+      "add_site": "Legg til et sted til (hytte, kontor…)",
+      "alerts_title": "Jeg vil ha melding på telefonen når noe faller ut",
+      "alerts_hint": "Etter lagring åpnes varselinnstillingene. Uten dem viser LuNetka et utfall bare på kartet."
     },
     "defaults": {
       "network": "Mitt nettverk",
@@ -476,11 +486,17 @@
     },
     "scan": {
       "title": "Finn enheter",
-      "lead": "LuNetka søker nå i dette nettverket. Fjern krysset for det du ikke vil ha på kartet, kryss av for det som mangler, og trykk «Bruk på kartet».",
+      "lead": "LuNetka søker i dette nettverket. Avkryssede enheter kommer på kartet; telefoner og bærbare er ikke krysset av fordi de forlater nettverket. Fjern krysset for det du ikke vil ha, og fortsett med Neste.",
       "lead_other": "Søk fungerer bare i et nettverk LuNetka ser (det den kjører i, eller et som nås via VPN). Skriv inn det nettverkets område, eller hopp over søket og legg til enheter nedenfor.",
       "use": "Bruk på kartet ({count})",
       "preview": "Foreslått kart",
-      "preview_hint": "Foreløpig er alt koblet til ruteren. Endre «{via}» for en enhet over hvis den står bak en svitsj eller et tilgangspunkt."
+      "preview_hint": "Foreløpig er alt koblet til ruteren. Endre «{via}» for en enhet over hvis den står bak en svitsj eller et tilgangspunkt.",
+      "used": "Brukt på kartet: {count}. Kartforslaget står under listen.",
+      "tally": "På kartet: {count}"
+    },
+    "extras": {
+      "title": "Flere tilkoblinger (valgfritt)",
+      "lead": "Du kan hoppe over hele dette trinnet. Alt kan legges til senere i Innstillinger."
     }
   },
   "settings": {
@@ -611,7 +627,26 @@
     "may_leave": "Forlater nettverket",
     "may_leave_hint": "Når den ikke svarer, viser LuNetka «ikke i nettverket» i stedet for et utfall og sender ikke varsel. På som standard for telefoner og bærbare.",
     "absent_days": "Spør om en fraværende enhet etter (dager)",
-    "absent_days_hint": "For enheter som forlater nettverket. Spørsmålet vises i endringsloggen, uten varsel."
+    "absent_days_hint": "For enheter som forlater nettverket. Spørsmålet vises i endringsloggen, uten varsel.",
+    "unsaved_count": "Ulagrede endringer ({count})",
+    "unsaved_form": "Det åpne enhetsskjemaet lagres også.",
+    "none_unsaved": "Alt er lagret",
+    "discard_btn": "Forkast",
+    "saving": "Lagrer…",
+    "new_mark": "ny",
+    "clear_confirm": "Fjerne den lagrede verdien? Dette kan ikke angres.",
+    "section_ports": "Porter og kabler",
+    "section_behavior": "Oppførsel",
+    "section_advanced": "Avansert",
+    "section_default": "standard",
+    "sum": {
+      "hub": "sentral enhet",
+      "dhcp": "deler ut adresser",
+      "always_on": "alltid på",
+      "dynamic_ip": "adressen endres",
+      "may_leave": "forlater nettverket"
+    },
+    "check_needs_address": "Uten IP-adresse blir enheten bare tegnet, ikke overvåket. Skriv inn en adresse, eller velg ingen kontroll."
   },
   "discover": {
     "find": "Finn enheter i nettverket",
@@ -658,15 +693,15 @@
     "network_mapped": "Dette nettverket er allerede på kartet: ruteren «{router}» i «{site}». Enhetene du krysser av legges til der, ikke som en ny kopi av nettverket.",
     "firmware": "fastvare {version}",
     "uptime": "oppetid {duration}",
-    "review_hint": "Funnede enheter er gruppert etter hvor LuNetka mener de er koblet til. Sjekk navn, type og forelder, og bekreft hver enhet. Ingenting lagres før du trykker Lagre i Innstillinger.",
+    "review_hint": "Avkryssede enheter legges til på kartet. Navn og type kan endres nå eller når som helst senere.",
     "confirm": "Bekreft",
     "confirmed": "Bekreftet",
     "confirm_group": "Bekreft alle ({count})",
-    "confirm_all": "Bekreft alle nye",
-    "add_confirmed": "Legg til bekreftede ({count})",
+    "confirm_all": "Velg alle",
+    "add_confirmed": "Legg til valgte ({count})",
     "parent": "Koblet til",
     "group_found": "ny, fra dette søket",
-    "group_none": "Øverst (uten forelder)",
+    "group_none": "Ikke koblet til noe ennå",
     "no_evidence": "Ingen spor av hvor den er koblet til: plassert under «{parent}».",
     "socket": "kontakt {socket}",
     "name_from": "navn fra: {source}",
@@ -712,7 +747,32 @@
       "wifi_guess": "en Wi-Fi-enhet, og «{ap}» er det eneste tilgangspunktet på nettverket"
     },
     "new_address": "{name}: ny adresse {from} → {to}",
-    "address_changed": "{name}: den nye adressen er klar, lagre endringene"
+    "address_changed": "{name}: den nye adressen er klar, lagre endringene",
+    "start_in": "Søk i nettverket {subnet}",
+    "again_in": "Søk i nettverket {subnet} på nytt",
+    "other_network": "et annet nettverk…",
+    "details": "detaljer",
+    "details_hide": "skjul detaljer",
+    "added_unsaved": "Lagt til i utkastet: {count}. Ikke lagret ennå: klikk Lagre nederst.",
+    "service": {
+      "ssh": "fjernterminal, SSH",
+      "web": "nettgrensesnitt",
+      "files": "deler filer",
+      "camera": "kamerabilde",
+      "print": "skriver ut",
+      "mqtt": "smarthusmeldinger, MQTT",
+      "rdp": "Windows eksternt skrivebord",
+      "dsm": "Synology NAS-grensesnitt",
+      "proxmox": "Proxmox",
+      "airplay": "spiller av via AirPlay",
+      "samsung": "Samsung-TV",
+      "ha": "Home Assistant",
+      "plex": "Plex",
+      "apple": "iPhone eller iPad"
+    },
+    "select_none": "Fjern valg",
+    "include": "Legg til på kartet",
+    "group_router": "Ruter: nettverket går ut på internett gjennom den"
   },
   "backup": {
     "title": "Sikkerhetskopi og import",
@@ -752,7 +812,8 @@
     "port_up": "Port {n}: {name} (opplink)",
     "port_wan": "WAN: {name}",
     "port_wan_free": "WAN: ledig",
-    "antenna": "Wi-Fi: {names}"
+    "antenna": "Wi-Fi: {names}",
+    "antenna_free": "Wi-Fi: slipp en enhet her for å koble den til over Wi-Fi"
   },
   "wire": {
     "start": "Kabling",
@@ -774,7 +835,8 @@
     "joined": "{name} er nå i {site}.",
     "failed": "Endringen kunne ikke lagres.",
     "login": "Logg inn på nytt for å endre kablingen.",
-    "gone": "Dette kan ikke kobles til lenger: kartet er endret."
+    "gone": "Dette kan ikke kobles til lenger: kartet er endret.",
+    "cant_here": "{name} kan ikke kobles til {to}."
   },
   "tsmatch": {
     "title": "Disse enhetene finnes også i Tailscale",

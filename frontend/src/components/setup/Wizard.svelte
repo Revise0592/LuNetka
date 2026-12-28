@@ -4,6 +4,7 @@
   import { i18n, LANGUAGES, setLanguage, t } from '../../lib/i18n.svelte.js';
   import { issueText } from '../../lib/status.js';
   import { buildConfig, INTERNET_KINDS, newAnswers, newSite, stepProblems } from '../../lib/wizard.js';
+  import { monitoredNodes } from '../../lib/alerts.js';
   import IntegrationsForm from '../IntegrationsForm.svelte';
   import PasswordInput from '../PasswordInput.svelte';
   import SavePasswordNotice from '../SavePasswordNotice.svelte';
@@ -20,7 +21,10 @@
   const needsPassword = untrack(() => !auth.password_set && !auth.ingress);
   const min = untrack(() => auth.min_password || 8);
 
-  let answers = $state(newAnswers({ language: i18n.lang, siteName: '' }));
+  // one location to start with, called "Home"; more are added from the last step
+  let answers = $state(newAnswers({ language: i18n.lang, siteName: untrack(() => t('wizard.defaults.site')) }));
+  let scanJobs = $state({}); // site key → its search, so Back and Next show its results instead of searching again
+  let alertsNext = $state(true); // after saving, go on to the alert channels
   let secrets = $state({ home_assistant: { url: '', token: '' }, truenas: { url: '', api_key: '', verify_tls: false } });
   let password = $state('');
   let confirm = $state('');
@@ -32,16 +36,13 @@
   let mode = $state('scan');
   let backup = $state(null); // {text, name, summary} | {name, issues}
 
-  const namedSites = $derived(answers.sites.filter((s) => s.name.trim()));
   const steps = $derived([
     { id: 'welcome' },
     ...(needsPassword ? [{ id: 'password' }] : []),
     { id: 'start' },
     ...(mode === 'import' ? [{ id: 'import' }] : [
-      { id: 'sites' },
-      ...namedSites.map((site) => ({ id: 'site', site })),
-      { id: 'tailscale' },
-      { id: 'integrations' },
+      ...answers.sites.map((site) => ({ id: 'site', site })),
+      { id: 'extras' }, // Tailscale and integrations: one step, all of it optional
       { id: 'review' },
     ]),
   ]);
@@ -96,8 +97,29 @@
   }
 
   function chooseLanguage(code) {
+    const was = t('wizard.defaults.site');
     setLanguage(code);
     answers.language = code;
+    // the prefilled location name follows the language, unless it was changed
+    for (const s of answers.sites) if (s.name === was) s.name = t('wizard.defaults.site');
+  }
+
+  // "Add another location" on the last step: straight to its step
+  function addSite() {
+    const site = newSite('');
+    answers.sites.push(site);
+    problems = [];
+    index = steps.findIndex((s) => s.id === 'site' && s.site.key === site.key);
+    window.scrollTo(0, 0);
+  }
+
+  // Enter moves on where a step is one short form (not in the device lists)
+  function keys(e) {
+    if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented || busy) return;
+    if (!['welcome', 'password', 'start'].includes(step.id)) return;
+    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'TEXTAREA') return;
+    e.preventDefault();
+    next();
   }
 
   async function next() {
@@ -137,7 +159,7 @@
           truenas: { url: s.truenas.url, api_key: s.truenas.api_key || null },
         });
       }
-      ondone?.();
+      ondone?.(alertsNext && monitoredNodes(config.nodes).length ? 'alerts' : null);
     } catch (e) {
       problems = e instanceof ApiError && e.issues.length ? e.issues.map(issueText) : [t('app.api_error')];
     } finally {
@@ -146,7 +168,8 @@
   }
 </script>
 
-<main class="panel">
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<main class="panel" onkeydown={keys}>
   <p class="progress">{t('wizard.progress', { step: index + 1, total: steps.length })}</p>
 
   {#if step.id === 'welcome'}
@@ -178,8 +201,12 @@
     {#if passwordDone}
       <p class="ok-msg">✓ {t('wizard.password.done')}</p>
     {:else}
-      <PasswordInput bind:value={password} label={t('login.password')} autocomplete="new-password" />
-      <PasswordInput bind:value={confirm} label={t('wizard.password.confirm')} autocomplete="new-password" />
+      <!-- a real form with an account name: password managers only offer and fill a strong password into one -->
+      <form class="pwform" onsubmit={(e) => e.preventDefault()}>
+        <input class="acct" type="text" name="username" autocomplete="username" value="LuNetka admin" readonly tabindex="-1" aria-hidden="true" />
+        <PasswordInput bind:value={password} label={t('login.password')} autocomplete="new-password" />
+        <PasswordInput bind:value={confirm} label={t('wizard.password.confirm')} name="confirm-password" autocomplete="new-password" />
+      </form>
     {/if}
     <SavePasswordNotice />
 
@@ -211,52 +238,52 @@
       <ul class="problems" role="alert"><li><b>{backup.name}</b></li>{#each backup.issues as p, i (i)}<li>{p}</li>{/each}</ul>
     {/if}
 
-  {:else if step.id === 'sites'}
-    <h2>{t('wizard.sites.title')}</h2>
-    <p class="lead">{t('wizard.sites.lead')}</p>
-    {#each answers.sites as s, i (s.key)}
-      <div class="site-row">
-        <input class="input" bind:value={s.name} placeholder={i === 0 ? t('wizard.sites.example1') : t('wizard.sites.example2')}
-          aria-label={t('wizard.sites.name')} />
-        {#if answers.sites.length > 1}
-          <button class="btn link" type="button" onclick={() => answers.sites.splice(i, 1)}>{t('common.remove')}</button>
-        {/if}
-      </div>
-    {/each}
-    <button class="btn secondary small" type="button" onclick={() => answers.sites.push(newSite())}>+ {t('wizard.sites.add')}</button>
-
   {:else if step.id === 'site'}
     {@const si = answers.sites.indexOf(step.site)}
-    <h2>{step.site.name}</h2>
+    <div class="site-head">
+      <h2>{step.site.name.trim() || t('wizard.defaults.site')}</h2>
+      {#if answers.sites.length > 1}
+        <button class="btn link" type="button" onclick={() => { answers.sites.splice(si, 1); index = Math.min(index, steps.length - 1); }}>{t('sites.remove')}</button>
+      {/if}
+    </div>
     <p class="lead">{t('wizard.site.lead')}</p>
-    {#key step.site.key}<StepSite bind:site={answers.sites[si]} scanFirst={mode === 'scan'} autostart={si === 0} />{/key}
+    {#key step.site.key}<StepSite bind:site={answers.sites[si]} bind:scanJob={scanJobs[step.site.key]} scanFirst={mode === 'scan'} autostart={si === 0} />{/key}
     {#if preview}
       <h3>{t('wizard.scan.preview')}</h3>
       <p class="hint">{t('wizard.scan.preview_hint', { via: t('wizard.site.via') })}</p>
       <StepReview config={preview} compact />
     {/if}
 
-  {:else if step.id === 'tailscale'}
-    <h2>{t('wizard.tailscale.title')}</h2>
-    <p class="lead">{t('wizard.tailscale.lead')}</p>
+  {:else if step.id === 'extras'}
+    <h2>{t('wizard.extras.title')}</h2>
+    <p class="lead">{t('wizard.extras.lead')}</p>
+    <h3>{t('wizard.tailscale.title')}</h3>
+    <p class="hint">{t('wizard.tailscale.lead')}</p>
     <StepTailscale bind:tailscale={answers.tailscale} bind:sites={answers.sites} />
-
-  {:else if step.id === 'integrations'}
-    <h2>{t('wizard.integrations.title')}</h2>
-    <p class="lead">{t('wizard.integrations.lead')}</p>
-    <IntegrationsForm bind:secrets />
+    <details class="more">
+      <summary>{t('wizard.integrations.title')}</summary>
+      <p class="hint">{t('wizard.integrations.lead')}</p>
+      <IntegrationsForm bind:secrets />
+    </details>
 
   {:else if step.id === 'review'}
     <h2>{t('wizard.review.title')}</h2>
     <p class="lead">{t('wizard.review.lead')}</p>
     <StepReview {config} />
+    <button class="btn link another" type="button" onclick={addSite}>+ {t('wizard.review.add_site')}</button>
+    {#if monitoredNodes(config.nodes).length}
+      <label class="alert-offer">
+        <input type="checkbox" bind:checked={alertsNext} />
+        <span><b>{t('wizard.review.alerts_title')}</b><small>{t('wizard.review.alerts_hint')}</small></span>
+      </label>
+    {/if}
   {/if}
 
   {#if problems.length}
     <ul class="problems" role="alert">{#each problems as p, i (i)}<li>{p}</li>{/each}</ul>
   {/if}
 
-  <div class="actions">
+  <div class="actions steps">
     {#if index > 0}<button class="btn secondary" type="button" onclick={back} disabled={busy}>{t('common.back')}</button>{/if}
     <span class="spacer"></span>
     {#if step.id === 'review'}
@@ -270,8 +297,24 @@
 </main>
 
 <style>
+  /* Back / Next stay in view on a long step, and sit in their place on a short one */
+  .actions.steps { position: sticky; bottom: 0; z-index: 3; background: var(--panel); margin: 24px -32px -28px; padding: 14px 32px;
+    border-top: 1px solid var(--line); border-radius: 0 0 16px 16px; }
+  @media (max-width: 640px) { .actions.steps { margin: 20px -20px -20px; padding: 12px 20px; } }
+  .acct { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+  .pwform { position: relative; }
   .progress { color: var(--muted); font-size: 12px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.06em; }
-  .site-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .site-head { display: flex; align-items: baseline; gap: 12px; }
+  .site-head h2 { flex: 1; }
+  .more { border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; margin-top: 16px; }
+  .more[open] { padding-bottom: 6px; }
+  .more summary { cursor: pointer; padding: 11px 0; font-weight: 600; font-size: 14px; }
+  .another { display: block; margin: 10px 0 0; padding-left: 0; }
+  .alert-offer { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: 12px 14px; border: 1px solid var(--accent);
+    border-radius: 10px; cursor: pointer; }
+  .alert-offer input { margin-top: 3px; }
+  .alert-offer span { display: flex; flex-direction: column; gap: 3px; }
+  .alert-offer small { color: var(--muted); font-size: 12.5px; }
   .modes { display: flex; flex-direction: column; gap: 10px; }
   .mode { text-align: left; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
     color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 4px; font: inherit; }

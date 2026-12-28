@@ -76,6 +76,7 @@ import contextlib
 import json
 import logging
 import os
+import re
 import sys
 import time
 from contextlib import asynccontextmanager
@@ -242,7 +243,8 @@ class Runtime:
         # devices that do not answer at their address are looked for in the background
         missing = self.addresses.conclude(cfg, status)
         self.addresses.save()
-        self.addresses.start(cfg, missing, self.read_arp, self.fresh_sightings(), nets)
+        self.addresses.start(cfg, missing, self.read_arp, self.fresh_sightings(), nets,
+                             lambda n: pollers.poll_node(n, ctx))
         # a phone that is out is not an outage
         self.log_entries(self.absence.update(cfg, status, {k: r.mac for k, r in self.addresses.records.items() if r.mac},
                                              self.fresh_lists()))
@@ -396,6 +398,97 @@ class Runtime:
         return public_config(self.loaded.config)
 
 
+def same_origin(a: Any, b: Any) -> bool:
+    """Do two addresses name the same server (scheme, host and port)? A stored token, key
+    or password belongs to the server it was saved for: it is used with an address from
+    a request only when this says yes, otherwise anyone with an admin session could have
+    it sent to a server of their own. Unreadable addresses are never the same."""
+    def origin(url: Any) -> tuple | None:
+        url = str(url or "").strip()
+        if not url or "\\" in url or any(c.isspace() or ord(c) < 32 for c in url):
+            return None
+        if "://" not in url:
+            url = "https://" + url  # as the ntfy channel reads an address without a scheme
+        try:
+            p = urlsplit(url)
+            port = p.port
+        except ValueError:
+            return None
+        scheme = p.scheme.lower()
+        if not p.hostname:
+            return None
+        return scheme, p.hostname.lower().rstrip("."), port or {"http": 80, "https": 443}.get(scheme)
+    oa = origin(a)
+    return oa is not None and oa == origin(b)
+
+
+def address_moved(old: Any, new: Any) -> bool:
+    """Saving `new` over `old` points an integration at another server (or at none)."""
+    old, new = str(old or "").strip(), str(new or "").strip()
+    return old != new and not same_origin(old, new)
+
+
+MAX_BODY = 2_000_000
+# the browser speed test uploads tens of megabytes on purpose; it has caps of its own
+_BODY_UNLIMITED = re.compile(r"/api/speedtest/[^/]+/up$")
+
+
+class BodyLimit:
+    """Refuse request bodies over MAX_BODY (413, code request_too_large). Nothing LuNetka
+    receives is larger (the biggest is a config import, 1 MB of YAML), and without a limit
+    the public endpoints (login, password reset) read whatever is sent into memory.
+    By Content-Length when there is one; otherwise counted while it is read."""
+
+    def __init__(self, app, limit: int = MAX_BODY):
+        self.app, self.limit = app, limit
+
+    async def _refuse(self, send) -> None:
+        body = json.dumps({"error": "request_too_large",
+                           "issues": [Issue("request_too_large", max_mb=self.limit // 1_000_000)]}).encode()
+        await send({"type": "http.response.start", "status": 413,
+                    "headers": [(b"content-type", b"application/json"),
+                                (b"content-length", str(len(body)).encode()), (b"connection", b"close")]})
+        await send({"type": "http.response.body", "body": body})
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http" or _BODY_UNLIMITED.search(scope.get("path") or ""):
+            await self.app(scope, receive, send)
+            return
+        length = dict(scope.get("headers") or []).get(b"content-length", b"").decode("latin-1")
+        if length.isdigit() and int(length) > self.limit:
+            await self._refuse(send)
+            return
+        got = 0
+        over = started = False
+
+        async def limited_receive():
+            nonlocal got, over
+            if over:
+                return {"type": "http.disconnect"}
+            msg = await receive()
+            if msg["type"] == "http.request":
+                got += len(msg.get("body") or b"")
+                if got > self.limit:
+                    over = True  # the app sees a closed connection and reads no further
+                    return {"type": "http.disconnect"}
+            return msg
+
+        async def limited_send(msg) -> None:
+            nonlocal started
+            if over and not started:
+                return  # whatever the app says about its broken body: the answer is the 413 below
+            started = started or msg["type"] == "http.response.start"
+            await send(msg)
+
+        try:
+            await self.app(scope, limited_receive, limited_send)
+        except Exception:
+            if not over:
+                raise
+        if over and not started:
+            await self._refuse(send)
+
+
 async def test_integration(kind: str, url: str | None, credential: str | None, verify_tls: bool) -> dict:
     if not url or not credential:
         return pollers.result("unknown", "integration_not_configured", integration=kind)
@@ -542,6 +635,10 @@ def create_app(store: Store | None = None, start_polling: bool = True,
                 await task
         for t in list(port_tasks.values()):
             t.cancel()
+        # a message that is just being sent ("the router is down") is not cut off, but a
+        # channel that hangs must not hold the stop either
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(runtime.alerts.drain(), alerts.DRAIN_SECONDS)
         await runtime.linkspeed.close()
         await runtime.addresses.close()
         runtime.absence.save()   # "last seen" up to now
@@ -553,6 +650,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     app.state.assistant = ai
     app.state.summaries = summaries
     app.state.auth = auth
+    app.add_middleware(BodyLimit)
 
     # The Home Assistant app with "Access from the network" off: only the Supervisor
     # (Ingress) and loopback (the healthcheck) are answered. The app restarts when
@@ -853,7 +951,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
         if not auth.password_set():
             raise HTTPException(409, "no password set")
         code, expires = auth.create_reset_code()
-        if code:  # None: one was made less than a minute ago and is still valid
+        if code:  # None: an earlier one is still valid and stays (it is in the log and the file)
             text = reset_notice(code, expires)
             try:
                 auth.write_reset_file(text)
@@ -872,7 +970,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
         if wait:
             return too_many(wait)
         try:
-            auth.use_reset_code(code, password)
+            auth.use_reset_code(code, password, client=client[6:])
         except ValueError as e:
             if str(e) == "password_too_short":
                 return _issues_response([Issue("password_too_short", min=MIN_PASSWORD)])
@@ -955,6 +1053,8 @@ def create_app(store: Store | None = None, start_polling: bool = True,
             return _issues_response([Issue("yaml_error", message="")])
         try:
             raw = yaml.safe_load(text)
+        except RecursionError:  # thousands of nested brackets: not a configuration
+            return _issues_response([Issue("yaml_error", message="nested too deeply")])
         except yaml.YAMLError as e:
             line = getattr(getattr(e, "problem_mark", None), "line", None)
             where = f" (line {line + 1})" if line is not None else ""
@@ -966,7 +1066,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
             cfg = parse_config(migrated_data)
         except ConfigError as e:
             return _issues_response(e.issues)
-        except (KeyError, TypeError, ValueError, AttributeError) as e:  # a file migrate() cannot read
+        except (KeyError, TypeError, ValueError, AttributeError, RecursionError) as e:  # a file migrate() cannot read
             return _issues_response([Issue("migration_failed", message=str(e)[:200])])
         summary = {"title": cfg.title, "sites": len(cfg.sites), "nodes": len(cfg.nodes),
                    "links": len(cfg.links), "migrated": migrated}
@@ -1107,6 +1207,12 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     def merge_alert_secrets(cur: dict, data: dict) -> dict:
         """Same rule as the other secrets: missing/null keeps, "" clears."""
         out = {k: dict(v) for k, v in cur.items()}
+        # the ntfy token belongs to the server it was saved for: another server (or none)
+        # without a token of its own gets none
+        ntfy = data.get("ntfy") if isinstance(data.get("ntfy"), dict) else {}
+        if ntfy.get("url") is not None and not str(ntfy.get("token") or "").strip() \
+                and address_moved((out.get("ntfy") or {}).get("url"), ntfy["url"]):
+            out.get("ntfy", {}).pop("token", None)
         for ch, fields in ALERT_SECRET_FIELDS.items():
             given = data.get(ch) if isinstance(data.get(ch), dict) else {}
             for f in fields:
@@ -1126,10 +1232,23 @@ def create_app(store: Store | None = None, start_polling: bool = True,
 
     @app.put("/api/admin/secrets", dependencies=[Depends(admin)])
     def admin_put_secrets(data: dict = Body(...)):
-        """Fields left out (or null) keep their value; an empty string clears it."""
+        """Fields left out (or null) keep their value; an empty string clears it.
+        A token, key or password stays only with the server it was saved for: when an
+        address moves to another server (scheme, host or port) and its credential is not
+        sent along, the stored one is cleared instead of being used there."""
         cur = store.load_secrets_file()
         ha = data.get("home_assistant") if isinstance(data.get("home_assistant"), dict) else {}
         tn = data.get("truenas") if isinstance(data.get("truenas"), dict) else {}
+        uf = data.get("unifi") if isinstance(data.get("unifi"), dict) else {}
+        for url_attr, new_url, credentials in (
+                ("ha_url", ha.get("url"), (("ha_token", ha.get("token")),)),
+                ("truenas_url", tn.get("url"), (("truenas_key", tn.get("api_key")),)),
+                ("unifi_url", uf.get("url"), (("unifi_key", uf.get("api_key")),
+                                              ("unifi_password", uf.get("password"))))):
+            if new_url is not None and address_moved(getattr(cur, url_attr), new_url):
+                for attr, sent in credentials:
+                    if sent is None:
+                        setattr(cur, attr, None)
         for attr, value in (("ha_url", ha.get("url")), ("ha_token", ha.get("token")),
                             ("truenas_url", tn.get("url")), ("truenas_key", tn.get("api_key"))):
             if value is not None:
@@ -1139,7 +1258,6 @@ def create_app(store: Store | None = None, start_polling: bool = True,
         community = (data.get("snmp") or {}).get("community") if isinstance(data.get("snmp"), dict) else None
         if community is not None:
             cur.snmp_community = str(community).strip() or None
-        uf = data.get("unifi") if isinstance(data.get("unifi"), dict) else {}
         for attr, key in (("unifi_url", "url"), ("unifi_key", "api_key"), ("unifi_user", "username"),
                           ("unifi_password", "password"), ("unifi_site", "site")):
             if uf.get(key) is not None:
@@ -1152,7 +1270,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
         if ai_data.get("enabled") is not None:
             cur.assistant_enabled = ai_data["enabled"] is True
         if ai_data.get("model") is not None:
-            if ai_data["model"] not in assistant.MODELS:
+            if not isinstance(ai_data["model"], str) or ai_data["model"] not in assistant.MODELS:
                 raise HTTPException(400, "unknown model")
             cur.assistant_model = ai_data["model"]
         mx = data.get("metrics") if isinstance(data.get("metrics"), dict) else {}
@@ -1172,17 +1290,30 @@ def create_app(store: Store | None = None, start_polling: bool = True,
                                      data.get("model") or assistant_settings(s).model)
         if kind == "unifi":  # typed values win over the stored ones
             u = clients.unifi_settings(s)
+            # ... but a stored key or password goes only to the stored controller
+            kept_home = bool(data.get("url")) and not same_origin(data["url"], u.url) \
+                and bool(u.api_key or u.password)
+            if kept_home:
+                u.api_key = u.password = None
             for attr, key in (("url", "url"), ("api_key", "token"), ("username", "username"),
                               ("password", "password"), ("site", "site")):
                 if data.get(key):
                     setattr(u, attr, str(data[key]).strip())
             if data.get("verify_tls") is not None:
                 u.verify_tls = data["verify_tls"] is True
+            if kept_home and not u.configured:
+                return pollers.result("unknown", "integration_credential_needed", integration="unifi")
             return await test_unifi(u)
         if kind not in ("home_assistant", "truenas"):
             raise HTTPException(400, "unknown integration")
-        url = data.get("url") or (s.ha_url if kind == "home_assistant" else s.truenas_url)
-        cred = data.get("token") or (s.ha_token if kind == "home_assistant" else s.truenas_key)
+        stored_url, stored = (s.ha_url, s.ha_token) if kind == "home_assistant" else (s.truenas_url, s.truenas_key)
+        url, cred = data.get("url") or stored_url, data.get("token")
+        if not cred:
+            # the stored token (in the Home Assistant app also the Supervisor's) is tried only
+            # against the address it belongs to; for another one it has to be typed again
+            if data.get("url") and stored and not same_origin(url, stored_url):
+                return pollers.result("unknown", "integration_credential_needed", integration=kind)
+            cred = stored
         return await test_integration(kind, url, cred, bool(data.get("verify_tls", True)))
 
     @app.post("/api/admin/alerts/test", dependencies=[Depends(admin)])

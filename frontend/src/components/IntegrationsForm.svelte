@@ -8,6 +8,14 @@
 
   let { secrets = $bindable(), stored = null } = $props();
 
+  // Another server than the saved one: the saved key is not sent there (the backend
+  // refuses, and forgets it on save), so say that it has to be typed again.
+  function origin(u) {
+    const x = String(u || '').trim();
+    try { return x ? new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(x) ? x : `https://${x}`).origin.toLowerCase() : ''; } catch { return x.toLowerCase(); }
+  }
+  const moved = (saved, typed, set, value) => !!set && !value && !!origin(saved) && !!String(typed || '').trim() && origin(saved) !== origin(typed);
+
   const testHA = () => api.testIntegration({ integration: 'home_assistant',
     url: secrets.home_assistant.url, token: secrets.home_assistant.token || undefined });
   const testUnifi = () => api.testIntegration({ integration: 'unifi', url: secrets.unifi.url,
@@ -28,6 +36,7 @@
       <input class="input" type="password" bind:value={secrets.home_assistant.token} autocomplete="off"
         placeholder={stored?.home_assistant?.token_set ? t('integrations.keep') : ''} /></label>
   </div>
+  {#if moved(stored?.home_assistant?.url, secrets.home_assistant.url, stored?.home_assistant?.token_set, secrets.home_assistant.token)}<p class="warn">{t('integrations.reenter')}</p>{/if}
   <TestButton run={testHA} disabled={!secrets.home_assistant.url} />
 </div>
 
@@ -41,7 +50,9 @@
       <input class="input" type="password" bind:value={secrets.truenas.api_key} autocomplete="off"
         placeholder={stored?.truenas?.api_key_set ? t('integrations.keep') : ''} /></label>
   </div>
+  {#if moved(stored?.truenas?.url, secrets.truenas.url, stored?.truenas?.api_key_set, secrets.truenas.api_key)}<p class="warn">{t('integrations.reenter')}</p>{/if}
   <label class="check"><input type="checkbox" bind:checked={secrets.truenas.verify_tls} />{t('integrations.verify_tls')}</label>
+  <p class="hint tls">{t('integrations.tn_verify_hint')}</p>
   <div><TestButton run={testTN} disabled={!secrets.truenas.url} /></div>
 </div>
 
@@ -74,6 +85,7 @@
         <input class="input" type="password" bind:value={secrets.unifi.password} autocomplete="new-password"
           placeholder={stored?.unifi?.password_set ? t('integrations.keep') : ''} /></label>
     </div>
+    {#if moved(stored?.unifi?.url, secrets.unifi.url, stored?.unifi?.api_key_set || stored?.unifi?.password_set, secrets.unifi.api_key || secrets.unifi.password)}<p class="warn">{t('integrations.reenter')}</p>{/if}
     <p class="hint">{t('integrations.unifi_account_hint')}</p>
     <label class="check"><input type="checkbox" bind:checked={secrets.unifi.verify_tls} />{t('integrations.verify_tls')}</label>
     <div><TestButton run={testUnifi} disabled={!secrets.unifi.url} /></div>
@@ -82,4 +94,6 @@
 
 <style>
   h3 { margin: 0 0 4px; }
+  .tls { margin: 0 0 8px 24px; }
+  .warn { border: 1px solid var(--amber); color: var(--amber); border-radius: 8px; padding: 7px 12px; font-size: 12.5px; margin: 0 0 10px; }
 </style>

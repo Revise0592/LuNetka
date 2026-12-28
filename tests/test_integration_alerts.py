@@ -237,3 +237,34 @@ def test_poll_loop_sends_one_message(tmp_path, monkeypatch):
     assert [m["event"] for m in sent] == ["integration_down", "integration_up"]
     assert [e["kind"] for e in reversed(rt.history.changes()["entries"])] == ["integration_down", "integration_up"]
     rt.history.close()
+
+
+def test_a_nas_that_is_off_has_not_answered():
+    # a refused key was reported, then the NAS is switched off: that is not "responding again"
+    c = parse_config({"version": 2, "alerts": {"failures": 2}, "sites": [{"id": "home", "name": "Home"}], "nodes": [
+        {"id": "nas", "name": "NAS", "site": "home", "address": "192.168.0.9", "monitor": {"type": "truenas"}}]})
+    denied = result("unknown", "integration_unauthorized", integration="truenas")
+    off = result("down", "integration_unreachable", integration="truenas")
+    t, out = al.Tracker(), []
+    for i, st in enumerate([result("online", "truenas_up"), denied, denied, off, off, off,
+                            result("online", "truenas_up")]):
+        out.append([(e.kind, e.status["reason"]) for e in t.update(c, {"nas": dict(st)}, now=1000 + 30 * i)])
+    assert out == [[], [], [("integration_down", "integration_unauthorized")], [],
+                   [("down", "integration_unreachable")], [], [("up", "truenas_up"), ("integration_up", None)]]
+
+
+def test_home_assistant_is_back_while_the_phones_are_out():
+    # Home Assistant watches only phones and nobody is at home: its answer is still an answer
+    from backend.absence import AbsenceBook
+
+    c = parse_config({"version": 2, "alerts": {"failures": 2}, "sites": [{"id": "home", "name": "Home"}], "nodes": [
+        {"id": "phone", "type": "phone", "name": "Phone", "site": "home",
+         "monitor": {"type": "home_assistant", "entity": "device_tracker.phone"}}]})
+    away = result("down", "entity_state", entity="device_tracker.phone", value="not_home")
+    book, t, out = AbsenceBook(), al.Tracker(), []
+    for i, st in enumerate([away, GONE, GONE, away, away]):
+        status = {"phone": dict(st)}
+        book.update(c, status, now=1000 + 30 * i)
+        out.append([(e.kind, e.status["reason"]) for e in t.update(c, status, now=1000 + 30 * i)])
+    assert status["phone"]["state"] == "unknown"   # the phone itself is only out
+    assert out == [[], [], [("integration_down", "integration_unreachable")], [("integration_up", None)], []]

@@ -81,3 +81,15 @@ test('step problems', () => {
   assert.deepEqual(stepProblems('password', a, { password: 'long enough', confirm: 'other' }), ['wizard.password.mismatch']);
   assert.deepEqual(stepProblems('password', a, { password: 'long enough', confirm: 'long enough' }), []);
 });
+
+test('buildConfig: a row with an address and no name is kept, called by its address', () => {
+  const a = newAnswers({ language: 'en', siteName: 'Home' });
+  a.sites[0].router.address = '192.168.1.1';
+  a.sites[0].devices.push({ key: 'k1', name: ' ', type: 'nas', address: '192.168.1.9', via: 'router', link: 'cable' },
+    { key: 'k2', name: '', type: 'server', address: '', via: 'router', link: 'cable' });
+  const c = buildConfig(a, labels);
+  const nas = c.nodes.find((n) => n.address === '192.168.1.9');
+  assert.equal(nas.name, '192.168.1.9');
+  assert.deepEqual(nas.monitor, { type: 'ping' });
+  assert.equal(c.nodes.filter((n) => n.type === 'server').length, 0);
+});

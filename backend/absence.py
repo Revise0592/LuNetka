@@ -21,7 +21,7 @@ It is not called absent when something else explains the silence:
 
 Only time that LuNetka watched counts, so a server that was off for a month asks nothing.
 
-State: <DATA_DIR>/absence.json, {"version": 1, "nodes": {id: {last, gone, absent, …}}}.
+State: <DATA_DIR>/absence.json, {"version": 1, "nodes": {id: {last, gone, absent, answered, …}}}.
 The map is public: when the device was last seen is only for the logged-in admin
 (`public_status`).
 """
@@ -56,11 +56,13 @@ class Record:
     asked: int | None = None     # when the user was asked (Unix s)
     kept: bool = False           # … and wants to keep it
     # not stored
+    # the last answer of the device itself (`last` may also come from a client list)
+    answered: float | None = None
+    # not stored
     tick: float | None = None    # the previous failed check
-    answered: float | None = None  # the last answer of the device itself
 
 
-STORED = ("last", "gone", "absent", "asked", "kept")
+STORED = ("last", "gone", "absent", "asked", "kept", "answered")
 
 
 def leaves(n: Node) -> bool:
@@ -110,7 +112,7 @@ class AbsenceBook:
             return
         nodes = data.get("nodes") if isinstance(data, dict) else None
         number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
-        ok = {"last": number, "gone": number, "asked": number}
+        ok = {"last": number, "gone": number, "asked": number, "answered": number}
         for nid, r in (nodes.items() if isinstance(nodes, dict) else ()):
             if isinstance(r, dict):
                 known = {f.name for f in fields(Record)} & set(STORED)
@@ -150,8 +152,11 @@ class AbsenceBook:
                 self._back(rec, now)
                 rec.answered = now
             elif st.get("state") in ("down", "unknown") and st.get("reason") in SILENT:
+                raw = st.get("reason")
                 mac = (known_macs or {}).get(n.id) or n.mac
-                read = max((at for at, rows in lists if mac and at >= (rec.answered or rec.last or 0) + ABSENT_AFTER
+                # "well after its last answer" is after its own answer: `last` also holds the
+                # time of the list that showed it, and a list is never newer than itself
+                read = max((at for at, rows in lists if mac and at >= (rec.answered or 0) + ABSENT_AFTER
                             and any(s.get("mac") == mac and s.get("kind") in CONNECTED for s in rows)), default=None)
                 if read is not None:
                     self._back(rec, read)
@@ -169,6 +174,10 @@ class AbsenceBook:
                     if rec.asked is not None:
                         st["reason"] = "absent_long"
                     self.attach(n.id, st)
+                if st.get("reason") != raw:
+                    # what the check itself said: an entity that is "not_home" is still an
+                    # answer of Home Assistant (alerts.py: is the integration alive?)
+                    st["raw_reason"] = raw
             else:
                 self._pause(rec)   # something else is known, or LuNetka is not in that network
             changed |= before != (rec.absent, rec.asked, rec.kept)

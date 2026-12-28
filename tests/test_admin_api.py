@@ -247,9 +247,10 @@ def test_secrets_are_masked_and_merge(tmp_path, monkeypatch):
                   json={"home_assistant": {"url": "http://ha:8123", "token": "secret-token"}})
         assert r.json()["home_assistant"] == {"url": "http://ha:8123", "token_set": True}
         assert "secret-token" not in c.get("/api/admin/secrets").text
-        # url changes, token kept when omitted
-        c.put("/api/admin/secrets", headers=H, json={"home_assistant": {"url": "http://ha2"}})
-        assert c.get("/api/admin/secrets").json()["home_assistant"] == {"url": "http://ha2", "token_set": True}
+        # the address changes on the same server, token kept when omitted
+        c.put("/api/admin/secrets", headers=H, json={"home_assistant": {"url": "http://ha:8123/"}})
+        assert c.get("/api/admin/secrets").json()["home_assistant"] == {"url": "http://ha:8123/", "token_set": True}
+        # (another server forgets it: tests/test_hardening.py)
         # empty string clears
         c.put("/api/admin/secrets", headers=H, json={"home_assistant": {"token": ""}})
         assert c.get("/api/admin/secrets").json()["home_assistant"]["token_set"] is False

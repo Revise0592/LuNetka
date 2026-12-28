@@ -203,7 +203,8 @@
     "absent_long": "dlouho neviděno",
     "not_answering": "neodpovídá, hledá se",
     "in_client_list": "podle seznamu klientů připojeno, neodpovídá",
-    "parent_down": "neznámé: neodpovídá {name}"
+    "parent_down": "neznámé: neodpovídá {name}",
+    "integration_credential_needed": "{integration}: pro novou adresu zadejte přístupový klíč znovu. Uložený klíč patří k původní adrese."
   },
   "setup": {
     "title": "Vítejte v aplikaci LuNetka",
@@ -263,7 +264,9 @@
     "proposal_not_found": "Návrh už neexistuje.",
     "proposal_outdated": "Konfigurace byla uložena až po vytvoření tohoto návrhu.",
     "proposal_no_config": "Není uložená platná konfigurace, kterou by šlo změnit.",
-    "reset_code_invalid": "Kód je špatný, vypršel nebo už byl použit. Vytvořte nový."
+    "reset_code_invalid": "Kód je špatný, vypršel nebo už byl použit. Vytvořte nový.",
+    "request_too_large": "Požadavek je příliš velký (nejvýše {max_mb} MB).",
+    "proposal_link_exists": "Mezi „{a}“ a „{b}“ už spojení je."
   },
   "common": {
     "back": "Zpět",
@@ -356,7 +359,9 @@
     "unifi_key": "API klíč",
     "unifi_user": "Lokální účet (jen pro čtení)",
     "unifi_password": "Heslo",
-    "unifi_account_hint": "Pro přístupový bod nebo switch každého zařízení stačí API klíč. Port switche vyžaduje lokální účet jen pro čtení. Když jsou vyplněné oba, použije se účet."
+    "unifi_account_hint": "Pro přístupový bod nebo switch každého zařízení stačí API klíč. Port switche vyžaduje lokální účet jen pro čtení. Když jsou vyplněné oba, použije se účet.",
+    "tn_verify_hint": "Platí pro tlačítko Otestovat. U sledovaného zařízení se ověřování certifikátu nastavuje v jeho kontrole.",
+    "reenter": "Adresa vede na jiný server: klíč nebo heslo zadejte znovu. Uložené se na novou adresu neposílá."
   },
   "wizard": {
     "progress": "Krok {step} z {total}",
@@ -405,7 +410,9 @@
       "add_device": "Přidat zařízení",
       "via_router": "routeru",
       "via_switch": "switchi",
-      "via_ap": "Wi-Fi přístupovému bodu"
+      "via_ap": "Wi-Fi přístupovému bodu",
+      "manual": "Přidat nebo upravit zařízení ručně",
+      "manual_hint": "Jen když hledání něco nenašlo nebo chcete změnit router, switch či přístupový bod."
     },
     "internet": {
       "kinds": {
@@ -446,7 +453,10 @@
       "title": "Kontrola a uložení",
       "lead": "Tohle LuNetka nakreslí. Po uložení uvidíte živou mapu.",
       "save": "Uložit a zobrazit mapu",
-      "monitored": "Kontrolovat se bude {count} z {total} zařízení."
+      "monitored": "Kontrolovat se bude {count} z {total} zařízení.",
+      "add_site": "Přidat další lokalitu (chalupa, kancelář…)",
+      "alerts_title": "Chci zprávu do telefonu, když něco spadne",
+      "alerts_hint": "Po uložení se otevře nastavení upozornění. Bez toho LuNetka výpadek jen ukáže na mapě."
     },
     "defaults": {
       "network": "Moje síť",
@@ -476,11 +486,17 @@
     },
     "scan": {
       "title": "Najít zařízení",
-      "lead": "LuNetka teď prohledává tuto síť. Odškrtněte, co na mapě nechcete, zaškrtněte, co chybí, a klikněte na „Použít na mapě“.",
+      "lead": "LuNetka prohledá tuto síť. Zaškrtnutá zařízení budou na mapě; telefony a notebooky zaškrtnuté nejsou, protože ze sítě odcházejí. Odškrtněte, co nechcete, a pokračujte tlačítkem Další.",
       "lead_other": "Hledat jde jen v síti, kterou LuNetka vidí (ve které běží, nebo dostupné přes VPN). Zadejte rozsah té sítě, nebo hledání přeskočte a přidejte zařízení níže.",
       "use": "Použít na mapě ({count})",
       "preview": "Návrh mapy",
-      "preview_hint": "Zatím je vše připojené k routeru. Pokud je zařízení za switchem nebo přístupovým bodem, změňte mu výše „{via}“."
+      "preview_hint": "Zatím je vše připojené k routeru. Pokud je zařízení za switchem nebo přístupovým bodem, změňte mu výše „{via}“.",
+      "used": "Použito na mapě: {count}. Návrh mapy je pod seznamem.",
+      "tally": "Na mapě bude: {count}"
+    },
+    "extras": {
+      "title": "Další propojení (nepovinné)",
+      "lead": "Tento krok můžete celý přeskočit. Vše jde doplnit později v Nastavení."
     }
   },
   "settings": {
@@ -501,9 +517,9 @@
     },
     "new_device": "Nové zařízení",
     "via": "přes {parent}",
-    "root": "vrchol stromu",
+    "root": "nic nad ním",
     "connected_to": "Připojeno k",
-    "no_parent": "— ničemu (vrchol stromu) —",
+    "no_parent": "— ničemu (nahoře na mapě) —",
     "site": "Lokalita",
     "link_label": "Popisek (např. rychlost)",
     "meta": "Podtitulek",
@@ -611,7 +627,26 @@
     "may_leave": "Odchází ze sítě",
     "may_leave_hint": "Když neodpovídá, LuNetka místo výpadku ukáže „není v síti“ a neposílá upozornění. U telefonů a notebooků je zapnuto předem.",
     "absent_days": "Zeptat se na nepřítomné zařízení po (dnech)",
-    "absent_days_hint": "Pro zařízení, která odcházejí ze sítě. Dotaz se objeví v logu změn, bez upozornění."
+    "absent_days_hint": "Pro zařízení, která odcházejí ze sítě. Dotaz se objeví v logu změn, bez upozornění.",
+    "unsaved_count": "Neuložené změny ({count})",
+    "unsaved_form": "Otevřený formulář zařízení se uloží také.",
+    "none_unsaved": "Vše je uloženo",
+    "discard_btn": "Zahodit",
+    "saving": "Ukládám…",
+    "new_mark": "nové",
+    "clear_confirm": "Opravdu odstranit uloženou hodnotu? Nejde to vrátit.",
+    "section_ports": "Porty a kabely",
+    "section_behavior": "Chování",
+    "section_advanced": "Pokročilé",
+    "section_default": "výchozí",
+    "sum": {
+      "hub": "centrální prvek",
+      "dhcp": "rozdává adresy",
+      "always_on": "běží pořád",
+      "dynamic_ip": "adresa se mění",
+      "may_leave": "odchází ze sítě"
+    },
+    "check_needs_address": "Bez IP adresy se zařízení jen nakreslí, sledovat se nebude. Doplňte adresu, nebo vyberte „nesledovat“."
   },
   "discover": {
     "find": "Najít zařízení v síti",
@@ -619,7 +654,7 @@
     "hide": "Skrýt hledání",
     "lan": "Místní síť",
     "tailscale": "Tailscale",
-    "subnet": "Rozsah sítě",
+    "subnet": "Která síť",
     "subnet_hint": "LuNetka zkusí každou adresu v rozsahu. Trvá to asi 10–30 sekund a nepotřebuje žádná zvláštní práva.",
     "suggested": "Návrhy:",
     "source_config": "podle routeru",
@@ -658,15 +693,15 @@
     "network_mapped": "Tato síť už na mapě je: router „{router}“ v lokalitě „{site}“. Zaškrtnutá zařízení se přidají tam, ne jako druhá kopie sítě.",
     "firmware": "firmware {version}",
     "uptime": "běží {duration}",
-    "review_hint": "Nalezená zařízení LuNetka seskupila podle toho, kam jsou nejspíš zapojená. Zkontrolujte název, typ a rodiče a každé zařízení potvrďte. Nic se neuloží, dokud v Nastavení nestisknete Uložit.",
+    "review_hint": "Zaškrtnutá zařízení se přidají na mapu. Název a typ můžete upravit hned, nebo kdykoli později.",
     "confirm": "Potvrdit",
     "confirmed": "Potvrzeno",
     "confirm_group": "Potvrdit vše ({count})",
-    "confirm_all": "Potvrdit všechna nová",
-    "add_confirmed": "Přidat potvrzená ({count})",
+    "confirm_all": "Vybrat vše",
+    "add_confirmed": "Přidat vybraná ({count})",
     "parent": "Připojeno k",
     "group_found": "nové, z tohoto hledání",
-    "group_none": "Nahoře (bez rodiče)",
+    "group_none": "Zatím k ničemu nepřipojeno",
     "no_evidence": "Není známo, kam je zapojené: zařazeno pod „{parent}“.",
     "socket": "zásuvka {socket}",
     "name_from": "zdroj názvu: {source}",
@@ -712,7 +747,32 @@
       "wifi_guess": "zařízení na Wi-Fi a „{ap}“ je jediný přístupový bod v jeho síti"
     },
     "new_address": "{name}: nová adresa {from} → {to}",
-    "address_changed": "{name}: nová adresa je připravená, uložte změny"
+    "address_changed": "{name}: nová adresa je připravená, uložte změny",
+    "start_in": "Prohledat síť {subnet}",
+    "again_in": "Prohledat síť {subnet} znovu",
+    "other_network": "jiná síť…",
+    "details": "podrobnosti",
+    "details_hide": "skrýt podrobnosti",
+    "added_unsaved": "Přidáno do návrhu: {count}. Zatím to není uložené: klikněte dole na Uložit.",
+    "service": {
+      "ssh": "vzdálený terminál SSH",
+      "web": "webové rozhraní",
+      "files": "sdílí soubory",
+      "camera": "obraz z kamery",
+      "print": "tiskne",
+      "mqtt": "zprávy chytré domácnosti MQTT",
+      "rdp": "vzdálená plocha Windows",
+      "dsm": "rozhraní NAS Synology",
+      "proxmox": "Proxmox",
+      "airplay": "přehrává přes AirPlay",
+      "samsung": "televize Samsung",
+      "ha": "Home Assistant",
+      "plex": "Plex",
+      "apple": "iPhone nebo iPad"
+    },
+    "select_none": "Zrušit výběr",
+    "include": "Přidat na mapu",
+    "group_router": "Router: přes něj jde síť do internetu"
   },
   "backup": {
     "title": "Záloha a import",
@@ -752,7 +812,8 @@
     "port_up": "Port {n}: {name} (uplink)",
     "port_wan": "WAN: {name}",
     "port_wan_free": "WAN: volný",
-    "antenna": "Wi-Fi: {names}"
+    "antenna": "Wi-Fi: {names}",
+    "antenna_free": "Wi-Fi: sem dejte zařízení, které se připojuje přes Wi-Fi"
   },
   "wire": {
     "start": "Zapojování",
@@ -774,7 +835,8 @@
     "joined": "{name} je teď v lokalitě {site}.",
     "failed": "Změnu se nepodařilo uložit.",
     "login": "Pro změnu zapojení se znovu přihlaste.",
-    "gone": "Tohle už zapojit nejde, mapa se mezitím změnila."
+    "gone": "Tohle už zapojit nejde, mapa se mezitím změnila.",
+    "cant_here": "{name} nejde připojit k zařízení {to}."
   },
   "tsmatch": {
     "title": "Tato zařízení jsou i v Tailscale",

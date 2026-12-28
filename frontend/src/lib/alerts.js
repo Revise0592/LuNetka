@@ -45,16 +45,21 @@ export function cleanAlerts(alerts, nodes) {
   return out;
 }
 
+/** Channel values that are not secret: the form shows the saved value, so an emptied
+ *  field means "remove it". */
+export const SHOWN_FIELDS = ['ntfy.url', 'telegram.chat_id'];
+
 /** Form values → PUT /api/admin/secrets `alerts`: empty fields keep the saved value
- *  (null); `clear` lists "channel.field" entries to remove (""). */
-export function secretsPayload(form, clear = []) {
+ *  (null); `clear` lists "channel.field" entries to remove (""). `shown` lists the
+ *  fields the form was filled with from the saved values: there empty means remove. */
+export function secretsPayload(form, clear = [], shown = []) {
   const fields = { ntfy: ['url', 'token'], telegram: ['bot_token', 'chat_id'], webhook: ['url'] };
   const out = {};
   for (const [ch, keys] of Object.entries(fields)) {
     out[ch] = {};
     for (const k of keys) {
       const v = (form?.[ch]?.[k] || '').trim();
-      out[ch][k] = clear.includes(`${ch}.${k}`) ? '' : v || null;
+      out[ch][k] = clear.includes(`${ch}.${k}`) ? '' : v || (shown.includes(`${ch}.${k}`) ? '' : null);
     }
   }
   return out;

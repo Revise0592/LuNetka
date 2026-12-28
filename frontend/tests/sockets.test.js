@@ -227,3 +227,17 @@ test('jacks of a card without a port count: one per cable, side by side, the res
   const many = spreadJacks(Array.from({ length: 30 }, (_, i) => at('h', 'bottom', true, 100, i)));
   assert.ok(many[0].cx > 12 && many[29].cx < 188);
 });
+
+test('ids of digits only: the ports follow the order of the list, not of an object', () => {
+  const list = [
+    { id: 'sw', type: 'switch', ports: { lan: 3 } },
+    { id: 'tv', parent: 'sw' },
+    { id: '20', parent: 'sw' },
+    { id: '3', parent: 'sw' },
+  ];
+  assert.deepEqual(portPlan(list[0], list).lan.map((x) => x.id), ['tv', '20', '3']);
+  assert.deepEqual(portPlans(list).sw.lan.map((x) => x.id), ['tv', '20', '3']);
+  // what App.svelte used to pass: JavaScript puts integer-like keys first, in number order
+  const byId = Object.fromEntries(list.map((n) => [n.id, n]));
+  assert.deepEqual(portPlan(byId.sw, byId).lan.map((x) => x.id), ['3', '20', 'tv']);
+});

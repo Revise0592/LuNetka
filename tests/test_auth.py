@@ -3,7 +3,7 @@ import stat
 
 import pytest
 
-from backend.auth import (RESET_ATTEMPTS, RESET_FILE, RESET_REQUEST_GAP, RESET_SECONDS, SESSION_SECONDS, Auth,
+from backend.auth import (RESET_ATTEMPTS, RESET_FILE, RESET_SECONDS, SESSION_SECONDS, Auth,
                           LoginThrottle, check_password, hash_password, normalize_code)
 
 
@@ -109,7 +109,7 @@ def test_reset_code_one_use_and_expiry(tmp_path):
         a.use_reset_code(code, "third password", now=2004)
 
 
-def test_reset_code_wrong_guesses_void_it(tmp_path):
+def test_reset_code_wrong_guesses_lock_the_client(tmp_path):
     a = Auth(tmp_path)
     a.set_password("first password")
     code = _code(a, 1000)
@@ -121,15 +121,15 @@ def test_reset_code_wrong_guesses_void_it(tmp_path):
     assert a.verify_password("first password")
 
 
-def test_reset_code_requests_within_a_minute_keep_the_code(tmp_path):
+def test_reset_code_requests_keep_the_code_while_it_is_valid(tmp_path):
     a = Auth(tmp_path)
     a.set_password("first password")
     code = _code(a, 1000)
-    assert a.create_reset_code(now=1000 + RESET_REQUEST_GAP - 1) == (None, 1000 + RESET_SECONDS)
-    newer = _code(a, 1000 + RESET_REQUEST_GAP)
+    assert a.create_reset_code(now=1000 + RESET_SECONDS - 1) == (None, 1000 + RESET_SECONDS)
+    newer = _code(a, 1000 + RESET_SECONDS)  # expired: a new one
     assert newer and newer != code
     with pytest.raises(ValueError):
-        a.use_reset_code(code, "second password", now=1000 + RESET_REQUEST_GAP + 1)
+        a.use_reset_code(code, "second password", now=1000 + RESET_SECONDS + 1)
 
 
 def test_restart_voids_a_pending_code_and_its_file(tmp_path):

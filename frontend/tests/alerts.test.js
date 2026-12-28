@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanAlerts, downAfterSeconds, monitoredNodes, secretsPayload, setChannel, setNodeAlert, withDefaults } from '../src/lib/alerts.js';
+import { cleanAlerts, downAfterSeconds, monitoredNodes, secretsPayload, SHOWN_FIELDS, setChannel, setNodeAlert, withDefaults } from '../src/lib/alerts.js';
 
 const nodes = [{ id: 'r', monitor: { type: 'ping' } }, { id: 'net' }, { id: 'pc', monitor: { type: 'ping' } }];
 
@@ -38,4 +38,11 @@ test('secretsPayload keeps empty fields and clears on request', () => {
 test('downAfterSeconds', () => {
   assert.equal(downAfterSeconds(3, 30), 90);
   assert.equal(downAfterSeconds('', 30), 0);
+});
+
+test('secretsPayload: an emptied shown field is removed, an empty secret is kept', () => {
+  const form = { ntfy: { url: '', token: '' }, telegram: { bot_token: '', chat_id: '' }, webhook: { url: '' } };
+  const out = secretsPayload(form, [], SHOWN_FIELDS);
+  assert.deepEqual(out, { ntfy: { url: '', token: null }, telegram: { bot_token: null, chat_id: '' }, webhook: { url: null } });
+  assert.equal(secretsPayload({ ntfy: { url: ' https://ntfy.sh/x ' } }, [], SHOWN_FIELDS).ntfy.url, 'https://ntfy.sh/x');
 });

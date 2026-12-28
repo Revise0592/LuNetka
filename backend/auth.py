@@ -13,7 +13,9 @@ only written to the server's own output (its log) and to
 <DATA_DIR>/password-reset-code.txt, so only someone who can reach the server
 (TrueNAS app logs, `docker logs`, the Mac app's data folder, the terminal)
 can use it. No e-mail, no cloud. The code lives in memory (hashed), expires
-after RESET_SECONDS, survives RESET_ATTEMPTS wrong guesses and is used once.
+after RESET_SECONDS and is used once. Whoever else is on the network cannot spoil
+it: wrong guesses are counted per client (RESET_ATTEMPTS each, then that client
+is out for this code) and asking again while a code is valid keeps that code.
 """
 from __future__ import annotations
 
@@ -33,8 +35,11 @@ SESSION_SECONDS = 30 * 24 * 3600        # "Stay logged in"
 SHORT_SESSION_SECONDS = 12 * 3600        # without it: a browser-session cookie, 12 h at most
 RESET_FILE = "password-reset-code.txt"
 RESET_SECONDS = 15 * 60
-RESET_ATTEMPTS = 5
-RESET_REQUEST_GAP = 60                   # a new code at most once a minute (the old one stays valid)
+RESET_ATTEMPTS = 5                       # wrong guesses of one client before that client is refused
+# wrong guesses of everybody together before the code is void: far too few to find one of
+# 31^8 codes, and it bounds the per-client table. Voiding a code this way takes a hundred
+# addresses, not one browser tab.
+RESET_TOTAL_ATTEMPTS = 500
 _CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L
 MIN_PASSWORD = 8
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1}
@@ -78,9 +83,10 @@ class Auth:
     def __init__(self, data_dir: Path):
         self.path = Path(data_dir) / "auth.yaml"
         self.reset_path = Path(data_dir) / RESET_FILE
-        # (sha256 of the code, created, expires, wrong attempts left); memory only,
-        # so a restart voids a pending code (and its stale file)
-        self._reset: tuple[str, float, float, int] | None = None
+        # (sha256 of the code, created, expires); memory only, so a restart voids a
+        # pending code (and its stale file)
+        self._reset: tuple[str, float, float] | None = None
+        self._reset_wrong: dict[str, int] = {}  # client → wrong guesses at the pending code
         self._remove_reset_file()
 
     def _read(self) -> dict:
@@ -152,36 +158,41 @@ class Auth:
 
     # ------------------------------------------------------------ reset code
     def create_reset_code(self, now: float | None = None) -> tuple[str | None, int]:
-        """A new one-time code → (code, expires). Within RESET_REQUEST_GAP of the
-        last one → (None, its expiry): the pending code stays, so a stranger
-        clicking the button over and over cannot keep replacing the admin's code."""
+        """A new one-time code → (code, expires). While a code is still valid →
+        (None, its expiry): the pending code stays (it is in the log and the file), so a
+        stranger pressing the button, however patiently, cannot replace the code the
+        admin is just typing in."""
         if not self.password_set():
             raise RuntimeError("no password set")
         now = now or time.time()
-        if self._reset and now - self._reset[1] < RESET_REQUEST_GAP and now < self._reset[2]:
+        if self._reset and now < self._reset[2]:
             return None, int(self._reset[2])
         code = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(8))
         expires = now + RESET_SECONDS
-        self._reset = (hashlib.sha256(code.encode()).hexdigest(), now, expires, RESET_ATTEMPTS)
+        self._reset = (hashlib.sha256(code.encode()).hexdigest(), now, expires)
+        self._reset_wrong = {}
         return code, int(expires)
 
     def write_reset_file(self, text: str) -> None:
         _atomic_write(self.reset_path, text, mode=0o600)
 
-    def use_reset_code(self, code: str, password: str, now: float | None = None) -> None:
+    def use_reset_code(self, code: str, password: str, now: float | None = None, client: str = "") -> None:
         """Set `password` if `code` is the pending one. ValueError("reset_code_invalid")
-        for a wrong, expired, used or missing code (one code, no hints which);
-        ValueError("password_too_short") leaves the code usable."""
+        for a wrong, expired, used or missing code, and for a client that has guessed
+        wrong RESET_ATTEMPTS times (one code, no hints which);
+        ValueError("password_too_short") leaves the code usable.
+        Wrong guesses count against `client` (its address) only: somebody else's
+        guessing does not take the code from the admin."""
         now = now or time.time()
         if not self._reset or now >= self._reset[2]:
             self.clear_reset()
             raise ValueError("reset_code_invalid")
-        digest, created, expires, left = self._reset
-        if not hmac.compare_digest(digest, hashlib.sha256(normalize_code(code).encode()).hexdigest()):
-            left -= 1
-            self._reset = (digest, created, expires, left) if left > 0 else None
-            if self._reset is None:
-                self._remove_reset_file()
+        if self._reset_wrong.get(client, 0) >= RESET_ATTEMPTS:
+            raise ValueError("reset_code_invalid")
+        if not hmac.compare_digest(self._reset[0], hashlib.sha256(normalize_code(code).encode()).hexdigest()):
+            self._reset_wrong[client] = self._reset_wrong.get(client, 0) + 1
+            if sum(self._reset_wrong.values()) >= RESET_TOTAL_ATTEMPTS:
+                self.clear_reset()
             raise ValueError("reset_code_invalid")
         self.set_password(password)  # raises password_too_short; clears the code on success
 
@@ -190,6 +201,7 @@ class Auth:
 
     def clear_reset(self) -> None:
         self._reset = None
+        self._reset_wrong = {}
         self._remove_reset_file()
 
     def _remove_reset_file(self) -> None:

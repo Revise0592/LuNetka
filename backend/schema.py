@@ -135,6 +135,13 @@ class Link(_Model):
     # connected through its SFP port); omitted = a router's WAN, else the lowest free socket
     uplink_socket: int | None = Field(default=None, ge=1, le=MAX_LAN_PORTS)
 
+    @field_validator("socket", "uplink_socket", mode="before")
+    @classmethod
+    def _not_a_flag(cls, v: Any) -> Any:
+        # `socket: true` in a hand-written file would be read as socket 1; a yes/no is not a
+        # number, so it means "some socket": the next free one, as when it is left out
+        return None if isinstance(v, bool) else v
+
 
 class ExtraLink(_Model):
     a: Id
@@ -170,6 +177,12 @@ class Site(_Model):
     name: str
     position: Literal["top", "bottom"] = "top"
     width: int | None = Field(default=None, ge=200, le=4000)  # px on the map; omitted = as wide as its rows
+
+    @model_validator(mode="after")
+    def _named(self) -> "Site":
+        if not self.name.strip():
+            self.name = self.id  # a box without a title cannot be told from the others
+        return self
 
 
 class Node(_Model):
@@ -209,6 +222,16 @@ class Node(_Model):
             return None
         return normalize_mac(v) or v  # an unreadable value fails the pattern above
 
+    @model_validator(mode="after")
+    def _tidy(self) -> "Node":
+        """What older versions and hand-written files may hold and nothing can show; put
+        right on load instead of refused, so a file that loaded yesterday loads today."""
+        if not self.name.strip():
+            self.name = self.id  # a card without a name: nothing to click or search
+        if self.link is not None and self.link.socket is not None and not self.parent:
+            self.link.socket = None  # a socket is the parent's; without a parent there is none
+        return self
+
 
 # ---------------------------------------------------------------- alerts
 ALERT_CHANNELS = ("ntfy", "telegram", "home_assistant", "webhook")
@@ -241,6 +264,22 @@ class Config(_Model):
     links: list[ExtraLink] = Field(default_factory=list)
     alerts: AlertSettings = Field(default_factory=AlertSettings)
 
+    @model_validator(mode="after")
+    def _tidy_links(self) -> "Config":
+        """Drop extra links from a device to itself and repeats of the same link (same two
+        devices in either order, same kind, medium and label): the map draws one line for
+        them anyway, and the editor would show rows that do nothing."""
+        seen: set[tuple] = set()
+        kept = []
+        for ln in self.links:
+            key = (frozenset((ln.a, ln.b)), ln.kind, ln.medium, ln.label)
+            if ln.a != ln.b and key not in seen:
+                seen.add(key)
+                kept.append(ln)
+        if len(kept) != len(self.links):
+            self.links = kept
+        return self
+
     def node_map(self) -> dict[str, Node]:
         return {n.id: n for n in self.nodes}
 
@@ -258,11 +297,22 @@ class Config(_Model):
 
 
 # ---------------------------------------------------------------- errors
+MAX_ISSUE_PARAM = 500
+
+
+def _param(v: Any) -> Any:
+    if v is None or isinstance(v, (bool, int)) or (isinstance(v, float) and v == v and abs(v) != float("inf")):
+        return v
+    return str(v)[:MAX_ISSUE_PARAM]
+
+
 class Issue(dict):
     """A translatable validation problem: {"code", "params", "path"}."""
 
     def __init__(self, code: str, path: str = "", **params: Any):
-        super().__init__(code=code, path=path, params=params)
+        # params end up in JSON and in a sentence: a value taken from raw YAML can be anything
+        # (a name that YAML read as a date made /api/config answer 500 for good)
+        super().__init__(code=code, path=str(path), params={k: _param(v) for k, v in params.items()})
 
 
 class ConfigError(Exception):
@@ -283,7 +333,7 @@ def _pydantic_issues(err: ValidationError, data: dict | None = None) -> list[Iss
             if len(loc) > 1 and loc[0] == "nodes" and isinstance(loc[1], int):
                 with contextlib.suppress(Exception):
                     raw = data["nodes"][loc[1]]
-                    node = raw.get("name") or raw.get("id")
+                    node = str(raw.get("name") or raw.get("id") or "")[:120]
             out.append(Issue("field_required", path, node=node or "?", field=str(loc[-1])))
         else:
             out.append(Issue("invalid_field", path, message=e["msg"]))

@@ -66,7 +66,9 @@ VENDOR_TYPES: tuple[tuple[str, tuple[str, ...]], ...] = (
     # washing machines, ovens, robot vacuums… (Haier's TVs come from "Haier Multimedia")
     ("appliance", ("bsh ", "miele", "whirlpool", "electrolux", "liebherr", "arcelik", "beko ", "gd midea",
                    "midea group", "haier technology", "haiertechnology", "haier intelligent", "dyson",
-                   "irobot", "roborock", "dreame technology")),
+                   "irobot", "roborock", "dreame technology",
+                   # Wi-Fi modules found in robot vacuums (seen on the user's network)
+                   "earda technologies")),
 )
 
 

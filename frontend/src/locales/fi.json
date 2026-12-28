@@ -203,7 +203,8 @@
     "absent_long": "ei nähty pitkään aikaan",
     "not_answering": "ei vastaa, etsitään",
     "in_client_list": "asiakasluettelon mukaan yhdistetty, ei vastaa",
-    "parent_down": "tuntematon: {name} ei vastaa"
+    "parent_down": "tuntematon: {name} ei vastaa",
+    "integration_credential_needed": "{integration}: anna käyttöavain uudelleen uutta osoitetta varten. Tallennettu avain kuuluu aiempaan osoitteeseen."
   },
   "setup": {
     "title": "Tervetuloa LuNetka-sovellukseen",
@@ -263,7 +264,9 @@
     "proposal_not_found": "Ehdotusta ei ole enää.",
     "proposal_outdated": "Asetukset tallennettiin tämän ehdotuksen jälkeen.",
     "proposal_no_config": "Muutettavaa kelvollista tallennettua asetusta ei ole.",
-    "reset_code_invalid": "Koodi on väärä, vanhentunut tai jo käytetty. Luo uusi."
+    "reset_code_invalid": "Koodi on väärä, vanhentunut tai jo käytetty. Luo uusi.",
+    "request_too_large": "Pyyntö on liian suuri (enintään {max_mb} Mt).",
+    "proposal_link_exists": "Laitteiden ”{a}” ja ”{b}” välillä on jo yhteys."
   },
   "common": {
     "back": "Takaisin",
@@ -356,7 +359,9 @@
     "unifi_key": "API-avain",
     "unifi_user": "Paikallinen tili (vain luku)",
     "unifi_password": "Salasana",
-    "unifi_account_hint": "Kunkin laitteen tukiasemaan tai kytkimeen riittää API-avain. Kytkimen portti vaatii paikallisen vain luku -tilin. Jos molemmat on täytetty, käytetään tiliä."
+    "unifi_account_hint": "Kunkin laitteen tukiasemaan tai kytkimeen riittää API-avain. Kytkimen portti vaatii paikallisen vain luku -tilin. Jos molemmat on täytetty, käytetään tiliä.",
+    "tn_verify_hint": "Koskee Testaa-painiketta. Valvotun laitteen varmenteen tarkistus asetetaan laitteen omassa tarkistuksessa.",
+    "reenter": "Osoite osoittaa toiseen palvelimeen: anna avain tai salasana uudelleen. Tallennettua ei lähetetä uuteen osoitteeseen."
   },
   "wizard": {
     "progress": "Vaihe {step}/{total}",
@@ -405,7 +410,9 @@
       "add_device": "Lisää laite",
       "via_router": "reitittimeen",
       "via_switch": "kytkimeen",
-      "via_ap": "Wi-Fi-tukiasemaan"
+      "via_ap": "Wi-Fi-tukiasemaan",
+      "manual": "Lisää tai muokkaa laitteita käsin",
+      "manual_hint": "Vain jos haku ei löytänyt jotain tai haluat muuttaa reititintä, kytkintä tai tukiasemaa."
     },
     "internet": {
       "kinds": {
@@ -446,7 +453,10 @@
       "title": "Tarkista ja tallenna",
       "lead": "Tämän LuNetka piirtää. Tallennuksen jälkeen näet reaaliaikaisen kartan.",
       "save": "Tallenna ja näytä kartta",
-      "monitored": "{total} laitteesta tarkistetaan {count}."
+      "monitored": "{total} laitteesta tarkistetaan {count}.",
+      "add_site": "Lisää toinen sijainti (mökki, toimisto…)",
+      "alerts_title": "Haluan viestin puhelimeen, kun jokin lakkaa toimimasta",
+      "alerts_hint": "Tallennuksen jälkeen avautuvat hälytysasetukset. Ilman niitä LuNetka näyttää katkoksen vain kartalla."
     },
     "defaults": {
       "network": "Oma verkko",
@@ -476,11 +486,17 @@
     },
     "scan": {
       "title": "Etsi laitteet",
-      "lead": "LuNetka hakee nyt tästä verkosta. Poista valinta niistä, joita et halua kartalle, valitse puuttuvat ja paina ”Käytä kartalla”.",
+      "lead": "LuNetka hakee tästä verkosta. Valitut laitteet tulevat kartalle; puhelimia ja kannettavia ei ole valittu, koska ne poistuvat verkosta. Poista valinta laitteilta, joita et halua, ja jatka valitsemalla Seuraava.",
       "lead_other": "Haku toimii vain verkossa, jonka LuNetka näkee (jossa se toimii tai joka on VPN:n kautta saatavilla). Anna sen verkon osoitealue tai ohita haku ja lisää laitteet alla.",
       "use": "Käytä kartalla ({count})",
       "preview": "Ehdotettu kartta",
-      "preview_hint": "Toistaiseksi kaikki on kytketty reitittimeen. Muuta laitteen ”{via}” yllä, jos se on kytkimen tai tukiaseman takana."
+      "preview_hint": "Toistaiseksi kaikki on kytketty reitittimeen. Muuta laitteen ”{via}” yllä, jos se on kytkimen tai tukiaseman takana.",
+      "used": "Käytetty kartalla: {count}. Karttaehdotus on luettelon alla.",
+      "tally": "Kartalle tulee: {count}"
+    },
+    "extras": {
+      "title": "Lisää yhteyksiä (valinnainen)",
+      "lead": "Voit ohittaa koko vaiheen. Kaiken voi lisätä myöhemmin asetuksissa."
     }
   },
   "settings": {
@@ -611,7 +627,26 @@
     "may_leave": "Poistuu verkosta",
     "may_leave_hint": "Kun laite ei vastaa, LuNetka näyttää ”ei verkossa” katkoksen sijaan eikä lähetä hälytystä. Oletuksena päällä puhelimissa ja kannettavissa.",
     "absent_days": "Kysy poissa olevasta laitteesta (päivien jälkeen)",
-    "absent_days_hint": "Laitteille, jotka poistuvat verkosta. Kysymys näkyy muutoslokissa ilman hälytystä."
+    "absent_days_hint": "Laitteille, jotka poistuvat verkosta. Kysymys näkyy muutoslokissa ilman hälytystä.",
+    "unsaved_count": "Tallentamattomia muutoksia ({count})",
+    "unsaved_form": "Avoin laitelomake tallennetaan myös.",
+    "none_unsaved": "Kaikki on tallennettu",
+    "discard_btn": "Hylkää",
+    "saving": "Tallennetaan…",
+    "new_mark": "uusi",
+    "clear_confirm": "Poistetaanko tallennettu arvo? Tätä ei voi kumota.",
+    "section_ports": "Portit ja kaapelit",
+    "section_behavior": "Toiminta",
+    "section_advanced": "Lisäasetukset",
+    "section_default": "oletus",
+    "sum": {
+      "hub": "keskuslaite",
+      "dhcp": "jakaa osoitteita",
+      "always_on": "aina päällä",
+      "dynamic_ip": "osoite vaihtuu",
+      "may_leave": "poistuu verkosta"
+    },
+    "check_needs_address": "Ilman IP-osoitetta laite vain piirretään, sitä ei valvota. Anna osoite tai valitse, ettei laitetta valvota."
   },
   "discover": {
     "find": "Etsi laitteita verkosta",
@@ -658,15 +693,15 @@
     "network_mapped": "Tämä verkko on jo kartalla: reititin ”{router}” sijainnissa ”{site}”. Valitut laitteet lisätään sinne, ei verkon toisena kopiona.",
     "firmware": "laiteohjelmisto {version}",
     "uptime": "käynnissä {duration}",
-    "review_hint": "Löydetyt laitteet on ryhmitelty sen mukaan, mihin LuNetka arvelee niiden olevan kytketty. Tarkista nimi, tyyppi ja yläpuolinen laite ja vahvista jokainen laite. Mitään ei tallenneta ennen kuin painat Tallenna asetuksissa.",
+    "review_hint": "Valitut laitteet lisätään kartalle. Nimen ja tyypin voi muuttaa nyt tai milloin tahansa myöhemmin.",
     "confirm": "Vahvista",
     "confirmed": "Vahvistettu",
     "confirm_group": "Vahvista kaikki ({count})",
-    "confirm_all": "Vahvista kaikki uudet",
-    "add_confirmed": "Lisää vahvistetut ({count})",
+    "confirm_all": "Valitse kaikki",
+    "add_confirmed": "Lisää valitut ({count})",
     "parent": "Kytketty laitteeseen",
     "group_found": "uusi, tästä hausta",
-    "group_none": "Ylimpänä (ei yläpuolista)",
+    "group_none": "Ei vielä kytketty mihinkään",
     "no_evidence": "Ei tietoa, mihin se on kytketty: sijoitettu kohteen ”{parent}” alle.",
     "socket": "liitäntä {socket}",
     "name_from": "nimen lähde: {source}",
@@ -712,7 +747,32 @@
       "wifi_guess": "Wi-Fi-laite, ja ”{ap}” on sen verkon ainoa tukiasema"
     },
     "new_address": "{name}: uusi osoite {from} → {to}",
-    "address_changed": "{name}: uusi osoite on valmis, tallenna muutokset"
+    "address_changed": "{name}: uusi osoite on valmis, tallenna muutokset",
+    "start_in": "Hae verkosta {subnet}",
+    "again_in": "Hae verkosta {subnet} uudelleen",
+    "other_network": "toinen verkko…",
+    "details": "lisätiedot",
+    "details_hide": "piilota lisätiedot",
+    "added_unsaved": "Lisätty luonnokseen: {count}. Ei vielä tallennettu: valitse alhaalta Tallenna.",
+    "service": {
+      "ssh": "SSH-etäyhteys",
+      "web": "verkkokäyttöliittymä",
+      "files": "jakaa tiedostoja",
+      "camera": "kamerakuva",
+      "print": "tulostaa",
+      "mqtt": "älykodin viestit MQTT",
+      "rdp": "Windowsin etätyöpöytä",
+      "dsm": "Synology NAS -käyttöliittymä",
+      "proxmox": "Proxmox",
+      "airplay": "toistaa AirPlaylla",
+      "samsung": "Samsung-televisio",
+      "ha": "Home Assistant",
+      "plex": "Plex",
+      "apple": "iPhone tai iPad"
+    },
+    "select_none": "Poista valinnat",
+    "include": "Lisää kartalle",
+    "group_router": "Reititin: verkko kulkee sen kautta internetiin"
   },
   "backup": {
     "title": "Varmuuskopio ja tuonti",
@@ -752,7 +812,8 @@
     "port_up": "Portti {n}: {name} (ylävirta)",
     "port_wan": "WAN: {name}",
     "port_wan_free": "WAN: vapaa",
-    "antenna": "Wi-Fi: {names}"
+    "antenna": "Wi-Fi: {names}",
+    "antenna_free": "Wi-Fi: pudota laite tähän, niin se liitetään Wi-Fillä"
   },
   "wire": {
     "start": "Kaapelointi",
@@ -774,7 +835,8 @@
     "joined": "{name}: uusi sijainti on {site}.",
     "failed": "Muutosta ei voitu tallentaa.",
     "login": "Kirjaudu uudelleen, jos haluat muuttaa kaapelointia.",
-    "gone": "Tätä ei voi enää liittää: kartta on muuttunut."
+    "gone": "Tätä ei voi enää liittää: kartta on muuttunut.",
+    "cant_here": "{name}: ei voi liittää laitteeseen {to}."
   },
   "tsmatch": {
     "title": "Nämä laitteet ovat myös Tailscalessa",

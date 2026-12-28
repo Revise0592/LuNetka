@@ -203,7 +203,8 @@
     "absent_long": "not seen for a long time",
     "not_answering": "not answering, being looked for",
     "in_client_list": "connected according to a client list, does not answer",
-    "parent_down": "unknown: {name} is not answering"
+    "parent_down": "unknown: {name} is not answering",
+    "integration_credential_needed": "{integration}: enter the access key again for the new address. The saved key belongs to the previous address."
   },
   "setup": {
     "title": "Welcome to LuNetka",
@@ -263,7 +264,9 @@
     "proposal_not_found": "The proposal no longer exists.",
     "proposal_outdated": "The configuration was saved after this proposal was made.",
     "proposal_no_config": "There is no valid saved configuration to change.",
-    "reset_code_invalid": "The code is wrong, expired or already used. Create a new one."
+    "reset_code_invalid": "The code is wrong, expired or already used. Create a new one.",
+    "request_too_large": "The request is too large (at most {max_mb} MB).",
+    "proposal_link_exists": "There already is a link between “{a}” and “{b}”."
   },
   "common": {
     "back": "Back",
@@ -356,7 +359,9 @@
     "unifi_key": "API key",
     "unifi_user": "Local account (read only)",
     "unifi_password": "Password",
-    "unifi_account_hint": "An API key is enough for the AP or switch of each device. The switch port needs a local read-only account. If both are filled in, the account is used."
+    "unifi_account_hint": "An API key is enough for the AP or switch of each device. The switch port needs a local read-only account. If both are filled in, the account is used.",
+    "tn_verify_hint": "Applies to the Test button. For a watched device, certificate checking is set in that device’s check.",
+    "reenter": "The address points to another server: enter the key or password again. The saved one is not sent to the new address."
   },
   "wizard": {
     "progress": "Step {step} of {total}",
@@ -405,7 +410,9 @@
       "add_device": "Add device",
       "via_router": "the router",
       "via_switch": "the switch",
-      "via_ap": "the Wi-Fi access point"
+      "via_ap": "the Wi-Fi access point",
+      "manual": "Add or edit devices by hand",
+      "manual_hint": "Only if the search missed something, or to change the router, switch or access point."
     },
     "internet": {
       "kinds": {
@@ -446,7 +453,10 @@
       "title": "Check and save",
       "lead": "This is what LuNetka will draw. After saving you will see the live map.",
       "save": "Save and show the map",
-      "monitored": "{count} of {total} devices will be checked."
+      "monitored": "{count} of {total} devices will be checked.",
+      "add_site": "Add another location (cottage, office…)",
+      "alerts_title": "Send me a message on my phone when something goes down",
+      "alerts_hint": "After saving, the alert settings open. Without them LuNetka only shows an outage on the map."
     },
     "defaults": {
       "network": "My network",
@@ -476,11 +486,17 @@
     },
     "scan": {
       "title": "Find devices",
-      "lead": "LuNetka is searching this network now. Untick what you do not want on the map, tick what is missing, and press “Use on the map”.",
+      "lead": "LuNetka searches this network. Ticked devices will be on the map; phones and laptops are not ticked because they leave the network. Untick what you do not want and continue with Next.",
       "lead_other": "Searching works only in a network LuNetka can see (the one it runs in, or one reachable over a VPN). Enter that network’s range, or skip this and add devices below.",
       "use": "Use on the map ({count})",
       "preview": "Proposed map",
-      "preview_hint": "Everything is connected to the router for now. Change “{via}” of a device above if it sits behind a switch or access point."
+      "preview_hint": "Everything is connected to the router for now. Change “{via}” of a device above if it sits behind a switch or access point.",
+      "used": "Used on the map: {count}. The proposed map is below the list.",
+      "tally": "On the map: {count}"
+    },
+    "extras": {
+      "title": "More connections (optional)",
+      "lead": "You can skip this whole step. Everything can be added later in Settings."
     }
   },
   "settings": {
@@ -611,7 +627,26 @@
     "may_leave": "Leaves the network",
     "may_leave_hint": "When it does not answer, LuNetka shows “not in the network” instead of an outage and sends no alert. On by default for phones and laptops.",
     "absent_days": "Ask about an absent device after (days)",
-    "absent_days_hint": "For devices that leave the network. The question appears in the change log, without an alert."
+    "absent_days_hint": "For devices that leave the network. The question appears in the change log, without an alert.",
+    "unsaved_count": "Unsaved changes ({count})",
+    "unsaved_form": "The open device form is saved too.",
+    "none_unsaved": "Everything is saved",
+    "discard_btn": "Discard",
+    "saving": "Saving…",
+    "new_mark": "new",
+    "clear_confirm": "Remove the saved value? This cannot be undone.",
+    "section_ports": "Ports and cables",
+    "section_behavior": "Behaviour",
+    "section_advanced": "Advanced",
+    "section_default": "default",
+    "sum": {
+      "hub": "central device",
+      "dhcp": "hands out addresses",
+      "always_on": "always on",
+      "dynamic_ip": "address changes",
+      "may_leave": "leaves the network"
+    },
+    "check_needs_address": "Without an IP address the device is only drawn, not checked. Enter an address, or choose no check."
   },
   "discover": {
     "find": "Find devices on the network",
@@ -658,15 +693,15 @@
     "network_mapped": "This network is already on the map: router “{router}” in “{site}”. The devices you tick are added there, not as a second copy of the network.",
     "firmware": "firmware {version}",
     "uptime": "running for {duration}",
-    "review_hint": "Found devices are grouped under where LuNetka thinks they are plugged in. Check the name, type and parent, then confirm each device. Nothing is saved until you press Save in Settings.",
+    "review_hint": "Ticked devices are added to the map. You can change the name and type now, or any time later.",
     "confirm": "Confirm",
     "confirmed": "Confirmed",
     "confirm_group": "Confirm all ({count})",
-    "confirm_all": "Confirm all new",
-    "add_confirmed": "Add confirmed ({count})",
+    "confirm_all": "Select all",
+    "add_confirmed": "Add selected ({count})",
     "parent": "Connected to",
     "group_found": "new, from this search",
-    "group_none": "Top (no parent)",
+    "group_none": "Not connected to anything yet",
     "no_evidence": "No evidence where it is plugged in: placed under “{parent}”.",
     "socket": "socket {socket}",
     "name_from": "name from: {source}",
@@ -712,7 +747,32 @@
       "wifi_guess": "a Wi-Fi device, and “{ap}” is the only access point on its network"
     },
     "new_address": "{name} has a new address: {from} → {to}",
-    "address_changed": "{name}: the new address is ready, save the changes"
+    "address_changed": "{name}: the new address is ready, save the changes",
+    "start_in": "Search network {subnet}",
+    "again_in": "Search network {subnet} again",
+    "other_network": "another network…",
+    "details": "details",
+    "details_hide": "hide details",
+    "added_unsaved": "Added to the draft: {count}. Not saved yet: click Save at the bottom.",
+    "service": {
+      "ssh": "remote terminal, SSH",
+      "web": "web interface",
+      "files": "shares files",
+      "camera": "camera video",
+      "print": "prints",
+      "mqtt": "smart home messages, MQTT",
+      "rdp": "Windows remote desktop",
+      "dsm": "Synology NAS interface",
+      "proxmox": "Proxmox",
+      "airplay": "plays over AirPlay",
+      "samsung": "Samsung TV",
+      "ha": "Home Assistant",
+      "plex": "Plex",
+      "apple": "iPhone or iPad"
+    },
+    "select_none": "Select none",
+    "include": "Add to the map",
+    "group_router": "Router: the network reaches the internet through it"
   },
   "backup": {
     "title": "Backup & import",
@@ -752,7 +812,8 @@
     "port_up": "Port {n}: {name} (uplink)",
     "port_wan": "WAN: {name}",
     "port_wan_free": "WAN: free",
-    "antenna": "Wi-Fi: {names}"
+    "antenna": "Wi-Fi: {names}",
+    "antenna_free": "Wi-Fi: put a device here to connect it over Wi-Fi"
   },
   "wire": {
     "start": "Wiring",
@@ -774,7 +835,8 @@
     "joined": "{name} is now in {site}.",
     "failed": "The change could not be saved.",
     "login": "Log in again to change the wiring.",
-    "gone": "This cannot be connected any more: the map has changed."
+    "gone": "This cannot be connected any more: the map has changed.",
+    "cant_here": "{name} cannot be connected to {to}."
   },
   "tsmatch": {
     "title": "These devices are also in Tailscale",

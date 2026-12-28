@@ -364,6 +364,10 @@
   }
 
   const nodes = $derived(Object.fromEntries((data?.config?.nodes || []).map((n) => [n.id, n])));
+  // The devices in the order of the config. Ports without a number are filled in that order
+  // (sockets.js, backend/layout.py), and an object lists keys of digits only ("20") first:
+  // such a device would be drawn in another port than the backend counts it in.
+  const nodeList = $derived(data?.config?.nodes || []);
   const refresh = $derived(data?.config?.refresh_seconds || 30);
   // #/settings/<kind>/<id>: open Settings at a given place (from the map):
   // device/<id> edit a device · add/<site> new device · find/<site> find devices
@@ -371,8 +375,9 @@
   // site/<site> edit a location · newsite add a location
   // proposal/<id> load an AI change proposal as unsaved changes (the AI panel's "Open in Settings")
   // integrations the Integrations tab at the AI assistant (the AI panel's setup notice)
+  // alerts the Alerts tab (the wizard's last step)
   const intent = $derived.by(() => {
-    const m = route.match(/^#\/settings\/(device|add|find|scan|clients|site|newsite|proposal|integrations)(?:\/(.+))?$/);
+    const m = route.match(/^#\/settings\/(device|add|find|scan|clients|site|newsite|proposal|integrations|alerts)(?:\/(.+))?$/);
     return m ? { kind: m[1], id: m[2] ? decodeURIComponent(m[2]) : null } : null;
   });
   const settingsLink = (kind, id) => `#/settings/${kind}${id ? `/${encodeURIComponent(id)}` : ''}`;
@@ -446,9 +451,10 @@
     if (route === '#/login') go('#/');
   }
 
-  async function afterSetup() {
+  // next: where the wizard asks to go after saving ('alerts': the alert channels in Settings)
+  async function afterSetup(next = null) {
     await load();
-    go('#/');
+    go(next === 'alerts' ? '#/settings/alerts' : '#/');
   }
 
   async function loggedOut() {
@@ -622,7 +628,7 @@
   {/if}
   <!-- a click into the map closes a peeked chat; a pan-drag or zoom does not
        (the user may be looking for what the chat talks about) -->
-  <TopologyMap view={data.view} {nodes} {status} onselect={selectNode}
+  <TopologyMap view={data.view} {nodes} list={nodeList} {status} onselect={selectNode}
     onmapclick={() => aiPeek && peekEvent('map')}
     canEdit={can.admin} onsite={(kind, id) => go(settingsLink(kind, id))}
     onwire={can.admin ? wire : null}
@@ -630,8 +636,8 @@
   <Drawer node={selected ? nodes[selected] : null} status={selected ? status[selected] : null}
     onclose={() => { selected = null; closeLog(); }}
     onback={logOpen ? () => (selected = null) : null} backLabel={t('log.title')}
-    ports={selected ? portPlan(nodes[selected], nodes, data.config.links) : null}
-    socket={selected ? socketOf(portPlan(nodes[nodes[selected]?.parent], nodes), selected) : null}
+    ports={selected ? portPlan(nodes[selected], nodeList, data.config.links) : null}
+    socket={selected ? socketOf(portPlan(nodes[nodes[selected]?.parent], nodeList), selected) : null}
     parent={selected ? nodes[nodes[selected]?.parent] : null} mine={!!selected && !can.on && me?.node === selected && !me?.local}
     {nameOf} ondone={loadStatus}
     canEdit={can.admin} onedit={can.settings ? (id) => { selected = null; go(settingsLink('device', id)); } : null}

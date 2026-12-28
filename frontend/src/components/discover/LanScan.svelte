@@ -14,12 +14,18 @@
   // prefer: the subnet to fill in first (the location being searched), before the suggestions
   // nodes: the map's nodes (parents to choose from); fallback: parent key ('node:<id>') for
   // devices with no suggested parent, else the found router
+  // jobId: the search this one belongs to, kept by the parent: coming back (another wizard
+  // step, the search hidden and shown again) shows its results instead of searching again
+  // preconfirm: found devices start ticked (the wizard); addedKey: i18n key of the "added" message
+  // children: shown between the search and its results (the "connect to" choice)
   let { seeds = [], gateway = '', known = new Set(), onadd, onscanned, autostart = false,
-    addLabel = 'discover.add_confirmed', prefer = '', nodes = [], fallback = '', onaddress = null } = $props();
+    addLabel = 'discover.add_confirmed', prefer = '', nodes = [], fallback = '', onaddress = null,
+    jobId = $bindable(), preconfirm = false, addedKey = 'discover.added', children = null, onpick = null, picked = null } = $props();
 
   let suggestions = $state([]);
   let containerNetwork = $state(false);
   let subnet = $state('');
+  let custom = $state(false); // the range field is shown ("another network…")
   let job = $state(null);
   let results = $state([]);
   let error = $state('');
@@ -58,6 +64,23 @@
       /* suggestions are optional */
       if (!subnet && prefer) subnet = prefer;
     }
+    if (!subnet) custom = true; // nothing to suggest: the range has to be typed
+    if (jobId) { // a search of this place already ran, or still runs
+      try {
+        job = await api.scanJob(jobId);
+        if (job.subnet) subnet = job.subnet;
+        if (job.state === 'running') {
+          if (!gone) timer = setTimeout(poll, 700);
+        } else if (job.state === 'done') {
+          results = job.results;
+          onscanned?.($state.snapshot(job.results));
+        } else job = null;
+        if (job) return;
+      } catch {
+        job = null; // the server no longer has it
+      }
+      jobId = null;
+    }
     if (autostart && subnet.trim() && !containerNetwork) {
       await checkReach(subnet);
       if (!reachWarning) start(); // never start on its own into a network LuNetka cannot see
@@ -80,6 +103,7 @@
     results = [];
     try {
       job = await api.scanLan(subnet.trim(), gateway);
+      jobId = job.id;
       if (!gone) poll();
     } catch (e) {
       error = e instanceof ApiError && e.issues.length ? issueText(e.issues[0]) : t('app.api_error');
@@ -127,12 +151,13 @@
 
 <div class="scan">
   {#if containerNetwork}<p class="warn">{t('discover.container_warning')}</p>{/if}
-  <div class="bar">
-    <label class="field grow"><span>{t('discover.subnet')}</span>
-      <input class="input" bind:value={subnet} placeholder="192.168.1.0/24" disabled={running}
-        onkeydown={(e) => e.key === 'Enter' && subnet.trim() && !running && start()} /></label>
+  <!-- the search starts with one button; the range is behind "another network…" -->
+  <div class="go">
     <button class="btn" type="button" onclick={start} disabled={!subnet.trim() || running}>
-      {job?.state === 'done' ? t('discover.again') : t('discover.start')}</button>
+      🔍 {subnet.trim() ? t(job?.state === 'done' ? 'discover.again_in' : 'discover.start_in', { subnet: subnet.trim() }) : t('discover.start')}</button>
+    {#if !custom}
+      <button class="btn link small" type="button" onclick={() => (custom = true)} disabled={running}>{t('discover.other_network')}</button>
+    {/if}
   </div>
   {#if suggestions.length > 1 || (suggestions.length === 1 && suggestions[0].subnet !== subnet)}
     <div class="sugg">
@@ -143,7 +168,14 @@
       {/each}
     </div>
   {/if}
-  <p class="hint">{t('discover.subnet_hint')}</p>
+  {#if custom}
+    <label class="field range"><span>{t('discover.subnet')}</span>
+      <input class="input" bind:value={subnet} placeholder="192.168.1.0/24" disabled={running}
+        onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (subnet.trim() && !running) start(); } }} />
+      <small>{t('discover.subnet_hint')}</small></label>
+  {:else if !job}
+    <p class="hint">{t('discover.subnet_hint')}</p>
+  {/if}
 
   {#if reachWarning && !running && !(emptyUnreachable && job.warning.params?.subnet === reachWarning.params?.subnet)}
     <p class="warn" role="status">{issueText(reachWarning)}</p>
@@ -169,18 +201,19 @@
         {#each job.sources as s (s.source)}
           <span class="src" class:bad={!['clients_ok', 'clients_partial'].includes(s.reason)}>{t(`discover.src_${s.source}`)}: {statusText({ ...s, params: { integration: s.source, ...s.params } })}</span>
         {/each}</p>
-    {:else if anyNew}
+    {:else if anyNew && !preconfirm}
       <p class="hint">{t('discover.sources_none')}</p>
     {/if}
+    {@render children?.()}
     {#if results.length}
-      <FoundReview {results} {known} {nodes} fallback={fallbackKey} {onadd} {addLabel} {onaddress} />
+      <FoundReview {results} {known} {nodes} fallback={fallbackKey} {onadd} {addLabel} {onaddress} {preconfirm} {addedKey} {onpick} {picked} />
     {/if}
   {/if}
 </div>
 
 <style>
-  .bar { display: flex; gap: 10px; align-items: flex-end; }
-  .grow { flex: 1; margin: 0; }
+  .go { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .range { margin: 10px 0 0; max-width: 360px; }
   .sugg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
   .sugg small { color: var(--muted); }
   .warn { border: 1px solid var(--amber); color: var(--amber); border-radius: 8px; padding: 8px 12px; font-size: 13px; }

@@ -203,7 +203,8 @@
     "absent_long": "长时间未见",
     "not_answering": "无响应，正在查找",
     "in_client_list": "客户端列表显示已连接，但无响应",
-    "parent_down": "未知：{name} 无响应"
+    "parent_down": "未知：{name} 无响应",
+    "integration_credential_needed": "{integration}：请为新地址重新输入访问密钥。已保存的密钥属于原来的地址。"
   },
   "setup": {
     "title": "欢迎使用 LuNetka",
@@ -263,7 +264,9 @@
     "proposal_not_found": "该提议已不存在。",
     "proposal_outdated": "在此提议之后配置已被保存。",
     "proposal_no_config": "没有可更改的有效已保存配置。",
-    "reset_code_invalid": "代码错误、已过期或已被使用。请创建新代码。"
+    "reset_code_invalid": "代码错误、已过期或已被使用。请创建新代码。",
+    "request_too_large": "请求过大（最多 {max_mb} MB）。",
+    "proposal_link_exists": "“{a}”和“{b}”之间已有连接。"
   },
   "common": {
     "back": "返回",
@@ -356,7 +359,9 @@
     "unifi_key": "API 密钥",
     "unifi_user": "本地账户（只读）",
     "unifi_password": "密码",
-    "unifi_account_hint": "获取每台设备的接入点或交换机，API 密钥就够了。交换机端口需要只读的本地账户。两者都填写时使用账户。"
+    "unifi_account_hint": "获取每台设备的接入点或交换机，API 密钥就够了。交换机端口需要只读的本地账户。两者都填写时使用账户。",
+    "tn_verify_hint": "仅用于“测试”按钮。被监控设备的证书验证在该设备的检查中设置。",
+    "reenter": "地址指向另一台服务器：请重新输入密钥或密码。已保存的不会发送到新地址。"
   },
   "wizard": {
     "progress": "第 {step} 步，共 {total} 步",
@@ -405,7 +410,9 @@
       "add_device": "添加设备",
       "via_router": "路由器",
       "via_switch": "交换机",
-      "via_ap": "Wi-Fi 接入点"
+      "via_ap": "Wi-Fi 接入点",
+      "manual": "手动添加或编辑设备",
+      "manual_hint": "仅当搜索漏掉了设备，或需要修改路由器、交换机或接入点时使用。"
     },
     "internet": {
       "kinds": {
@@ -446,7 +453,10 @@
       "title": "检查并保存",
       "lead": "这就是 LuNetka 将绘制的内容。保存后你将看到实时地图。",
       "save": "保存并显示地图",
-      "monitored": "将检测 {total} 台设备中的 {count} 台。"
+      "monitored": "将检测 {total} 台设备中的 {count} 台。",
+      "add_site": "添加另一个地点（度假屋、办公室…）",
+      "alerts_title": "出现故障时给我的手机发消息",
+      "alerts_hint": "保存后会打开提醒设置。不设置的话，LuNetka 只会在地图上显示故障。"
     },
     "defaults": {
       "network": "我的网络",
@@ -476,11 +486,17 @@
     },
     "scan": {
       "title": "查找设备",
-      "lead": "LuNetka 正在搜索此网络。取消勾选不想放到地图上的设备，勾选缺少的设备，然后点击“用于地图”。",
+      "lead": "LuNetka 会搜索此网络。勾选的设备会显示在地图上；手机和笔记本电脑未勾选，因为它们会离开网络。取消勾选不需要的设备，然后点击“下一步”继续。",
       "lead_other": "只能在 LuNetka 能看到的网络中搜索（它所在的网络，或通过 VPN 可达的网络）。请输入该网络的范围，或跳过搜索并在下方添加设备。",
       "use": "用于地图（{count}）",
       "preview": "建议的地图",
-      "preview_hint": "目前所有设备都连接到路由器。如果某设备位于交换机或接入点之后，请在上方修改它的“{via}”。"
+      "preview_hint": "目前所有设备都连接到路由器。如果某设备位于交换机或接入点之后，请在上方修改它的“{via}”。",
+      "used": "已用于地图：{count}。地图草案在列表下方。",
+      "tally": "将加入地图：{count}"
+    },
+    "extras": {
+      "title": "更多连接（可选）",
+      "lead": "这一步可以整个跳过。之后都可以在“设置”中补充。"
     }
   },
   "settings": {
@@ -611,7 +627,26 @@
     "may_leave": "会离开网络",
     "may_leave_hint": "无响应时，LuNetka 显示“不在网络中”而不是故障，也不发送提醒。手机和笔记本电脑默认开启。",
     "absent_days": "设备离开多少天后询问",
-    "absent_days_hint": "适用于会离开网络的设备。询问显示在变更日志中，不发送提醒。"
+    "absent_days_hint": "适用于会离开网络的设备。询问显示在变更日志中，不发送提醒。",
+    "unsaved_count": "未保存的更改 ({count})",
+    "unsaved_form": "打开的设备表单也会一并保存。",
+    "none_unsaved": "全部已保存",
+    "discard_btn": "放弃",
+    "saving": "正在保存…",
+    "new_mark": "新",
+    "clear_confirm": "要删除已保存的值吗？此操作无法撤销。",
+    "section_ports": "端口和线缆",
+    "section_behavior": "行为",
+    "section_advanced": "高级",
+    "section_default": "默认",
+    "sum": {
+      "hub": "中心设备",
+      "dhcp": "分配地址",
+      "always_on": "始终开机",
+      "dynamic_ip": "地址会变",
+      "may_leave": "会离开网络"
+    },
+    "check_needs_address": "没有 IP 地址时设备只会被画出来，不会被检查。请填写地址，或选择不检查。"
   },
   "discover": {
     "find": "在网络中查找设备",
@@ -658,15 +693,15 @@
     "network_mapped": "此网络已在地图上：“{site}”中的路由器“{router}”。勾选的设备会添加到那里，而不是再建一份网络副本。",
     "firmware": "固件 {version}",
     "uptime": "已运行 {duration}",
-    "review_hint": "找到的设备按 LuNetka 推测的接入位置分组。请检查名称、类型和上级设备，然后逐个确认。在设置中点击“保存”之前不会保存任何内容。",
+    "review_hint": "勾选的设备会加入地图。名称和类型现在或以后都可以修改。",
     "confirm": "确认",
     "confirmed": "已确认",
     "confirm_group": "全部确认（{count}）",
-    "confirm_all": "确认所有新设备",
-    "add_confirmed": "添加已确认的（{count}）",
+    "confirm_all": "全选",
+    "add_confirmed": "添加所选 ({count})",
     "parent": "连接到",
     "group_found": "新设备，来自本次搜索",
-    "group_none": "顶层（无上级）",
+    "group_none": "尚未连接到任何设备",
     "no_evidence": "没有接入位置的线索：已放在“{parent}”下。",
     "socket": "接口 {socket}",
     "name_from": "名称来源：{source}",
@@ -712,7 +747,32 @@
       "wifi_guess": "无线设备，且“{ap}”是其网络中唯一的接入点"
     },
     "new_address": "{name}：新地址 {from} → {to}",
-    "address_changed": "{name}：新地址已填好，请保存更改"
+    "address_changed": "{name}：新地址已填好，请保存更改",
+    "start_in": "搜索网络 {subnet}",
+    "again_in": "重新搜索网络 {subnet}",
+    "other_network": "其他网络…",
+    "details": "详情",
+    "details_hide": "隐藏详情",
+    "added_unsaved": "已加入草稿：{count}。尚未保存：请点击底部的“保存”。",
+    "service": {
+      "ssh": "远程终端 SSH",
+      "web": "网页界面",
+      "files": "共享文件",
+      "camera": "摄像头画面",
+      "print": "打印",
+      "mqtt": "智能家居消息 MQTT",
+      "rdp": "Windows 远程桌面",
+      "dsm": "Synology NAS 界面",
+      "proxmox": "Proxmox",
+      "airplay": "AirPlay 播放",
+      "samsung": "三星电视",
+      "ha": "Home Assistant",
+      "plex": "Plex",
+      "apple": "iPhone 或 iPad"
+    },
+    "select_none": "取消全选",
+    "include": "加入地图",
+    "group_router": "路由器：网络通过它连接互联网"
   },
   "backup": {
     "title": "备份与导入",
@@ -752,7 +812,8 @@
     "port_up": "端口 {n}：{name}（上行）",
     "port_wan": "WAN：{name}",
     "port_wan_free": "WAN：空闲",
-    "antenna": "Wi-Fi：{names}"
+    "antenna": "Wi-Fi：{names}",
+    "antenna_free": "Wi-Fi：把设备放到这里，即可通过 Wi-Fi 连接"
   },
   "wire": {
     "start": "接线",
@@ -774,7 +835,8 @@
     "joined": "{name} 现在位于 {site}。",
     "failed": "无法保存更改。",
     "login": "请重新登录后再更改接线。",
-    "gone": "地图已更改，无法再这样连接。"
+    "gone": "地图已更改，无法再这样连接。",
+    "cant_here": "{name} 无法连接到 {to}。"
   },
   "tsmatch": {
     "title": "这些设备也在 Tailscale 中",

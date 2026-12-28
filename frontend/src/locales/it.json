@@ -203,7 +203,8 @@
     "absent_long": "non visto da tempo",
     "not_answering": "non risponde, ricerca in corso",
     "in_client_list": "connesso secondo un elenco client, non risponde",
-    "parent_down": "sconosciuto: {name} non risponde"
+    "parent_down": "sconosciuto: {name} non risponde",
+    "integration_credential_needed": "{integration}: inserisci di nuovo la chiave di accesso per il nuovo indirizzo. La chiave salvata appartiene all’indirizzo precedente."
   },
   "setup": {
     "title": "Benvenuto in LuNetka",
@@ -263,7 +264,9 @@
     "proposal_not_found": "La proposta non esiste più.",
     "proposal_outdated": "La configurazione è stata salvata dopo questa proposta.",
     "proposal_no_config": "Non c’è una configurazione salvata valida da modificare.",
-    "reset_code_invalid": "Il codice è errato, scaduto o già usato. Creane uno nuovo."
+    "reset_code_invalid": "Il codice è errato, scaduto o già usato. Creane uno nuovo.",
+    "request_too_large": "La richiesta è troppo grande (al massimo {max_mb} MB).",
+    "proposal_link_exists": "C’è già un collegamento tra «{a}» e «{b}»."
   },
   "common": {
     "back": "Indietro",
@@ -356,7 +359,9 @@
     "unifi_key": "Chiave API",
     "unifi_user": "Account locale (sola lettura)",
     "unifi_password": "Password",
-    "unifi_account_hint": "Per l’access point o lo switch di ogni dispositivo basta una chiave API. La porta dello switch richiede un account locale di sola lettura. Se compili entrambi, si usa l’account."
+    "unifi_account_hint": "Per l’access point o lo switch di ogni dispositivo basta una chiave API. La porta dello switch richiede un account locale di sola lettura. Se compili entrambi, si usa l’account.",
+    "tn_verify_hint": "Vale per il pulsante Prova. Per un dispositivo controllato, la verifica del certificato si imposta nel suo controllo.",
+    "reenter": "L’indirizzo punta a un altro server: inserite di nuovo la chiave o la password. Quella salvata non viene inviata al nuovo indirizzo."
   },
   "wizard": {
     "progress": "Passo {step} di {total}",
@@ -405,7 +410,9 @@
       "add_device": "Aggiungi dispositivo",
       "via_router": "il router",
       "via_switch": "lo switch",
-      "via_ap": "l’access point Wi-Fi"
+      "via_ap": "l’access point Wi-Fi",
+      "manual": "Aggiungi o modifica dispositivi a mano",
+      "manual_hint": "Solo se la ricerca non ha trovato qualcosa o per cambiare router, switch o access point."
     },
     "internet": {
       "kinds": {
@@ -446,7 +453,10 @@
       "title": "Controlla e salva",
       "lead": "Ecco cosa disegnerà LuNetka. Dopo il salvataggio vedrai la mappa in tempo reale.",
       "save": "Salva e mostra la mappa",
-      "monitored": "Verranno controllati {count} dispositivi su {total}."
+      "monitored": "Verranno controllati {count} dispositivi su {total}.",
+      "add_site": "Aggiungi un altro luogo (casa in campagna, ufficio…)",
+      "alerts_title": "Voglio un messaggio sul telefono quando qualcosa non funziona",
+      "alerts_hint": "Dopo il salvataggio si aprono le impostazioni degli avvisi. Senza di esse LuNetka mostra il guasto solo sulla mappa."
     },
     "defaults": {
       "network": "La mia rete",
@@ -476,11 +486,17 @@
     },
     "scan": {
       "title": "Trova dispositivi",
-      "lead": "LuNetka sta cercando in questa rete. Deseleziona ciò che non vuoi sulla mappa, seleziona ciò che manca e premi «Usa sulla mappa».",
+      "lead": "LuNetka cerca in questa rete. I dispositivi selezionati saranno sulla mappa; telefoni e portatili non sono selezionati perché lasciano la rete. Deselezionate ciò che non volete e proseguite con Avanti.",
       "lead_other": "La ricerca funziona solo in una rete che LuNetka vede (quella in cui è in esecuzione, o raggiungibile via VPN). Inserisci l’intervallo di quella rete, oppure salta la ricerca e aggiungi i dispositivi qui sotto.",
       "use": "Usa sulla mappa ({count})",
       "preview": "Mappa proposta",
-      "preview_hint": "Per ora tutto è collegato al router. Cambia «{via}» di un dispositivo qui sopra se si trova dietro uno switch o un access point."
+      "preview_hint": "Per ora tutto è collegato al router. Cambia «{via}» di un dispositivo qui sopra se si trova dietro uno switch o un access point.",
+      "used": "Usati sulla mappa: {count}. La mappa proposta è sotto l’elenco.",
+      "tally": "Sulla mappa: {count}"
+    },
+    "extras": {
+      "title": "Altre connessioni (facoltativo)",
+      "lead": "Potete saltare tutto questo passaggio. Tutto si può aggiungere dopo nelle Impostazioni."
     }
   },
   "settings": {
@@ -611,7 +627,26 @@
     "may_leave": "Lascia la rete",
     "may_leave_hint": "Quando non risponde, LuNetka mostra «non è in rete» invece di un’interruzione e non invia avvisi. Attivo per impostazione predefinita per telefoni e portatili.",
     "absent_days": "Chiedi di un dispositivo assente dopo (giorni)",
-    "absent_days_hint": "Per i dispositivi che lasciano la rete. La domanda appare nel registro delle modifiche, senza avviso."
+    "absent_days_hint": "Per i dispositivi che lasciano la rete. La domanda appare nel registro delle modifiche, senza avviso.",
+    "unsaved_count": "Modifiche non salvate ({count})",
+    "unsaved_form": "Viene salvato anche il modulo del dispositivo aperto.",
+    "none_unsaved": "Tutto è salvato",
+    "discard_btn": "Annulla modifiche",
+    "saving": "Salvataggio…",
+    "new_mark": "nuovo",
+    "clear_confirm": "Rimuovere il valore salvato? Non si può annullare.",
+    "section_ports": "Porte e cavi",
+    "section_behavior": "Comportamento",
+    "section_advanced": "Avanzate",
+    "section_default": "predefinito",
+    "sum": {
+      "hub": "dispositivo centrale",
+      "dhcp": "assegna indirizzi",
+      "always_on": "sempre acceso",
+      "dynamic_ip": "indirizzo variabile",
+      "may_leave": "lascia la rete"
+    },
+    "check_needs_address": "Senza indirizzo IP il dispositivo viene solo disegnato, non controllato. Inserite un indirizzo o scegliete di non controllarlo."
   },
   "discover": {
     "find": "Trova dispositivi nella rete",
@@ -658,15 +693,15 @@
     "network_mapped": "Questa rete è già sulla mappa: router «{router}» in «{site}». I dispositivi selezionati vengono aggiunti lì, non come seconda copia della rete.",
     "firmware": "firmware {version}",
     "uptime": "in funzione da {duration}",
-    "review_hint": "I dispositivi trovati sono raggruppati in base a dove LuNetka pensa che siano collegati. Controlla nome, tipo e genitore e conferma ogni dispositivo. Non viene salvato nulla finché non premi Salva nelle Impostazioni.",
+    "review_hint": "I dispositivi selezionati vengono aggiunti alla mappa. Nome e tipo si possono cambiare ora o in qualsiasi momento.",
     "confirm": "Conferma",
     "confirmed": "Confermato",
     "confirm_group": "Conferma tutti ({count})",
-    "confirm_all": "Conferma tutti i nuovi",
-    "add_confirmed": "Aggiungi confermati ({count})",
+    "confirm_all": "Seleziona tutto",
+    "add_confirmed": "Aggiungi selezionati ({count})",
     "parent": "Collegato a",
     "group_found": "nuovo, da questa ricerca",
-    "group_none": "In alto (senza genitore)",
+    "group_none": "Non ancora collegato a nulla",
     "no_evidence": "Nessun indizio su dove sia collegato: messo sotto «{parent}».",
     "socket": "presa {socket}",
     "name_from": "nome da: {source}",
@@ -712,7 +747,32 @@
       "wifi_guess": "un dispositivo Wi-Fi, e «{ap}» è l’unico access point della sua rete"
     },
     "new_address": "{name}: nuovo indirizzo {from} → {to}",
-    "address_changed": "{name}: il nuovo indirizzo è pronto, salva le modifiche"
+    "address_changed": "{name}: il nuovo indirizzo è pronto, salva le modifiche",
+    "start_in": "Cerca nella rete {subnet}",
+    "again_in": "Cerca di nuovo nella rete {subnet}",
+    "other_network": "un’altra rete…",
+    "details": "dettagli",
+    "details_hide": "nascondi dettagli",
+    "added_unsaved": "Aggiunti alla bozza: {count}. Non ancora salvato: fate clic su Salva in basso.",
+    "service": {
+      "ssh": "terminale remoto SSH",
+      "web": "interfaccia web",
+      "files": "condivide file",
+      "camera": "video della telecamera",
+      "print": "stampa",
+      "mqtt": "messaggi domotici MQTT",
+      "rdp": "desktop remoto Windows",
+      "dsm": "interfaccia NAS Synology",
+      "proxmox": "Proxmox",
+      "airplay": "riproduce via AirPlay",
+      "samsung": "TV Samsung",
+      "ha": "Home Assistant",
+      "plex": "Plex",
+      "apple": "iPhone o iPad"
+    },
+    "select_none": "Deseleziona tutto",
+    "include": "Aggiungi alla mappa",
+    "group_router": "Router: la rete esce su internet attraverso di esso"
   },
   "backup": {
     "title": "Backup e importazione",
@@ -752,7 +812,8 @@
     "port_up": "Porta {n}: {name} (uplink)",
     "port_wan": "WAN: {name}",
     "port_wan_free": "WAN: libera",
-    "antenna": "Wi-Fi: {names}"
+    "antenna": "Wi-Fi: {names}",
+    "antenna_free": "Wi-Fi: rilascia qui un dispositivo per collegarlo via Wi-Fi"
   },
   "wire": {
     "start": "Cablaggio",
@@ -774,7 +835,8 @@
     "joined": "{name} ora è in {site}.",
     "failed": "Impossibile salvare la modifica.",
     "login": "Accedi di nuovo per modificare il cablaggio.",
-    "gone": "Non si può più collegare: la mappa è cambiata."
+    "gone": "Non si può più collegare: la mappa è cambiata.",
+    "cant_here": "{name} non può essere collegato a {to}."
   },
   "tsmatch": {
     "title": "Questi dispositivi sono anche in Tailscale",

@@ -1,14 +1,15 @@
 <script>
   // The Alerts tab in Settings. Rules, the HA service and which devices alert are part
-  // of the config (`draft.alerts`, saved with Settings' Save button); channel addresses
-  // and tokens go to secrets.yaml with this tab's own "Save channels" button.
+  // of the config (`draft.alerts`); channel addresses and tokens go to secrets.yaml
+  // (`form`, kept by Settings). Settings' one Save button saves both.
   import { api } from '../../lib/api.js';
   import { LANGUAGES, t } from '../../lib/i18n.svelte.js';
   import { ALERT_CHANNELS, cleanAlerts, downAfterSeconds, monitoredNodes, secretsPayload, setChannel, setNodeAlert }
     from '../../lib/alerts.js';
   import TestButton from '../TestButton.svelte';
 
-  let { draft = $bindable(), stored = $bindable(), onchange } = $props();
+  /** form: {ntfy: {url, token}, telegram: {bot_token, chat_id}, webhook: {url}}; onclear(body): remove a saved value */
+  let { draft = $bindable(), form = $bindable(), stored = null, onchange, onclear } = $props();
 
   const a = $derived(draft.alerts);
   const monitored = $derived(monitoredNodes(draft.nodes));
@@ -16,18 +17,6 @@
   const haReady = $derived(!!(stored?.home_assistant?.url && stored?.home_assistant?.token_set));
   const st = $derived(stored?.alerts || {});
 
-  let form = $state({ ntfy: { url: '', token: '' }, telegram: { bot_token: '', chat_id: '' }, webhook: { url: '' } });
-  let msg = $state('');
-  let msgOk = $state(false);
-
-  // the saved (non-secret) values are shown in the fields
-  let filled = false;
-  $effect(() => {
-    if (filled || !stored?.alerts) return;
-    filled = true;
-    form.ntfy.url = stored.alerts.ntfy?.url || '';
-    form.telegram.chat_id = stored.alerts.telegram?.chat_id || '';
-  });
 
   function set(key, value) {
     draft.alerts[key] = value;
@@ -37,20 +26,8 @@
   const toggleChannel = (ch, on) => set('channels', setChannel(a.channels, ch, on));
   const toggleNode = (id, on) => set('exclude', setNodeAlert(a.exclude, draft.nodes, id, on));
 
-  async function saveChannels(clear = []) {
-    msg = '';
-    try {
-      stored = await api.saveSecrets({ alerts: secretsPayload($state.snapshot(form), clear) });
-      form.ntfy.token = '';
-      form.telegram.bot_token = '';
-      form.webhook.url = '';
-      msgOk = true;
-      msg = t('settings.saved');
-    } catch {
-      msgOk = false;
-      msg = t('app.api_error');
-    }
-  }
+  // removes one saved value; what is typed in the form is not sent along
+  const clearSaved = (field) => onclear?.({ alerts: secretsPayload({}, [field]) });
 
   const test = (channel) => () => {
     const s = $state.snapshot(form);
@@ -118,22 +95,16 @@
       <TestButton run={test(ch)} label={t('alerts.send_test')} />
       <span class="spacer"></span>
       {#if ch === 'ntfy' && st.ntfy?.token_set}
-        <button class="btn link small" type="button" onclick={() => saveChannels(['ntfy.token'])}>{t('alerts.clear_token')}</button>{/if}
+        <button class="btn link small" type="button" onclick={() => clearSaved('ntfy.token')}>{t('alerts.clear_token')}</button>{/if}
       {#if ch === 'telegram' && st.telegram?.bot_token_set}
-        <button class="btn link small" type="button" onclick={() => saveChannels(['telegram.bot_token'])}>{t('alerts.clear_token')}</button>{/if}
+        <button class="btn link small" type="button" onclick={() => clearSaved('telegram.bot_token')}>{t('alerts.clear_token')}</button>{/if}
       {#if ch === 'webhook' && st.webhook?.url_set}
-        <button class="btn link small" type="button" onclick={() => saveChannels(['webhook.url'])}>{t('alerts.clear_url')}</button>{/if}
+        <button class="btn link small" type="button" onclick={() => clearSaved('webhook.url')}>{t('alerts.clear_url')}</button>{/if}
     </div>
   </div>
 {/each}
 
 <label class="check"><input type="checkbox" checked={a.verify_tls} onchange={(e) => set('verify_tls', e.currentTarget.checked)} />{t('integrations.verify_tls')}</label>
-<div class="actions">
-  <span class="hint">{t('alerts.save_hint')}</span>
-  <span class="spacer"></span>
-  {#if msg}<span class={msgOk ? 'ok-msg' : 'problems'}>{msg}</span>{/if}
-  <button class="btn" type="button" onclick={() => saveChannels()}>{t('alerts.save_channels')}</button>
-</div>
 
 <h3>{t('alerts.devices')}</h3>
 <p class="hint">{t('alerts.devices_hint')}</p>

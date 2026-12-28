@@ -5,7 +5,7 @@
   import { defaultParent, siteOf } from '../../lib/editing.js';
   import { onMount } from 'svelte';
   import { api } from '../../lib/api.js';
-  import { confirmedNodes, knownAddresses, mappedRouter, scanSiteNodes, tailscaleAdditions } from '../../lib/discover.js';
+  import { confirmedNodes, knownAddresses, mappedRouter, siteBatch, tailscaleAdditions } from '../../lib/discover.js';
   import { withAddress } from '../../lib/address.js';
   import ClientList from '../discover/ClientList.svelte';
   import LanScan from '../discover/LanScan.svelte';
@@ -16,7 +16,8 @@
   // or the Tailscale list for a Tailscale location
   // server: a DHCP server (its detail → "Find devices in its network"): its network is searched right away
   // start: the first tab ('clients': opened from a new device in the change log)
-  let { draft = $bindable(), site = null, start = null, server = null, onchange } = $props();
+  // jobId: the LAN search of this place, kept by Settings so that hiding the search keeps its results
+  let { draft = $bindable(), site = null, start = null, server = null, onchange, jobId = $bindable() } = $props();
 
   const tsSite = site && draft.nodes.some((n) => n.type === 'tailscale' && siteOf(draft.nodes, n.id) === site);
   // a location with nothing in it yet: the scan proposes its whole tree
@@ -59,12 +60,11 @@
   });
 
   function addSiteTree(items) {
-    if (mapped) {
-      draft.nodes.push(...confirmedNodes(items, draft.nodes.map((n) => n.id), mapped.id, $state.snapshot(draft.nodes)));
-    } else {
-      draft.nodes.push(...scanSiteNodes(items, site, draft.nodes.map((n) => n.id),
-        { internet: t('wizard.defaults.internet'), router: t('wizard.defaults.router') }));
-    }
+    // a second batch joins the tree the first one made (no second internet and router)
+    const inSite = draft.nodes.some((n) => siteOf(draft.nodes, n.id) === site);
+    draft.nodes.push(...siteBatch(items, site, $state.snapshot(draft.nodes),
+      { internet: t('wizard.defaults.internet'), router: t('wizard.defaults.router') },
+      { mapped, siteParent: inSite ? defaultParent(draft.nodes, site) || '' : '' }));
     onchange?.();
   }
 
@@ -89,6 +89,16 @@
   }
 </script>
 
+{#snippet connectTo()}
+  <label class="field to"><span>{t('discover.connect_to')}</span>
+    <select class="input" bind:value={parent} onchange={() => (scanNow = false)}>
+      {#each hubs.length ? hubs : draft.nodes as n (n.id)}
+        <option value={n.id}>{n.name}{siteName(n.id) ? ` — ${siteName(n.id)}` : ''}</option>
+      {/each}
+    </select>
+    <small>{t('discover.connect_to_hint')}</small></label>
+{/snippet}
+
 <div class="box">
   <div class="choices" role="tablist">
     <button type="button" class="choice" class:on={source === 'lan'} role="tab" aria-selected={source === 'lan'}
@@ -104,24 +114,17 @@
     {#if mapped}
       <p class="warn">{t('discover.network_mapped', { router: mapped.name, site: siteName(mapped.id) })}</p>
     {/if}
-    <LanScan {known} onadd={addSiteTree} onaddress={updateAddress} onscanned={scanned} nodes={draft.nodes}
-      addLabel={mapped ? 'discover.add_confirmed' : 'discover.add_as_site'} />
-  {:else if source === 'lan' || source === 'clients'}
-    <label class="field"><span>{t('discover.connect_to')}</span>
-      <select class="input" bind:value={parent} onchange={() => (scanNow = false)}>
-        {#each hubs.length ? hubs : draft.nodes as n (n.id)}
-          <option value={n.id}>{n.name}{siteName(n.id) ? ` — ${siteName(n.id)}` : ''}</option>
-        {/each}
-      </select></label>
-    <p class="hint">{t('discover.connect_to_hint')}</p>
-    {#if source === 'clients'}
-      <ClientList {known} nodes={draft.nodes} fallback={`node:${parent}`} onadd={addLan} onaddress={updateAddress} oncount={(n) => (clientsNew = n)} />
-    {:else}
-      {#key parent}
-        <LanScan seeds={gateway ? [gateway, ...routers] : routers} {gateway} {known} {prefer} autostart={scanNow} nodes={draft.nodes}
-          fallback={`node:${parent}`} onadd={addLan} onaddress={updateAddress} />
-      {/key}
-    {/if}
+    <LanScan bind:jobId {known} onadd={addSiteTree} onaddress={updateAddress} onscanned={scanned} nodes={draft.nodes}
+      addLabel={mapped ? 'discover.add_confirmed' : 'discover.add_as_site'} addedKey="discover.added_unsaved" />
+  {:else if source === 'clients'}
+    {@render connectTo()}
+    <ClientList {known} nodes={draft.nodes} fallback={`node:${parent}`} onadd={addLan} onaddress={updateAddress} oncount={(n) => (clientsNew = n)} />
+  {:else if source === 'lan'}
+    <!-- the "connect to" choice comes with the results; changing it keeps them -->
+    <LanScan bind:jobId seeds={gateway ? [gateway, ...routers] : routers} {gateway} {known} {prefer} autostart={scanNow} nodes={draft.nodes}
+      fallback={`node:${parent}`} onadd={addLan} onaddress={updateAddress} addedKey="discover.added_unsaved">
+      {@render connectTo()}
+    </LanScan>
   {:else}
     {#if !hasTailnet}<p class="hint">{t('discover.new_site_tailscale')}</p>{/if}
     <TailscaleList {known} onadd={addTailscale} />
@@ -129,6 +132,7 @@
 </div>
 
 <style>
+  .to { margin-top: 10px; max-width: 420px; }
   .badge { font-size: 11px; border-radius: 9px; padding: 0 6px; background: var(--accent); color: var(--bg, #fff); }
   .warn { border: 1px solid var(--amber); color: var(--amber); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
 </style>

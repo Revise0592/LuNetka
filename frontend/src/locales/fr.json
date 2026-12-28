@@ -203,7 +203,8 @@
     "absent_long": "pas vu depuis longtemps",
     "not_answering": "ne répond pas, recherche en cours",
     "in_client_list": "connecté selon une liste de clients, ne répond pas",
-    "parent_down": "inconnu : {name} ne répond pas"
+    "parent_down": "inconnu : {name} ne répond pas",
+    "integration_credential_needed": "{integration} : saisissez à nouveau la clé d’accès pour la nouvelle adresse. La clé enregistrée appartient à l’ancienne adresse."
   },
   "setup": {
     "title": "Bienvenue dans LuNetka",
@@ -263,7 +264,9 @@
     "proposal_not_found": "La proposition n’existe plus.",
     "proposal_outdated": "La configuration a été enregistrée après cette proposition.",
     "proposal_no_config": "Il n’y a pas de configuration enregistrée valide à modifier.",
-    "reset_code_invalid": "Le code est faux, expiré ou déjà utilisé. Créez-en un nouveau."
+    "reset_code_invalid": "Le code est faux, expiré ou déjà utilisé. Créez-en un nouveau.",
+    "request_too_large": "La requête est trop volumineuse ({max_mb} Mo au maximum).",
+    "proposal_link_exists": "Il y a déjà une liaison entre « {a} » et « {b} »."
   },
   "common": {
     "back": "Retour",
@@ -356,7 +359,9 @@
     "unifi_key": "Clé API",
     "unifi_user": "Compte local (lecture seule)",
     "unifi_password": "Mot de passe",
-    "unifi_account_hint": "Une clé API suffit pour le point d’accès ou le switch de chaque appareil. Le port du switch demande un compte local en lecture seule. Si les deux sont remplis, le compte est utilisé."
+    "unifi_account_hint": "Une clé API suffit pour le point d’accès ou le switch de chaque appareil. Le port du switch demande un compte local en lecture seule. Si les deux sont remplis, le compte est utilisé.",
+    "tn_verify_hint": "S’applique au bouton Tester. Pour un appareil surveillé, la vérification du certificat se règle dans sa vérification.",
+    "reenter": "L’adresse pointe vers un autre serveur : saisissez de nouveau la clé ou le mot de passe. Celui enregistré n’est pas envoyé à la nouvelle adresse."
   },
   "wizard": {
     "progress": "Étape {step} sur {total}",
@@ -405,7 +410,9 @@
       "add_device": "Ajouter un appareil",
       "via_router": "le routeur",
       "via_switch": "le switch",
-      "via_ap": "le point d’accès Wi-Fi"
+      "via_ap": "le point d’accès Wi-Fi",
+      "manual": "Ajouter ou modifier des appareils à la main",
+      "manual_hint": "Seulement si la recherche a manqué quelque chose ou pour modifier le routeur, le switch ou le point d’accès."
     },
     "internet": {
       "kinds": {
@@ -446,7 +453,10 @@
       "title": "Vérifier et enregistrer",
       "lead": "Voici ce que LuNetka va dessiner. Après l’enregistrement, vous verrez la carte en direct.",
       "save": "Enregistrer et afficher la carte",
-      "monitored": "{count} appareils sur {total} seront vérifiés."
+      "monitored": "{count} appareils sur {total} seront vérifiés.",
+      "add_site": "Ajouter un autre lieu (maison de campagne, bureau…)",
+      "alerts_title": "Je veux un message sur mon téléphone quand quelque chose tombe en panne",
+      "alerts_hint": "Après l’enregistrement, les réglages des alertes s’ouvrent. Sans eux, LuNetka montre la panne seulement sur la carte."
     },
     "defaults": {
       "network": "Mon réseau",
@@ -476,11 +486,17 @@
     },
     "scan": {
       "title": "Trouver les appareils",
-      "lead": "LuNetka parcourt ce réseau. Décochez ce que vous ne voulez pas sur la carte, cochez ce qui manque et cliquez sur « Utiliser sur la carte ».",
+      "lead": "LuNetka explore ce réseau. Les appareils cochés seront sur la carte ; les téléphones et portables ne sont pas cochés car ils quittent le réseau. Décochez ce que vous ne voulez pas et continuez avec Suivant.",
       "lead_other": "La recherche ne fonctionne que dans un réseau que LuNetka voit (celui où il tourne, ou accessible par VPN). Saisissez la plage de ce réseau, ou passez la recherche et ajoutez les appareils ci-dessous.",
       "use": "Utiliser sur la carte ({count})",
       "preview": "Carte proposée",
-      "preview_hint": "Pour l’instant tout est relié au routeur. Modifiez « {via} » d’un appareil ci-dessus s’il est derrière un switch ou un point d’accès."
+      "preview_hint": "Pour l’instant tout est relié au routeur. Modifiez « {via} » d’un appareil ci-dessus s’il est derrière un switch ou un point d’accès.",
+      "used": "Utilisés sur la carte : {count}. La carte proposée se trouve sous la liste.",
+      "tally": "Sur la carte : {count}"
+    },
+    "extras": {
+      "title": "Autres connexions (facultatif)",
+      "lead": "Vous pouvez passer toute cette étape. Tout peut être ajouté plus tard dans les Réglages."
     }
   },
   "settings": {
@@ -611,7 +627,26 @@
     "may_leave": "Quitte le réseau",
     "may_leave_hint": "Quand il ne répond pas, LuNetka affiche « absent du réseau » au lieu d’une panne et n’envoie pas d’alerte. Activé par défaut pour les téléphones et les portables.",
     "absent_days": "Demander pour un appareil absent après (jours)",
-    "absent_days_hint": "Pour les appareils qui quittent le réseau. La question apparaît dans le journal des changements, sans alerte."
+    "absent_days_hint": "Pour les appareils qui quittent le réseau. La question apparaît dans le journal des changements, sans alerte.",
+    "unsaved_count": "Modifications non enregistrées ({count})",
+    "unsaved_form": "Le formulaire d’appareil ouvert est enregistré aussi.",
+    "none_unsaved": "Tout est enregistré",
+    "discard_btn": "Annuler les modifications",
+    "saving": "Enregistrement…",
+    "new_mark": "nouveau",
+    "clear_confirm": "Supprimer la valeur enregistrée ? Cette action est irréversible.",
+    "section_ports": "Ports et câbles",
+    "section_behavior": "Comportement",
+    "section_advanced": "Avancé",
+    "section_default": "par défaut",
+    "sum": {
+      "hub": "appareil central",
+      "dhcp": "distribue les adresses",
+      "always_on": "toujours allumé",
+      "dynamic_ip": "adresse variable",
+      "may_leave": "quitte le réseau"
+    },
+    "check_needs_address": "Sans adresse IP, l’appareil est seulement dessiné, pas surveillé. Saisissez une adresse ou choisissez de ne pas le surveiller."
   },
   "discover": {
     "find": "Trouver des appareils sur le réseau",
@@ -658,15 +693,15 @@
     "network_mapped": "Ce réseau est déjà sur la carte : routeur « {router} » dans « {site} ». Les appareils cochés y sont ajoutés, pas comme une seconde copie du réseau.",
     "firmware": "firmware {version}",
     "uptime": "en marche depuis {duration}",
-    "review_hint": "Les appareils trouvés sont regroupés selon l’endroit où LuNetka pense qu’ils sont branchés. Vérifiez le nom, le type et le parent, puis confirmez chaque appareil. Rien n’est enregistré avant Enregistrer dans les Réglages.",
+    "review_hint": "Les appareils cochés sont ajoutés à la carte. Vous pouvez modifier le nom et le type maintenant ou plus tard.",
     "confirm": "Confirmer",
     "confirmed": "Confirmé",
     "confirm_group": "Tout confirmer ({count})",
-    "confirm_all": "Confirmer tous les nouveaux",
-    "add_confirmed": "Ajouter les confirmés ({count})",
+    "confirm_all": "Tout sélectionner",
+    "add_confirmed": "Ajouter la sélection ({count})",
     "parent": "Connecté à",
     "group_found": "nouveau, de cette recherche",
-    "group_none": "En haut (sans parent)",
+    "group_none": "Pas encore connecté",
     "no_evidence": "Aucun indice de l’endroit où il est branché : placé sous « {parent} ».",
     "socket": "prise {socket}",
     "name_from": "nom fourni par : {source}",
@@ -712,7 +747,32 @@
       "wifi_guess": "un appareil Wi-Fi, et « {ap} » est le seul point d’accès de son réseau"
     },
     "new_address": "{name} : nouvelle adresse {from} → {to}",
-    "address_changed": "{name} : la nouvelle adresse est prête, enregistrez les modifications"
+    "address_changed": "{name} : la nouvelle adresse est prête, enregistrez les modifications",
+    "start_in": "Explorer le réseau {subnet}",
+    "again_in": "Explorer de nouveau le réseau {subnet}",
+    "other_network": "autre réseau…",
+    "details": "détails",
+    "details_hide": "masquer les détails",
+    "added_unsaved": "Ajoutés au brouillon : {count}. Pas encore enregistré : cliquez sur Enregistrer en bas.",
+    "service": {
+      "ssh": "terminal distant SSH",
+      "web": "interface web",
+      "files": "partage des fichiers",
+      "camera": "vidéo de caméra",
+      "print": "imprime",
+      "mqtt": "messages domotiques MQTT",
+      "rdp": "bureau à distance Windows",
+      "dsm": "interface du NAS Synology",
+      "proxmox": "Proxmox",
+      "airplay": "lecture AirPlay",
+      "samsung": "téléviseur Samsung",
+      "ha": "Home Assistant",
+      "plex": "Plex",
+      "apple": "iPhone ou iPad"
+    },
+    "select_none": "Tout désélectionner",
+    "include": "Ajouter à la carte",
+    "group_router": "Routeur : le réseau accède à internet par lui"
   },
   "backup": {
     "title": "Sauvegarde et import",
@@ -752,7 +812,8 @@
     "port_up": "Port {n} : {name} (liaison montante)",
     "port_wan": "WAN : {name}",
     "port_wan_free": "WAN : libre",
-    "antenna": "Wi-Fi : {names}"
+    "antenna": "Wi-Fi : {names}",
+    "antenna_free": "Wi-Fi : déposez ici un appareil pour le connecter en Wi-Fi"
   },
   "wire": {
     "start": "Câblage",
@@ -774,7 +835,8 @@
     "joined": "{name} est maintenant dans {site}.",
     "failed": "La modification n’a pas pu être enregistrée.",
     "login": "Reconnectez-vous pour modifier le câblage.",
-    "gone": "Ce branchement n’est plus possible : la carte a changé."
+    "gone": "Ce branchement n’est plus possible : la carte a changé.",
+    "cant_here": "{name} ne peut pas être connecté à {to}."
   },
   "tsmatch": {
     "title": "Ces appareils sont aussi dans Tailscale",

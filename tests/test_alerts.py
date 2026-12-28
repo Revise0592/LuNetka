@@ -242,6 +242,42 @@ def test_observe_without_channels_sends_nothing(tmp_path):
     assert sent == []
 
 
+def test_no_recovery_for_an_outage_nobody_was_told_about(tmp_path):
+    # the outage starts with no channel set; one is added while it lasts
+    store = Store(tmp_path)
+    store.save_secrets(SECRETS)
+    sent, factory = capture()
+    a = al.Alerts(store, client_factory=factory)
+    quiet, loud = cfg_with(failures=1), cfg_with(failures=1, channels=["webhook"])
+
+    async def go():
+        for cfg, st in ((quiet, ON), (quiet, OFF), (quiet, OFF), (loud, OFF), (loud, ON), (loud, OFF), (loud, ON)):
+            await a.observe(cfg, {"router": st, "pc": ON})
+            await a.drain()
+    asyncio.run(go())
+    assert [json.loads(r.content)["title"] for r in sent] == ["Router is down", "Router is back online"]
+
+
+def test_shutdown_waits_for_messages_being_sent(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from backend.main import create_app
+
+    done = []
+    with TestClient(create_app(Store(tmp_path), start_polling=False)) as c:
+        async def slow():
+            await asyncio.sleep(0.2)
+            done.append(True)
+
+        async def queue():
+            alerts = c.app.state.runtime.alerts
+            task = asyncio.create_task(slow())
+            alerts._tasks.add(task)
+            task.add_done_callback(alerts._tasks.discard)
+        c.portal.call(queue)
+    assert done == [True]
+
+
 # ------------------------------------------------------------------ admin API
 def test_alert_secrets_masked_and_merged(tmp_path):
     with make(tmp_path, minimal()) as c:

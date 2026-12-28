@@ -134,3 +134,25 @@ def test_linux_networks_include_loopback(monkeypatch, tmp_path):
     nets = asyncio.run(presence.local_networks())
     assert ipaddress.ip_address("127.0.0.1") in nets[-1].network
     assert ipaddress.ip_address("192.168.0.7") in nets[0].network
+
+
+def test_the_fallback_never_hides_a_dead_service():
+    # the machine answers a ping over Tailscale, the service on it does not: that is an outage
+    def c(monitor):
+        return parse_config({"version": 2, "sites": [{"id": "home", "name": "Home"}], "nodes": [
+            {"id": "nas", "name": "NAS", "site": "home", "address": "192.168.0.10", "tailscale": "100.70.30.14",
+             "monitor": monitor}]})
+
+    def state(monitor, reason="unreachable"):
+        st = {"nas": {**result("down", reason),
+                      "tailscale": {**result("online", "tailscale_relay"), "ip": "100.70.30.14"}}}
+        asked = run(c(monitor), st, HOME, {"100.70.30.14": (True, 41.5)})
+        return st["nas"]["state"], st["nas"]["reason"], asked
+
+    assert state({"type": "http", "url": "http://192.168.0.10/"}) == ("down", "unreachable", [])
+    assert state({"type": "ping", "port": 445}) == ("down", "unreachable", [])
+    assert state({"type": "truenas"}, "integration_unreachable") == ("down", "integration_unreachable", [])
+    # "is the machine there?" is what these two ask
+    assert state({"type": "ping"}) == ("online", "via_tailscale", ["100.70.30.14"])
+    assert state({"type": "unifi"}, "unifi_no_reply") == ("online", "via_tailscale", ["100.70.30.14"])
+    assert state({"type": "ping"}, "other_device")[0] == "online"

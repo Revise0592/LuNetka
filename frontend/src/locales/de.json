@@ -203,7 +203,8 @@
     "absent_long": "lange nicht gesehen",
     "not_answering": "antwortet nicht, wird gesucht",
     "in_client_list": "laut Client-Liste verbunden, antwortet nicht",
-    "parent_down": "unbekannt: {name} antwortet nicht"
+    "parent_down": "unbekannt: {name} antwortet nicht",
+    "integration_credential_needed": "{integration}: Gib den Zugangsschlüssel für die neue Adresse erneut ein. Der gespeicherte gehört zur bisherigen Adresse."
   },
   "setup": {
     "title": "Willkommen bei LuNetka",
@@ -263,7 +264,9 @@
     "proposal_not_found": "Den Vorschlag gibt es nicht mehr.",
     "proposal_outdated": "Die Konfiguration wurde nach diesem Vorschlag gespeichert.",
     "proposal_no_config": "Es gibt keine gültige gespeicherte Konfiguration zum Ändern.",
-    "reset_code_invalid": "Der Code ist falsch, abgelaufen oder schon benutzt. Erstelle einen neuen."
+    "reset_code_invalid": "Der Code ist falsch, abgelaufen oder schon benutzt. Erstelle einen neuen.",
+    "request_too_large": "Die Anfrage ist zu groß (höchstens {max_mb} MB).",
+    "proposal_link_exists": "Zwischen „{a}“ und „{b}“ gibt es schon eine Verbindung."
   },
   "common": {
     "back": "Zurück",
@@ -356,7 +359,9 @@
     "unifi_key": "API-Schlüssel",
     "unifi_user": "Lokales Konto (nur lesen)",
     "unifi_password": "Passwort",
-    "unifi_account_hint": "Für Access Point oder Switch jedes Geräts genügt ein API-Schlüssel. Der Switch-Port braucht ein lokales Nur-Lese-Konto. Sind beide ausgefüllt, wird das Konto verwendet."
+    "unifi_account_hint": "Für Access Point oder Switch jedes Geräts genügt ein API-Schlüssel. Der Switch-Port braucht ein lokales Nur-Lese-Konto. Sind beide ausgefüllt, wird das Konto verwendet.",
+    "tn_verify_hint": "Gilt für die Schaltfläche Testen. Beim überwachten Gerät wird die Zertifikatsprüfung in dessen Prüfung eingestellt.",
+    "reenter": "Die Adresse zeigt auf einen anderen Server: Schlüssel oder Passwort erneut eingeben. Das gespeicherte wird nicht an die neue Adresse gesendet."
   },
   "wizard": {
     "progress": "Schritt {step} von {total}",
@@ -405,7 +410,9 @@
       "add_device": "Gerät hinzufügen",
       "via_router": "dem Router",
       "via_switch": "dem Switch",
-      "via_ap": "dem WLAN-Access-Point"
+      "via_ap": "dem WLAN-Access-Point",
+      "manual": "Geräte von Hand hinzufügen oder ändern",
+      "manual_hint": "Nur wenn die Suche etwas nicht gefunden hat oder Sie Router, Switch oder Access Point ändern möchten."
     },
     "internet": {
       "kinds": {
@@ -446,7 +453,10 @@
       "title": "Prüfen und speichern",
       "lead": "Das wird LuNetka zeichnen. Nach dem Speichern siehst du die Live-Karte.",
       "save": "Speichern und Karte anzeigen",
-      "monitored": "{count} von {total} Geräten werden geprüft."
+      "monitored": "{count} von {total} Geräten werden geprüft.",
+      "add_site": "Weiteren Standort hinzufügen (Ferienhaus, Büro…)",
+      "alerts_title": "Ich möchte eine Nachricht aufs Handy, wenn etwas ausfällt",
+      "alerts_hint": "Nach dem Speichern öffnen sich die Benachrichtigungseinstellungen. Ohne sie zeigt LuNetka einen Ausfall nur auf der Karte."
     },
     "defaults": {
       "network": "Mein Netzwerk",
@@ -476,11 +486,17 @@
     },
     "scan": {
       "title": "Geräte finden",
-      "lead": "LuNetka durchsucht jetzt dieses Netzwerk. Entfernen Sie den Haken bei allem, was nicht auf die Karte soll, haken Sie Fehlendes an und klicken Sie auf „Auf der Karte verwenden“.",
+      "lead": "LuNetka durchsucht dieses Netz. Angehakte Geräte kommen auf die Karte; Handys und Laptops sind nicht angehakt, weil sie das Netz verlassen. Entfernen Sie den Haken bei dem, was Sie nicht möchten, und fahren Sie mit „Weiter“ fort.",
       "lead_other": "Die Suche funktioniert nur in einem Netzwerk, das LuNetka sieht (in dem es läuft oder das per VPN erreichbar ist). Geben Sie den Bereich dieses Netzwerks ein oder überspringen Sie die Suche und fügen Sie Geräte unten hinzu.",
       "use": "Auf der Karte verwenden ({count})",
       "preview": "Vorgeschlagene Karte",
-      "preview_hint": "Vorerst ist alles am Router angeschlossen. Ändern Sie oben „{via}“, wenn ein Gerät hinter einem Switch oder Access Point hängt."
+      "preview_hint": "Vorerst ist alles am Router angeschlossen. Ändern Sie oben „{via}“, wenn ein Gerät hinter einem Switch oder Access Point hängt.",
+      "used": "Auf der Karte verwendet: {count}. Der Kartenentwurf steht unter der Liste.",
+      "tally": "Auf der Karte: {count}"
+    },
+    "extras": {
+      "title": "Weitere Verbindungen (optional)",
+      "lead": "Diesen Schritt können Sie ganz überspringen. Alles lässt sich später in den Einstellungen ergänzen."
     }
   },
   "settings": {
@@ -611,7 +627,26 @@
     "may_leave": "Verlässt das Netzwerk",
     "may_leave_hint": "Wenn es nicht antwortet, zeigt LuNetka „nicht im Netzwerk“ statt eines Ausfalls und sendet keine Meldung. Bei Telefonen und Laptops standardmäßig an.",
     "absent_days": "Nach einem abwesenden Gerät fragen nach (Tagen)",
-    "absent_days_hint": "Für Geräte, die das Netzwerk verlassen. Die Frage erscheint im Änderungsprotokoll, ohne Meldung."
+    "absent_days_hint": "Für Geräte, die das Netzwerk verlassen. Die Frage erscheint im Änderungsprotokoll, ohne Meldung.",
+    "unsaved_count": "Nicht gespeicherte Änderungen ({count})",
+    "unsaved_form": "Das offene Geräteformular wird mitgespeichert.",
+    "none_unsaved": "Alles gespeichert",
+    "discard_btn": "Verwerfen",
+    "saving": "Speichern…",
+    "new_mark": "neu",
+    "clear_confirm": "Gespeicherten Wert wirklich entfernen? Das lässt sich nicht rückgängig machen.",
+    "section_ports": "Ports und Kabel",
+    "section_behavior": "Verhalten",
+    "section_advanced": "Erweitert",
+    "section_default": "Standard",
+    "sum": {
+      "hub": "zentrales Gerät",
+      "dhcp": "vergibt Adressen",
+      "always_on": "läuft immer",
+      "dynamic_ip": "Adresse wechselt",
+      "may_leave": "verlässt das Netz"
+    },
+    "check_needs_address": "Ohne IP-Adresse wird das Gerät nur gezeichnet, nicht überwacht. Tragen Sie eine Adresse ein oder wählen Sie „nicht überwachen“."
   },
   "discover": {
     "find": "Geräte im Netzwerk finden",
@@ -658,15 +693,15 @@
     "network_mapped": "Dieses Netzwerk ist bereits auf der Karte: Router „{router}“ in „{site}“. Die angehakten Geräte werden dort hinzugefügt, nicht als zweite Kopie des Netzwerks.",
     "firmware": "Firmware {version}",
     "uptime": "läuft seit {duration}",
-    "review_hint": "Gefundene Geräte sind danach gruppiert, wo sie laut LuNetka eingesteckt sind. Prüfen Sie Name, Typ und Elterngerät und bestätigen Sie jedes Gerät. Gespeichert wird erst mit „Speichern“ in den Einstellungen.",
+    "review_hint": "Angehakte Geräte kommen auf die Karte. Name und Typ können Sie jetzt oder jederzeit später ändern.",
     "confirm": "Bestätigen",
     "confirmed": "Bestätigt",
     "confirm_group": "Alle bestätigen ({count})",
-    "confirm_all": "Alle neuen bestätigen",
-    "add_confirmed": "Bestätigte hinzufügen ({count})",
+    "confirm_all": "Alle auswählen",
+    "add_confirmed": "Ausgewählte hinzufügen ({count})",
     "parent": "Verbunden mit",
     "group_found": "neu, aus dieser Suche",
-    "group_none": "Oben (ohne Elterngerät)",
+    "group_none": "Noch mit nichts verbunden",
     "no_evidence": "Kein Hinweis, wo es eingesteckt ist: unter „{parent}“ eingeordnet.",
     "socket": "Buchse {socket}",
     "name_from": "Name aus: {source}",
@@ -712,7 +747,32 @@
       "wifi_guess": "ein WLAN-Gerät, und „{ap}“ ist der einzige Access Point in seinem Netz"
     },
     "new_address": "{name}: neue Adresse {from} → {to}",
-    "address_changed": "{name}: neue Adresse ist eingetragen, speichern Sie die Änderungen"
+    "address_changed": "{name}: neue Adresse ist eingetragen, speichern Sie die Änderungen",
+    "start_in": "Netz {subnet} durchsuchen",
+    "again_in": "Netz {subnet} erneut durchsuchen",
+    "other_network": "anderes Netz…",
+    "details": "Details",
+    "details_hide": "Details ausblenden",
+    "added_unsaved": "Zum Entwurf hinzugefügt: {count}. Noch nicht gespeichert: unten auf Speichern klicken.",
+    "service": {
+      "ssh": "SSH-Fernzugriff",
+      "web": "Weboberfläche",
+      "files": "teilt Dateien",
+      "camera": "Kamerabild",
+      "print": "druckt",
+      "mqtt": "Smart-Home-Nachrichten MQTT",
+      "rdp": "Windows-Remotedesktop",
+      "dsm": "Synology-NAS-Oberfläche",
+      "proxmox": "Proxmox",
+      "airplay": "AirPlay-Wiedergabe",
+      "samsung": "Samsung-Fernseher",
+      "ha": "Home Assistant",
+      "plex": "Plex",
+      "apple": "iPhone oder iPad"
+    },
+    "select_none": "Auswahl aufheben",
+    "include": "Zur Karte hinzufügen",
+    "group_router": "Router: über ihn geht das Netz ins Internet"
   },
   "backup": {
     "title": "Sicherung & Import",
@@ -752,7 +812,8 @@
     "port_up": "Port {n}: {name} (Uplink)",
     "port_wan": "WAN: {name}",
     "port_wan_free": "WAN: frei",
-    "antenna": "WLAN: {names}"
+    "antenna": "WLAN: {names}",
+    "antenna_free": "WLAN: Gerät hier ablegen, um es per WLAN zu verbinden"
   },
   "wire": {
     "start": "Verkabelung",
@@ -774,7 +835,8 @@
     "joined": "{name} ist jetzt in {site}.",
     "failed": "Die Änderung konnte nicht gespeichert werden.",
     "login": "Melden Sie sich erneut an, um die Verkabelung zu ändern.",
-    "gone": "Das lässt sich nicht mehr verbinden: Die Karte hat sich geändert."
+    "gone": "Das lässt sich nicht mehr verbinden: Die Karte hat sich geändert.",
+    "cant_here": "{name} lässt sich nicht mit {to} verbinden."
   },
   "tsmatch": {
     "title": "Diese Geräte sind auch in Tailscale",

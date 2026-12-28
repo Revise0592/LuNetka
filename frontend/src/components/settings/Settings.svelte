@@ -18,7 +18,8 @@
   import MetricsForm from './MetricsForm.svelte';
   import Discover from './Discover.svelte';
   import AlertsForm from './AlertsForm.svelte';
-  import { cleanAlerts, withDefaults } from '../../lib/alerts.js';
+  import { cleanAlerts, secretsPayload, SHOWN_FIELDS, withDefaults } from '../../lib/alerts.js';
+  import { countChanges, issueTarget } from '../../lib/unsaved.js';
   import { applyMatch, matchKey, matchText, needsAction } from '../../lib/tailnet.js';
   import { matchNode, siteReach, siteSummary, siteTree } from '../../lib/sites.js';
   import SiteCard from './SiteCard.svelte';
@@ -45,6 +46,11 @@
 
   let finding = $state(false);
   let loadedJson = ''; // the saved config this draft started from (see save)
+  let loadedConfig = $state.raw(null); // the same as an object: what the draft is compared with
+  function setLoaded(config) {
+    loadedJson = JSON.stringify(config);
+    loadedConfig = config ? JSON.parse(loadedJson) : null;
+  }
 
   // backup / import
   let importCheck = $state(null); // {text, summary} | {issues}
@@ -55,8 +61,33 @@
   let stored = $state(null);
   let secrets = $state({ home_assistant: { url: '', token: '' }, truenas: { url: '', api_key: '', verify_tls: false },
     snmp: { community: '' }, unifi: { url: '', site: '', api_key: '', username: '', password: '', verify_tls: false } });
-  let secretsMsg = $state('');
-  let secretsFailed = $state(false);
+  // Everything that goes to secrets.yaml is typed into forms on three tabs; the values
+  // live here, so a typed token survives a change of tab, and the one Save sends them
+  // together with the config.
+  let channels = $state({ ntfy: { url: '', token: '' }, telegram: { bot_token: '', chat_id: '' }, webhook: { url: '' } });
+  let ai = $state({ enabled: false, model: 'claude-haiku-5-5', key: '' });
+  let mx = $state({ enabled: false, token: '' });
+  let mxShown = $state(''); // the metrics token just saved, shown once to copy
+  let secretBase = $state(''); // the forms as they were filled from the saved values
+  function secretState() {
+    const s = $state.snapshot({ secrets, channels, ai, mx });
+    delete s.secrets.truenas.verify_tls; // only for the Test button
+    return JSON.stringify(s);
+  }
+  const secretsDirty = $derived(!!secretBase && secretState() !== secretBase);
+  function fillSecrets() {
+    const s = stored || {};
+    secrets = { home_assistant: { url: s.home_assistant?.url || '', token: '' },
+      truenas: { url: s.truenas?.url || '', api_key: '', verify_tls: secrets.truenas.verify_tls },
+      snmp: { community: '' },
+      unifi: { url: s.unifi?.url || '', site: s.unifi?.site || '', api_key: '', username: s.unifi?.username || '', password: '',
+        verify_tls: !!s.unifi?.verify_tls } };
+    channels = { ntfy: { url: s.alerts?.ntfy?.url || '', token: '' }, telegram: { bot_token: '', chat_id: s.alerts?.telegram?.chat_id || '' },
+      webhook: { url: '' } };
+    ai = { enabled: !!s.assistant?.enabled, model: s.assistant?.model || 'claude-haiku-5-5', key: '' };
+    mx = { enabled: !!s.metrics?.enabled, token: '' };
+    secretBase = secretState();
+  }
 
   // password
   let pw = $state({ current: '', next: '', confirm: '' });
@@ -98,20 +129,13 @@
       draft.links ||= [];
       draft.alerts = withDefaults(draft.alerts);
       if (draft.sites.length === 1) openCards.add(draft.sites[0].id);
-      loadedJson = JSON.stringify(res.config);
+      setLoaded(res.config);
       if (intent?.kind === 'proposal') await loadProposal(intent.id, res);
       openRequested();
       loadStatus();
       loadMatches();
       stored = await api.secrets();
-      secrets.home_assistant.url = stored.home_assistant.url || '';
-      secrets.truenas.url = stored.truenas.url || '';
-      if (stored.unifi) {
-        secrets.unifi.url = stored.unifi.url || '';
-        secrets.unifi.site = stored.unifi.site || '';
-        secrets.unifi.username = stored.unifi.username || '';
-        secrets.unifi.verify_tls = !!stored.unifi.verify_tls;
-      }
+      fillSecrets();
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) onloggedout?.();
       else loadError = t('app.api_error');
@@ -141,7 +165,7 @@
       return;
     }
     draft = r.draft;
-    loadedJson = r.loadedJson;
+    setLoaded(JSON.parse(r.loadedJson));
     proposal = { id, changes: view.changes, names: view.names, warnings: view.warnings };
     for (const s of affectedSites(view.changes, view.config)) openCards.add(s);
     changed();
@@ -158,6 +182,7 @@
   let findSite = $state(null);
   let findServer = $state(null); // the DHCP server whose network is searched
   let findStart = $state(null); // the search's first tab ('clients' from the change log)
+  let scanJobs = $state({}); // location id ('' = the general search) → its LAN search, so hiding it keeps the results
 
   async function openRequested() {
     if (!intent) return;
@@ -194,6 +219,8 @@
       siteSettings(site.id, true);
     } else if (kind === 'newsite') {
       addSite();
+    } else if (kind === 'alerts') { // the wizard's last step: "tell me when something goes down"
+      tab = 'alerts';
     } else if (kind === 'integrations') {
       tab = 'integrations';
       await tick();
@@ -221,7 +248,7 @@
   // a reload, a closed tab or the Mac app restarting its page: the browser asks
   // before unsaved changes are lost (leaving by "To map" asks in `close()`)
   $effect(() => {
-    if (!dirty && !editing) return;
+    if (!dirty && !editing && !secretsDirty) return;
     const ask = (e) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', ask);
     return () => window.removeEventListener('beforeunload', ask);
@@ -241,16 +268,18 @@
     }
   });
   const searching = $derived(!!query.trim());
-  const rowsOf = (siteId) => siteTree(draft.nodes, siteId).filter((r) => matchNode(r.node, query));
+  // the device whose form is open stays listed, whatever the search says
+  const rowsOf = (siteId) => siteTree(draft.nodes, siteId).filter((r) => matchNode(r.node, query) || (!!editing && r.node.id === editingId));
+  const newIn = (siteId) => !!editing && editingId === null && newSiteId === siteId;
   const cardOpen = (id) => searching || openCards.has(id) || (!!editing && editingId === null && newSiteId === id)
     || (finding && findSite === id) || settingsOf === id;
 
   function toggleCard(id) {
+    if (newIn(id)) return; // a new device is being typed in it: closing would throw it away
     if (cardOpen(id)) {
       openCards.delete(id);
       if (settingsOf === id) settingsOf = null;
       if (finding && findSite === id) finding = false;
-      if (editing && editingId === null && newSiteId === id) editing = null;
     } else openCards.add(id);
   }
 
@@ -294,6 +323,13 @@
 
   let edits = 0; // counts changes, so a save knows whether the draft moved while it ran
   const changed = () => { dirty = true; saved = false; edits += 1; };
+  // what the save bar says: devices and locations changed, general values, typed
+  // credentials, and a device form that is still open
+  const changeCount = $derived((dirty && draft ? countChanges(loadedConfig, $state.snapshot(draft)) : 0)
+    + (secretsDirty ? 1 : 0) + (editing ? 1 : 0));
+  const unsaved = $derived(dirty || secretsDirty || !!editing);
+  const loadedIds = $derived(new Set((loadedConfig?.nodes || []).map((n) => n.id)));
+  let formRef = $state(null); // the open DeviceForm
   const nodeName = (id) => draft.nodes.find((n) => n.id === id)?.name || id;
   const nodesInSite = (siteId) => draft.nodes.filter((n) => siteOf(draft.nodes, n.id) === siteId);
 
@@ -392,29 +428,70 @@
   }
 
   // ------------------------------------------------------------ save
+  // One Save for everything: an open device form is applied first, then the config
+  // is saved (when it changed), then what was typed into the credential forms.
   async function save() {
+    if (editing && !formRef?.tryApply()) {
+      tab = 'devices';
+      await tick();
+      document.querySelector('.box.form')?.scrollIntoView({ block: 'center' });
+      return;
+    }
     busy = true;
     problems = [];
+    let payload = null;
     try {
-      const payload = $state.snapshot(draft);
-      const at = edits;
-      payload.links = payload.links.map((l) => (l.label ? l : { ...l, label: undefined }));
-      payload.alerts = cleanAlerts(payload.alerts, payload.nodes);
-      // saved elsewhere since this draft was loaded (a rename from the map, another tab)?
-      const now = await api.adminConfig().catch(() => null);
-      if (now?.config && loadedJson && JSON.stringify(now.config) !== loadedJson && !confirm(t('settings.changed_elsewhere'))) return;
-      await api.saveConfig(payload, proposal ? 'assistant' : 'settings');
-      loadedJson = JSON.stringify((await api.adminConfig().catch(() => null))?.config ?? payload);
-      dirty = edits !== at; // edited while the save ran: that part is not saved yet
-      saved = !dirty;
-      if (proposal) markProposalSaved(sessionStorage, proposal.id);
-      proposal = null;
+      if (dirty) {
+        payload = $state.snapshot(draft);
+        const at = edits;
+        payload.links = payload.links.map((l) => (l.label ? l : { ...l, label: undefined }));
+        payload.alerts = cleanAlerts(payload.alerts, payload.nodes);
+        // saved elsewhere since this draft was loaded (a rename from the map, another tab)?
+        const now = await api.adminConfig().catch(() => null);
+        if (now?.config && loadedJson && JSON.stringify(now.config) !== loadedJson && !confirm(t('settings.changed_elsewhere'))) return;
+        await api.saveConfig(payload, proposal ? 'assistant' : 'settings');
+        setLoaded((await api.adminConfig().catch(() => null))?.config ?? payload);
+        dirty = edits !== at; // edited while the save ran: that part is not saved yet
+        if (proposal) markProposalSaved(sessionStorage, proposal.id);
+        proposal = null;
+      }
+      payload = null;
+      if (secretsDirty) await saveSecrets();
+      saved = !dirty && !secretsDirty;
       onsaved?.();
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return onloggedout?.();
-      problems = e instanceof ApiError && e.issues.length ? e.issues.map((i) => `${issueText(i)} (${i.path})`) : [t('app.api_error')];
+      problems = e instanceof ApiError && e.issues.length
+        ? e.issues.map((i) => ({ text: issueText(i), path: i.path, target: issueTarget(i.path, payload) }))
+        : [{ text: t('app.api_error') }];
     } finally {
       busy = false;
+    }
+  }
+
+  // a save error names its device: a click opens that device's form
+  async function openProblem(target) {
+    const n = draft.nodes.find((x) => x.id === target.id);
+    if (!n || editing) return;
+    tab = 'devices';
+    query = '';
+    openCards.add(siteOf(draft.nodes, n.id));
+    edit(n);
+    await tick();
+    document.querySelector('.box.form')?.scrollIntoView({ block: 'center' });
+  }
+
+  async function discardAll() {
+    if (!confirm(t('settings.discard'))) return;
+    editing = null;
+    problems = [];
+    saved = false;
+    try {
+      if (proposal) await discardProposal();
+      else await loadDraft();
+      fillSecrets();
+    } catch {
+      problems = [{ text: t('app.api_error') }];
     }
   }
 
@@ -422,7 +499,7 @@
   async function loadDraft() {
     const res = await api.adminConfig();
     draft = res.config;
-    loadedJson = JSON.stringify(res.config);
+    setLoaded(res.config);
     draft.links ||= [];
     draft.alerts = withDefaults(draft.alerts);
     dirty = false;
@@ -444,7 +521,7 @@
   }
 
   async function applyImport() {
-    if (dirty) return (importMsg = t('backup.unsaved_first'));
+    if (unsaved) return (importMsg = t('backup.unsaved_first'));
     if (!confirm(t('backup.confirm'))) return;
     try {
       await api.importConfig(importCheck.text, true);
@@ -457,36 +534,43 @@
     }
   }
 
+  // throws when the save fails (see save)
   async function saveSecrets() {
-    secretsMsg = '';
     const s = $state.snapshot(secrets);
-    try {
-      stored = await api.saveSecrets({
-        home_assistant: { url: s.home_assistant.url, token: s.home_assistant.token || null },
-        truenas: { url: s.truenas.url, api_key: s.truenas.api_key || null },
-        snmp: { community: s.snmp.community || null },
-        unifi: { url: s.unifi.url, site: s.unifi.site, username: s.unifi.username, verify_tls: s.unifi.verify_tls,
-          api_key: s.unifi.api_key || null, password: s.unifi.password || null },
-      });
-      secrets.home_assistant.token = '';
-      secrets.truenas.api_key = '';
-      secrets.snmp.community = '';
-      secrets.unifi.api_key = '';
-      secrets.unifi.password = '';
-      secretsMsg = t('settings.saved');
-      secretsFailed = false;
-    } catch {
-      secretsMsg = t('app.api_error');
-      secretsFailed = true;
-    }
+    const token = mx.token.trim();
+    stored = await api.saveSecrets({
+      home_assistant: { url: s.home_assistant.url, token: s.home_assistant.token || null },
+      truenas: { url: s.truenas.url, api_key: s.truenas.api_key || null },
+      snmp: { community: s.snmp.community || null },
+      unifi: { url: s.unifi.url, site: s.unifi.site, username: s.unifi.username, verify_tls: s.unifi.verify_tls,
+        api_key: s.unifi.api_key || null, password: s.unifi.password || null },
+      alerts: secretsPayload($state.snapshot(channels), [], SHOWN_FIELDS),
+      assistant: { enabled: ai.enabled, model: ai.model, api_key: ai.key.trim() || null },
+      metrics: { enabled: mx.enabled, token: token || null },
+    });
+    if (token) mxShown = token;
+    fillSecrets();
   }
 
-  async function clearSecret(kind) {
-    stored = await api.saveSecrets(kind === 'ha' ? { home_assistant: { token: '' } }
-      : kind === 'snmp' ? { snmp: { community: '' } }
-      : kind === 'unifi_key' ? { unifi: { api_key: '' } }
-      : kind === 'unifi_password' ? { unifi: { password: '' } } : { truenas: { api_key: '' } });
+  // "Remove the saved token" and the like: at once, after a question (it cannot be undone);
+  // what is typed in the forms stays as it is
+  async function clearStored(body) {
+    if (!confirm(t('settings.clear_confirm'))) return;
+    const clean = !secretsDirty;
+    try {
+      stored = await api.saveSecrets(body);
+      if (body.metrics) mxShown = '';
+      if (clean) fillSecrets();
+      else if (body.assistant) ai.enabled = false;
+      onsaved?.();
+    } catch {
+      problems = [{ text: t('app.api_error') }];
+    }
   }
+  const clearSecret = (kind) => clearStored(kind === 'ha' ? { home_assistant: { token: '' } }
+    : kind === 'snmp' ? { snmp: { community: '' } }
+    : kind === 'unifi_key' ? { unifi: { api_key: '' } }
+    : kind === 'unifi_password' ? { unifi: { password: '' } } : { truenas: { api_key: '' } });
 
   async function changePassword() {
     pwMsg = '';
@@ -524,7 +608,7 @@
   }
 
   function close() {
-    if (dirty && !confirm(t('settings.discard'))) return;
+    if (unsaved && !confirm(t('settings.discard'))) return;
     onclose?.();
   }
 </script>
@@ -533,14 +617,8 @@
   <div class="head">
     <h2>{t('settings.title')}</h2>
     <span class="spacer"></span>
-    {#if dirty}<span class="badge">{t('settings.unsaved')}</span>{:else if saved}<span class="ok-msg">✓ {t('settings.saved')}</span>{/if}
-    <button class="btn" type="button" onclick={save} disabled={!dirty || busy || !draft}>{t('common.save')}</button>
     <button class="btn secondary" type="button" onclick={close}>{t('settings.to_map')}</button>
   </div>
-
-  {#if problems.length}
-    <ul class="problems" role="alert">{#each problems as p, i (i)}<li>{p}</li>{/each}</ul>
-  {/if}
 
   {#if loadError}
     <p class="problems">{loadError}</p>
@@ -592,16 +670,16 @@
           <span class="sr-only">{t('sites.search_label')}</span>
           <input class="input" type="search" bind:value={query} placeholder={t('sites.search')} autocomplete="off" spellcheck="false" />
         </label>
-        <button class="btn secondary small" type="button" onclick={() => addDevice()} disabled={!!editing || !draft.sites.length}>+ {t('wizard.site.add_device')}</button>
+        <button class="btn secondary small" type="button" onclick={() => { query = ''; addDevice(); }} disabled={!!editing || !draft.sites.length}>+ {t('wizard.site.add_device')}</button>
         <button class="btn secondary small" type="button" onclick={() => findIn(null)} disabled={!!editing}>
           {finding && !findSite ? t('discover.hide') : `🔍 ${t('discover.find_short')}`}</button>
       </div>
-      {#if finding && !findSite}<div data-find=""><Discover bind:draft site={null} start={findStart} onchange={changed} /></div>{/if}
+      {#if finding && !findSite}<div data-find=""><Discover bind:draft bind:jobId={scanJobs['']} site={null} start={findStart} onchange={changed} /></div>{/if}
 
       <div class="cards">
         {#each draft.sites as s, i (s.id)}
           {@const rows = rowsOf(s.id)}
-          {#if !searching || rows.length}
+          {#if !searching || rows.length || newIn(s.id)}
             <SiteCard site={s} summary={summaries[s.id]} reach={siteReach(summaries[s.id], reachOf)}
               open={cardOpen(s.id)} forced={searching} disabled={!!editing}
               ontoggle={() => toggleCard(s.id)} onfind={() => findIn(s.id)}
@@ -647,19 +725,19 @@
                 <div class="find-in" data-find={s.id}>
                   <div class="find-head"><b>{t('sites.find_title', { site: s.name })}</b>
                     <button class="btn link small" type="button" onclick={() => (finding = false)}>{t('discover.hide')}</button></div>
-                  <Discover bind:draft site={s.id} server={findServer} onchange={changed} />
+                  <Discover bind:draft bind:jobId={scanJobs[s.id]} site={s.id} server={findServer} onchange={changed} />
                 </div>
               {/if}
-              {#if editing && editingId === null && newSiteId === s.id}
+              {#if newIn(s.id)}
                 <h4 class="new">{t('settings.new_device')}</h4>
-                <DeviceForm bind:node={editing} nodes={draft.nodes} sites={draft.sites} onapply={applyEdit} oncancel={() => (editing = null)} />
+                <DeviceForm bind:this={formRef} bind:node={editing} nodes={draft.nodes} sites={draft.sites} onapply={applyEdit} oncancel={() => (editing = null)} />
               {/if}
-              {#if !rows.length && !(editing && editingId === null && newSiteId === s.id)}
+              {#if !rows.length && !newIn(s.id)}
                 <p class="hint">{t('settings.site_empty')}</p>
               {/if}
               {#each rows as { node: n, depth } (n.id)}
                 {#if editing && editingId === n.id}
-                  <DeviceForm bind:node={editing} nodes={draft.nodes} sites={draft.sites}
+                  <DeviceForm bind:this={formRef} bind:node={editing} nodes={draft.nodes} sites={draft.sites}
                     onapply={applyEdit} oncancel={() => (editing = null)} ondelete={deleteNode} />
                 {:else}
                   {@const st = n.monitor ? stateOf(status[n.id]) : null}
@@ -667,8 +745,10 @@
                     <span class="ic">{@html NODE_ICONS[n.type] || NODE_ICONS.other}</span>
                     <span class="nm"><b>{#if n.monitor}<i class="dot {st || 'pending'}" aria-hidden="true"></i>{/if}{n.name}{#if proposalChanged.has(n.id)}<span class="ai-mark" title={t('proposal.changed_mark')}>✦</span>{/if}</b>
                       <small>{n.parent ? t('settings.via', { parent: nodeName(n.parent) }) : t('settings.root')}{n.address ? ` · ${n.address}` : ''}</small></span>
+                    {#if !loadedIds.has(n.id)}<span class="tag fresh">{t('settings.new_mark')}</span>{/if}
                     <span class="tag">{t(`monitor.${n.monitor?.type || 'none'}`)}</span>
-                    <button class="btn secondary small" type="button" onclick={() => edit(n)} disabled={!!editing}>{t('common.edit')}</button>
+                    <button class="btn secondary small" type="button" onclick={() => edit(n)} disabled={!!editing}
+                      aria-label="{t('common.edit')}: {n.name}">{t('common.edit')}</button>
                   </div>
                 {/if}
               {/each}
@@ -735,7 +815,7 @@
       {/if}
       {#if importMsg}<p class={importMsg === t('backup.applied') ? 'ok-msg' : 'problems'}>{importMsg}</p>{/if}
 
-      <MetricsForm bind:stored />
+      <MetricsForm bind:form={mx} {stored} shown={mxShown} onclear={clearStored} />
 
       {#if ondemo}
         <h3>{t('demo.title')}</h3>
@@ -755,14 +835,11 @@
           {#if stored?.unifi?.api_key_set}<button class="btn link" type="button" onclick={() => clearSecret('unifi_key')}>{t('settings.clear_unifi_key')}</button>{/if}
           {#if stored?.unifi?.password_set}<button class="btn link" type="button" onclick={() => clearSecret('unifi_password')}>{t('settings.clear_unifi_password')}</button>{/if}
         </span>
-        <span class="spacer"></span>
-        {#if secretsMsg}<span class={secretsFailed ? 'err-msg' : 'ok-msg'} role="status">{secretsMsg}</span>{/if}
-        <button class="btn" type="button" onclick={saveSecrets}>{t('settings.save_integrations')}</button>
       </div>
-      <div id="ai-settings"><AssistantForm bind:stored {onsaved} /></div>
+      <div id="ai-settings"><AssistantForm bind:form={ai} {stored} onclear={clearStored} /></div>
 
     {:else if tab === 'alerts'}
-      <AlertsForm bind:draft bind:stored onchange={changed} />
+      <AlertsForm bind:draft bind:form={channels} {stored} onchange={changed} onclear={clearStored} />
 
     {:else if tab === 'security'}
       <h3>{t('settings.change_password')}</h3>
@@ -792,8 +869,48 @@
   {/if}
 </main>
 
+{#if draft}
+  <!-- one Save for the whole of Settings, stuck to the bottom edge of the window -->
+  <div class="savebar" class:dirty={unsaved} role="region" aria-label={t('common.save')}>
+    <div class="inner">
+      {#if problems.length}
+        <ul class="problems" role="alert">
+          {#each problems as p, i (i)}
+            <li>{#if p.target}<button class="btn link where" type="button" onclick={() => openProblem(p.target)}>{p.target.name}</button>{p.target.labelKey ? ` · ${t(p.target.labelKey)}` : ''}: {/if}{p.text}{#if p.path && !p.target} ({p.path}){/if}</li>
+          {/each}
+        </ul>
+      {/if}
+      <div class="line">
+        {#if unsaved}
+          <span class="what" role="status"><i class="pip" aria-hidden="true"></i>{changeCount ? t('settings.unsaved_count', { count: changeCount }) : t('settings.unsaved')}</span>
+          {#if editing}<small>{t('settings.unsaved_form')}</small>{/if}
+        {:else if saved}
+          <span class="ok-msg" role="status">✓ {t('settings.saved')}</span>
+        {:else}
+          <span class="calm">{t('settings.none_unsaved')}</span>
+        {/if}
+        <span class="spacer"></span>
+        <button class="btn link" type="button" onclick={discardAll} disabled={!unsaved || busy}>{t('settings.discard_btn')}</button>
+        <button class="btn" type="button" onclick={save} disabled={!unsaved || busy}>{busy ? t('settings.saving') : t('common.save')}</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
 <style>
-  .wide { max-width: 900px; }
+  .wide { max-width: 900px; margin-bottom: 96px; }
+  .savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--panel); border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  .savebar.dirty { border-top-color: var(--amber); }
+  .savebar .inner { max-width: 900px; margin: 0 auto; }
+  .savebar .line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .savebar .what { color: var(--amber); font-size: 13px; font-weight: 600; }
+  .savebar small { color: var(--muted); font-size: 12px; }
+  .savebar .calm { color: var(--muted); font-size: 13px; }
+  .savebar .problems { margin: 0 0 8px; max-height: 30vh; overflow: auto; }
+  .savebar .where { color: inherit; font-weight: 600; text-decoration: underline; padding: 0; }
+  .pip { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); margin-right: 8px; }
+  .tag.fresh { color: var(--accent); border-color: var(--accent); }
   .session-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
   .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
   .head h2 { margin: 0; }

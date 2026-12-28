@@ -100,7 +100,75 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 22:32: A second review of the whole code: bugs listed, ideas for a friendlier UI (this commit)
+## 2026-12-28 23:45: The review's bugs fixed, and a friendlier Settings, search and wizard (this commit)
+
+**What.** Sections E and F of `docs/NAPADY.md` (items 65–118), then four rounds of the
+user's feedback on a scratch copy.
+
+Bugs (tests only, not seen in a browser unless said):
+- Monitoring (65–72): only `ping` and `unifi` may fall back to "Tailscale says online"
+  (a dead HTTP service is no longer hidden); an HTTP check reads the status and stops,
+  and each check has a hard time limit; no "back online" message without a sent "down";
+  a followed address is taken only when the device's own check passes there; alert tasks
+  get 5 s to finish at shutdown.
+- API and config (74–81, 83, 84): a stored token or key is only sent to the origin it was
+  saved for (`integration_credential_needed`, the form asks for it again); request bodies
+  over 2 MB are refused (`request_too_large`); a v2 file marked `version: 1` is not
+  flattened on import; the reset code has per-client and total guess limits; proposals
+  compare links as a multiset (`proposal_link_exists`).
+- Wiring (85–91): moving one cable no longer shifts its neighbours; Wi-Fi dropped on a
+  device without Wi-Fi becomes a cable; Escape closes one thing at a time; the antenna is
+  on every router and AP in wiring mode. The map parts were not seen in a browser.
+- Discovery: a second router found in a location becomes a device (95); an `ip:` parent
+  resolves to a node already on the map (93); a location filled in two batches gets one
+  Internet and one Router (94); a wizard row with an address and no name is kept (100).
+- The map's size observers no longer throw when the page moves on while the map mounts.
+
+UI (seen in a browser on a scratch copy):
+- Settings has **one save bar fixed to the bottom edge**: "Unsaved changes (N)", Discard,
+  Save. It applies an open device form and saves config and all secrets together; the
+  forms' own Save buttons are gone, and a typed token survives a tab switch. A save error
+  names the device and opens it.
+- The device form shows the basics; ports, behaviour and advanced are folded with a
+  one-line summary. Enter = Done, Escape = Cancel. A check with no address warns.
+- Search: one button "Search network X" (the range is behind "another network…"); results
+  survive hiding the panel; ports are shown as words **with the numbers always visible**
+  ("shares files (445)").
+- The found list is a plain checkbox, name and type per row; the parent is in the group
+  header, the evidence chip, MAC and name sources are behind "details"; the router's group
+  comes first. "Confirmed" and "At the top of the map" are gone.
+- Wizard: six steps (the "where are your devices" step is gone, one location is prefilled);
+  found devices are ticked except phones and laptops; **the ticked list is the map, there
+  is no "Use on the map" button** (`syncScanToSite`); the hand-written forms are folded
+  under "Add or edit devices by hand"; Back / Next stick to the bottom on a long step;
+  the review offers alerts and then opens Settings → Alerts.
+- The password forms are real forms with an account name, so a password manager can
+  offer and fill a strong password.
+- `oui.py`: Earda Technologies (the Wi-Fi module of the user's robot vacuum) → appliance.
+
+**Why.** The user could not read the found list ("Confirmed", "At the top of the map"),
+nobody pressed "Use on the map" (the wizard then looked as if it had found nothing), and
+the "Important devices" form asked for a NAS the search had just found. One sticky save
+bar and visible port numbers were the user's explicit wishes. Alternatives: applying the
+ticked devices only on Next (rejected: the map preview under the list would stay empty);
+removing the hand-written forms (rejected: the only way to add a device that did not
+answer, or a location LuNetka cannot reach).
+
+**Verified.** `pytest` 807 passed; `npm test` 274; `check:i18n` clean in 12 languages;
+build. In a browser on scratch copies with a real search: the save bar, the device form,
+the search, the whole wizard, the saved config (no `fromScan` / `scanPicked` in it).
+
+**Not done / limits.** Items 73, 82, 106, 109, 115, 116, 117, the filters of 108, the help
+popovers of 112, most keyboard work of 91. Item 98 is only explained by a hint. Plain-word
+renames are Czech only. In Settings, ticks in the found list are lost when the search is
+hidden (the results stay). A token from the environment is still combined with a URL
+saved in the UI. Chrome once cleared a generated password after "Use strong password" on
+an origin that already had a saved password: not reproduced, cause unknown. A scratch
+copy started from another app on macOS may read an empty ARP table (no vendors): the
+system hides it from that Python; an install of its own is not affected, as far as seen.
+Some locale keys are now unused and left in place.
+
+## 2026-12-28 22:32: A second review of the whole code: bugs listed, ideas for a friendlier UI (`c319fb5`)
 
 Only `docs/NAPADY.md` changes; no code.
 

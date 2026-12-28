@@ -3,7 +3,7 @@
   import { capsLockOn } from '../lib/access.js';
   import { t } from '../lib/i18n.svelte.js';
 
-  let { value = $bindable(''), label, autocomplete = 'current-password', autofocus = false, id = undefined } = $props();
+  let { value = $bindable(''), label, autocomplete = 'current-password', autofocus = false, id = undefined, name = undefined } = $props();
 
   let shown = $state(false);
   let caps = $state(false);
@@ -19,7 +19,7 @@
 <label class="field">
   <span>{label}</span>
   <span class="wrap">
-    <input class="input" {id} type={shown ? 'text' : 'password'} bind:this={input} bind:value {autocomplete}
+    <input class="input" {id} name={name ?? (autocomplete === 'new-password' ? 'new-password' : 'password')} type={shown ? 'text' : 'password'} bind:this={input} bind:value {autocomplete}
       spellcheck="false" autocapitalize="off" onkeydown={keys} onkeyup={keys} onblur={() => (caps = false)} />
     <button class="eye" type="button" onclick={() => (shown = !shown)}
       aria-label={shown ? t('login.hide_password') : t('login.show_password')} title={shown ? t('login.hide_password') : t('login.show_password')}

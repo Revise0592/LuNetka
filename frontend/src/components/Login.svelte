@@ -109,10 +109,11 @@
     <form class="panel narrow" onsubmit={submit}>
       <h2>{mode === 'create' ? t('login.create_title') : t('login.title')}</h2>
       <p class="lead">{mode === 'create' ? t('login.create_lead', { min }) : t('login.lead')}</p>
+      <input class="acct" type="text" name="username" autocomplete="username" value="LuNetka admin" readonly tabindex="-1" aria-hidden="true" />
       <PasswordInput bind:value={password} label={mode === 'create' ? t('settings.new_password') : t('login.password')}
         autocomplete={mode === 'create' ? 'new-password' : 'current-password'} autofocus />
       {#if mode === 'create'}
-        <PasswordInput bind:value={confirm} label={t('wizard.password.confirm')} autocomplete="new-password" />
+        <PasswordInput bind:value={confirm} label={t('wizard.password.confirm')} name="confirm-password" autocomplete="new-password" />
         <SavePasswordNotice />
       {:else}
         <div class="row">
@@ -174,6 +175,7 @@
 </div>
 
 <style>
+  .acct { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
   .login { padding-top: 4vh; }
   .brand { display: flex; justify-content: center; }
   .login .panel { margin-top: 18px; }

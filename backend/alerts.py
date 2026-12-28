@@ -10,7 +10,8 @@ How a state change is detected (`Tracker`, pure and synchronous, so it is easy t
     monitor/address changed in a config save) its current state is the baseline and no
     message is sent. A device that is already down then stays silent until it recovers
     (and the recovery is silent too, as its outage was never announced).
-  * A recovery message (`alerts.recovery`) is sent for every announced outage.
+  * A recovery message (`alerts.recovery`) is sent for every announced outage. An outage
+    that began while no channel was set was not announced, so its end is silent too.
   * A reboot (`alerts.reboot`, default on): a `unifi` check whose uptime dropped, found
     by backend/reboots.py and marked as `status[id]["reboot"]`. A device that was down
     long enough to be announced and comes back with a low uptime is a recovery, not a
@@ -68,6 +69,8 @@ from .schema import ALERT_CHANNELS, Config, Node
 from .store import Secrets, Store
 
 log = logging.getLogger("lunetka.alerts")
+
+DRAIN_SECONDS = 5.0   # how long a stop of the server waits for messages being sent
 
 # ------------------------------------------------------------------ texts
 # {name} device, {site} its location, {count} number of devices, {names} a list of
@@ -386,6 +389,15 @@ class _Service:
     announced: str | None = None  # the reason that was reported
 
 
+def _answered(st: dict) -> bool:
+    """Did the integration itself answer this check? A device that is "down" because its
+    integration is silent (a TrueNAS that is off) is not an answer. `raw_reason`: what the
+    check said before absence.py made "not in the network" of it (a phone that is out)."""
+    if st.get("raw_reason") == "entity_state" or st.get("reason") == "entity_not_found":
+        return True
+    return st.get("state") in ("online", "down") and st.get("reason") != "integration_unreachable"
+
+
 class Tracker:
     """`log_all=True` is the network change log's tracker (backend/netlog.py): the same
     debounce (`alerts.failures`), but every monitored device and every kind of event,
@@ -397,9 +409,12 @@ class Tracker:
         self.log_all = log_all
 
     def update(self, cfg: Config, status: dict[str, dict], now: float | None = None,
-               away: set[str] = frozenset(), hosts: dict[str, str] | None = None) -> list[Event]:
+               away: set[str] = frozenset(), hosts: dict[str, str] | None = None,
+               sending: bool = True) -> list[Event]:
         """`away`: integrations out of reach from here; `hosts`: {integration: node id of
-        the device it runs on} (backend/presence.py)."""
+        the device it runs on} (backend/presence.py). `sending` False: the events go
+        nowhere (no channel is set), so nothing counts as announced: an outage that began
+        then is like one found at the start, and its end is not reported either."""
         now = time.time() if now is None else now
         a = cfg.alerts
         exclude = set() if self.log_all else set(a.exclude)
@@ -439,7 +454,7 @@ class Tracker:
                 if tr.since is None:
                     tr.since = now
                 if not tr.down and tr.fails >= a.failures:
-                    tr.down = tr.announced = True
+                    tr.down, tr.announced = True, sending
                     events.append(Event("down", n.id, n.name, cfg.site_of(n.id), st))
             # "unknown" (or anything else): no information, keep the counters
             reboot = st.get("reboot")
@@ -450,13 +465,13 @@ class Tracker:
         for gone in set(self.tracks) - seen:
             del self.tracks[gone]
         for service in INTEGRATION_NAMES:
-            event = self._service(service, cfg, status, now, exclude, recovery, away, hosts or {})
+            event = self._service(service, cfg, status, now, exclude, recovery, away, hosts or {}, sending)
             if event:
                 events.append(event)
         return events
 
     def _service(self, service: str, cfg: Config, status: dict[str, dict], now: float, exclude: set[str],
-                 recovery: bool, away: set[str], hosts: dict[str, str]) -> Event | None:
+                 recovery: bool, away: set[str], hosts: dict[str, str], sending: bool = True) -> Event | None:
         nodes = [n for n in cfg.nodes if n.monitor and n.monitor.type == service
                  and n.id not in exclude and n.id in status]
         states = [status[n.id] for n in nodes]
@@ -473,7 +488,7 @@ class Tracker:
                          integration=service,
                          devices=[Event(kind, n.id, n.name, cfg.site_of(n.id), status[n.id]) for n in nodes])
 
-        if any(st.get("state") in ("online", "down") or st.get("reason") == "entity_not_found" for st in states):
+        if any(_answered(st) for st in states):
             out = event("integration_up", None) if sv.announced and recovery else None
             self.services[service] = _Service()
             return out
@@ -492,7 +507,8 @@ class Tracker:
             sv.since = now
         if sv.fails < cfg.alerts.failures or sv.announced == reason:
             return None
-        sv.announced = reason
+        if sending:
+            sv.announced = reason
         return event("integration_down", reason)
 
     def _reported(self, node: str | None, status: dict[str, dict]) -> bool:
@@ -586,7 +602,8 @@ class Alerts:
     async def observe(self, cfg: Config, status: dict[str, dict], away: set[str] = frozenset(),
                       hosts: dict[str, str] | None = None) -> None:
         try:
-            events = self.tracker.update(cfg, status, away=away, hosts=hosts)
+            # with no channel the events are dropped: the tracker must not remember them as told
+            events = self.tracker.update(cfg, status, away=away, hosts=hosts, sending=bool(cfg.alerts.channels))
             if not events or not cfg.alerts.channels:
                 return
             msgs = [render(cfg, kind, [e for e in events if e.kind == kind]) for kind in NODE_KINDS

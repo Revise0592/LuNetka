@@ -164,9 +164,17 @@ def _read_answers(answers: list[tuple[str, bytes]]) -> tuple[dict[str, list[tupl
     hosts: dict[tuple, set[str]] = {}      # host name → addresses
     services: dict[tuple, dict] = {}       # service instance → {host, txt, sender}
     for sender, data in answers:
-        for name, kind, value in parse_dns(data):
+        # anything on the network can answer: a packet that cannot be read is left out by
+        # itself, so it never costs the names the other devices sent
+        try:
+            records = parse_dns(data)
+        except Exception:
+            continue
+        for name, kind, value in records:
             low = tuple(x.lower() for x in name)
             if kind == A:
+                if not name:  # an address of the root name: nobody's host name
+                    continue
                 hosts.setdefault(low, set()).add(value)
                 found.setdefault(value, []).append((2, name[0]))
             elif kind == PTR and low[-2:] == ("in-addr", "arpa"):

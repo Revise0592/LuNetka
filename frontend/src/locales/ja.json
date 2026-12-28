@@ -203,7 +203,8 @@
     "absent_long": "長期間見つかっていません",
     "not_answering": "応答なし、検索中",
     "in_client_list": "クライアント一覧では接続中ですが、応答しません",
-    "parent_down": "不明: {name} が応答していません"
+    "parent_down": "不明: {name} が応答していません",
+    "integration_credential_needed": "{integration}: 新しいアドレス用にアクセスキーをもう一度入力してください。保存済みのキーは以前のアドレスのものです。"
   },
   "setup": {
     "title": "LuNetka へようこそ",
@@ -263,7 +264,9 @@
     "proposal_not_found": "提案はもう存在しません。",
     "proposal_outdated": "この提案の作成後に設定が保存されました。",
     "proposal_no_config": "変更できる有効な保存済み設定がありません。",
-    "reset_code_invalid": "コードが正しくないか、期限切れか、使用済みです。新しいコードを作成してください。"
+    "reset_code_invalid": "コードが正しくないか、期限切れか、使用済みです。新しいコードを作成してください。",
+    "request_too_large": "リクエストが大きすぎます（最大 {max_mb} MB）。",
+    "proposal_link_exists": "「{a}」と「{b}」の間にはすでに接続があります。"
   },
   "common": {
     "back": "戻る",
@@ -356,7 +359,9 @@
     "unifi_key": "API キー",
     "unifi_user": "ローカルアカウント（読み取り専用）",
     "unifi_password": "パスワード",
-    "unifi_account_hint": "各デバイスのアクセスポイントやスイッチを知るには API キーで十分です。スイッチのポートには読み取り専用のローカルアカウントが必要です。両方入力した場合はアカウントを使います。"
+    "unifi_account_hint": "各デバイスのアクセスポイントやスイッチを知るには API キーで十分です。スイッチのポートには読み取り専用のローカルアカウントが必要です。両方入力した場合はアカウントを使います。",
+    "tn_verify_hint": "「テスト」ボタンに適用されます。監視対象デバイスの証明書の検証は、そのデバイスのチェックで設定します。",
+    "reenter": "アドレスが別のサーバーを指しています。キーまたはパスワードをもう一度入力してください。保存済みのものは新しいアドレスに送信されません。"
   },
   "wizard": {
     "progress": "ステップ {step} / {total}",
@@ -405,7 +410,9 @@
       "add_device": "デバイスを追加",
       "via_router": "ルーター",
       "via_switch": "スイッチ",
-      "via_ap": "Wi-Fi アクセスポイント"
+      "via_ap": "Wi-Fi アクセスポイント",
+      "manual": "デバイスを手動で追加・編集",
+      "manual_hint": "検索で見つからなかったものがある場合や、ルーター・スイッチ・アクセスポイントを変更する場合のみ。"
     },
     "internet": {
       "kinds": {
@@ -446,7 +453,10 @@
       "title": "確認して保存",
       "lead": "LuNetka はこのように描画します。保存するとライブマップが表示されます。",
       "save": "保存してマップを表示",
-      "monitored": "{total} 台中 {count} 台のデバイスを確認します。"
+      "monitored": "{total} 台中 {count} 台のデバイスを確認します。",
+      "add_site": "別の場所を追加 (別荘、オフィスなど)",
+      "alerts_title": "何かが止まったらスマートフォンに通知する",
+      "alerts_hint": "保存すると通知の設定が開きます。設定しない場合、LuNetka は障害をマップに表示するだけです。"
     },
     "defaults": {
       "network": "マイネットワーク",
@@ -476,11 +486,17 @@
     },
     "scan": {
       "title": "デバイスを探す",
-      "lead": "LuNetka がこのネットワークを検索しています。マップに不要なもののチェックを外し、足りないものにチェックを付けて「マップに使う」を押してください。",
+      "lead": "LuNetka がこのネットワークを検索します。チェックしたデバイスがマップに表示されます。スマートフォンとノートパソコンはネットワークを離れるためチェックされていません。不要なもののチェックを外し、「次へ」で進んでください。",
       "lead_other": "検索できるのは LuNetka から見えるネットワーク（動作中のネットワーク、または VPN 経由で届くネットワーク）だけです。そのネットワークの範囲を入力するか、検索を飛ばして下でデバイスを追加してください。",
       "use": "マップに使う（{count}）",
       "preview": "提案されたマップ",
-      "preview_hint": "今はすべてルーターに接続されています。スイッチやアクセスポイントの先にある機器は、上の「{via}」を変更してください。"
+      "preview_hint": "今はすべてルーターに接続されています。スイッチやアクセスポイントの先にある機器は、上の「{via}」を変更してください。",
+      "used": "マップで使用: {count}。マップの案はリストの下にあります。",
+      "tally": "マップに追加: {count}"
+    },
+    "extras": {
+      "title": "その他の連携 (任意)",
+      "lead": "このステップは丸ごとスキップできます。すべて後で「設定」から追加できます。"
     }
   },
   "settings": {
@@ -611,7 +627,26 @@
     "may_leave": "ネットワークから離れることがある",
     "may_leave_hint": "応答しないとき、LuNetka は障害ではなく「ネットワークにいません」と表示し、通知を送りません。スマートフォンとノートパソコンでは初期設定でオンです。",
     "absent_days": "不在のデバイスについて確認するまでの日数",
-    "absent_days_hint": "ネットワークから離れるデバイス用です。確認は通知なしで変更ログに表示されます。"
+    "absent_days_hint": "ネットワークから離れるデバイス用です。確認は通知なしで変更ログに表示されます。",
+    "unsaved_count": "未保存の変更 ({count})",
+    "unsaved_form": "開いているデバイスのフォームも保存されます。",
+    "none_unsaved": "すべて保存済み",
+    "discard_btn": "破棄",
+    "saving": "保存中…",
+    "new_mark": "新規",
+    "clear_confirm": "保存された値を削除しますか？元に戻せません。",
+    "section_ports": "ポートとケーブル",
+    "section_behavior": "動作",
+    "section_advanced": "詳細設定",
+    "section_default": "既定",
+    "sum": {
+      "hub": "中心デバイス",
+      "dhcp": "アドレスを配布",
+      "always_on": "常時稼働",
+      "dynamic_ip": "アドレスが変わる",
+      "may_leave": "ネットワークを離れる"
+    },
+    "check_needs_address": "IP アドレスがないとデバイスは描画されるだけで、監視されません。アドレスを入力するか、監視なしを選んでください。"
   },
   "discover": {
     "find": "ネットワーク上のデバイスを探す",
@@ -658,15 +693,15 @@
     "network_mapped": "このネットワークはすでにマップにあります：「{site}」のルーター「{router}」。チェックした機器はネットワークを二重に作らず、そこに追加されます。",
     "firmware": "ファームウェア {version}",
     "uptime": "稼働 {duration}",
-    "review_hint": "見つかったデバイスは、LuNetka が推定した接続先ごとにまとめています。名前・種類・接続先を確認し、デバイスごとに確定してください。設定で「保存」を押すまで何も保存されません。",
+    "review_hint": "チェックしたデバイスがマップに追加されます。名前と種類は今でも、後からいつでも変更できます。",
     "confirm": "確定",
     "confirmed": "確定済み",
     "confirm_group": "すべて確定 ({count})",
-    "confirm_all": "新しいものをすべて確定",
-    "add_confirmed": "確定したものを追加 ({count})",
+    "confirm_all": "すべて選択",
+    "add_confirmed": "選択したものを追加 ({count})",
     "parent": "接続先",
     "group_found": "新規・この検索で発見",
-    "group_none": "最上位（接続先なし）",
+    "group_none": "まだどこにも接続されていません",
     "no_evidence": "接続先の手がかりがありません：「{parent}」の下に置きました。",
     "socket": "ポート {socket}",
     "name_from": "名前の取得元: {source}",
@@ -712,7 +747,32 @@
       "wifi_guess": "Wi-Fi デバイスで、そのネットワークのアクセスポイントは「{ap}」だけです"
     },
     "new_address": "{name}: 新しいアドレス {from} → {to}",
-    "address_changed": "{name}: 新しいアドレスを入力しました。変更を保存してください"
+    "address_changed": "{name}: 新しいアドレスを入力しました。変更を保存してください",
+    "start_in": "ネットワーク {subnet} を検索",
+    "again_in": "ネットワーク {subnet} を再検索",
+    "other_network": "別のネットワーク…",
+    "details": "詳細",
+    "details_hide": "詳細を隠す",
+    "added_unsaved": "下書きに追加: {count}。まだ保存されていません。下の「保存」をクリックしてください。",
+    "service": {
+      "ssh": "リモート端末 SSH",
+      "web": "ウェブ画面",
+      "files": "ファイル共有",
+      "camera": "カメラ映像",
+      "print": "印刷",
+      "mqtt": "スマートホームのメッセージ MQTT",
+      "rdp": "Windows リモートデスクトップ",
+      "dsm": "Synology NAS の画面",
+      "proxmox": "Proxmox",
+      "airplay": "AirPlay 再生",
+      "samsung": "Samsung テレビ",
+      "ha": "Home Assistant",
+      "plex": "Plex",
+      "apple": "iPhone または iPad"
+    },
+    "select_none": "選択を解除",
+    "include": "マップに追加",
+    "group_router": "ルーター: ネットワークはここからインターネットに出ます"
   },
   "backup": {
     "title": "バックアップとインポート",
@@ -752,7 +812,8 @@
     "port_up": "ポート {n}: {name}（アップリンク）",
     "port_wan": "WAN: {name}",
     "port_wan_free": "WAN: 空き",
-    "antenna": "Wi-Fi: {names}"
+    "antenna": "Wi-Fi: {names}",
+    "antenna_free": "Wi-Fi: ここにデバイスを置くと Wi-Fi 接続になります"
   },
   "wire": {
     "start": "配線",
@@ -774,7 +835,8 @@
     "joined": "{name} は {site} に移動しました。",
     "failed": "変更を保存できませんでした。",
     "login": "配線を変更するには、もう一度ログインしてください。",
-    "gone": "マップが変更されたため、接続できなくなりました。"
+    "gone": "マップが変更されたため、接続できなくなりました。",
+    "cant_here": "{name} は {to} に接続できません。"
   },
   "tsmatch": {
     "title": "これらのデバイスは Tailscale にもあります",

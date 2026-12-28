@@ -25,8 +25,13 @@
   // onfind(id): search the network of a DHCP server, null when not logged in
   // onaddress(id, body): the answer to a new IP address, null when not logged in
 
+  // On the document, not the window: this runs before the map's wiring mode hears the key
+  // (TopologyMap.svelte, on the window) and marks it as used, so one Escape closes the drawer
+  // and the next one the wiring mode, not both at once.
   function onkeydown(e) {
-    if (e.key === 'Escape' && node && !renaming) onclose?.();
+    if (e.key !== 'Escape' || !node || renaming || e.defaultPrevented) return;
+    e.preventDefault();
+    onclose?.();
   }
 
   const addr = $derived(addressNow(node, status));
@@ -90,7 +95,7 @@
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:document {onkeydown} />
 
 <aside class="drawer" class:open={!!node} aria-hidden={!node}>
   {#if node}

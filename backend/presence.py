@@ -9,7 +9,8 @@ overlay (`apply`):
    definition, even when its configured home address is not its address now.
 2. Tailscale fallback: a device whose own check failed but that is online in
    the tailnet is pinged on its Tailscale IP; if it answers it is online
-   (`via_tailscale`), with that latency.
+   (`via_tailscale`), with that latency. Only for checks that ask whether the
+   machine is there (`falls_back`): a dead service on a living machine stays down.
 3. Away from a site: when this machine is in none of a site's subnets, no
    device of the site answered on a local address, and this machine has moved
    since the site was last reached (or never reached it), failed checks there
@@ -54,7 +55,9 @@ Net = ipaddress.IPv4Network
 FALLBACK_TIMEOUT = 2.0  # s for the ping to a Tailscale IP
 # the fallback answers "is the device there?", so it applies only when the check
 # got no answer; an HTTP 503 or an entity in a down state is a real finding
+# (the list is also what "nobody answered at this address" means in addresses.py)
 FALLBACK_REASONS = ("unreachable", "unifi_no_reply", "integration_unreachable", "other_device")
+FALLBACK_CHECKS = ("ping", "unifi")
 LOOPBACK = ipaddress.IPv4Interface("127.0.0.1/8")
 LOCAL_SUFFIXES = (".local", ".lan", ".home.arpa", ".internal")  # names that only resolve inside a network
 SERVICES = ("home_assistant", "truenas")  # integrations a check asks; "@<service>" in `Reached`
@@ -329,6 +332,15 @@ def away_sites(cfg: Config, status: dict[str, dict], nets: list[ipaddress.IPv4In
 Ping = Callable[[str, float], Awaitable[tuple[bool, float | None]]]
 
 
+def falls_back(n: Node | None) -> bool:
+    """May a ping over Tailscale stand in for this device's check? Only when the check
+    asks the same thing, "is the machine there?": a ping without a port, or UniFi
+    discovery. A web page, a TCP port or an API that does not answer is an outage of
+    that service, however well the machine under it answers a ping."""
+    m = n.monitor if n else None
+    return m is not None and m.type in FALLBACK_CHECKS and not getattr(m, "port", None)
+
+
 async def apply(cfg: Config, status: dict[str, dict], nets: list[ipaddress.IPv4Interface] | None,
                 ping: Ping = pollers._icmp_ping, memory: Reached | None = None,
                 vpn: bool | None = None, urls: dict[str, str | None] | None = None) -> None:
@@ -350,8 +362,10 @@ async def apply(cfg: Config, status: dict[str, dict], nets: list[ipaddress.IPv4I
     away = away_sites(cfg, status, nets, skip, memory, vpn, urls)
 
     group = tailnet.tailnet_group(cfg)
+    nodes = cfg.node_map()
     todo = [(nid, st["tailscale"]["ip"]) for nid, st in status.items()
             if st.get("state") == "down" and st.get("reason") in FALLBACK_REASONS and nid not in group
+            and falls_back(nodes.get(nid))
             and (st.get("tailscale") or {}).get("state") == "online" and st["tailscale"].get("ip")]
     if todo:
         answers = await asyncio.gather(*(ping(ip, FALLBACK_TIMEOUT) for _, ip in todo), return_exceptions=True)

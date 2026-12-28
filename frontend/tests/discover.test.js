@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyScanToSite, checkFor, isTransient, knownAddresses, isKnown, lanNodes, mapNode, networkName, linkFor, linkForFound, mappedRouter, nameForFound, nameOrigin, nameSourceLabel, pickRouter, scanSiteNodes, tailscaleAdditions } from '../src/lib/discover.js';
+import { syncScanToSite, applyScanToSite, checkFor, isTransient, knownAddresses, isKnown, lanNodes, mapNode, networkName, linkFor, linkForFound, mappedRouter, nameForFound, nameOrigin, nameSourceLabel, pickRouter, scanSiteNodes, tailscaleAdditions } from '../src/lib/discover.js';
 import { buildConfig, newDevice, newSite } from '../src/lib/wizard.js';
 
 test('knownAddresses collects addresses and monitor targets', () => {
@@ -363,4 +363,119 @@ test('wizardVia and applyScanToSite: devices behind the found AP go to the AP sl
   assert.equal(by['10.0.0.9'].link, 'wifi');
   assert.equal(by['10.0.0.7'].via, 'router');
   assert.equal(wizardVia({ parentKey: 'node:x' }, site), 'router');
+});
+
+// ---------------------------------------------------------------- second review, section E / F
+import { moveFallback, portServices, portsText, siteBatch } from '../src/lib/discover.js';
+import { newDevice as wizDevice, newSite as wizSite } from '../src/lib/wizard.js';
+
+test('linkFor: TVs, streamers and speakers start on Wi-Fi too', () => {
+  for (const ty of ['phone', 'laptop', 'tv', 'streamer', 'speaker']) assert.equal(linkFor(ty), 'wifi', ty);
+  for (const ty of ['nas', 'server', 'printer', 'switch', 'ap', 'desktop']) assert.equal(linkFor(ty), 'cable', ty);
+});
+
+test('applyScanToSite: a second router found later is added as a device, not dropped', () => {
+  const site = wizSite('Home');
+  applyScanToSite(site, [{ ip: '192.168.1.1', name: 'Gateway', type: 'router' }], '', wizDevice);
+  assert.equal(site.router.address, '192.168.1.1');
+  applyScanToSite(site, [{ ip: '192.168.1.2', name: 'Mesh node', type: 'router' }], '', wizDevice);
+  assert.equal(site.router.address, '192.168.1.1');
+  assert.deepEqual(site.devices.map((d) => [d.name, d.address, d.type]), [['Mesh node', '192.168.1.2', 'router']]);
+});
+
+test('applyScanToSite: the router found again is still the router, not a device', () => {
+  const site = wizSite('Home');
+  applyScanToSite(site, [{ ip: '192.168.1.1', name: 'Gateway', type: 'router' }], '', wizDevice);
+  applyScanToSite(site, [{ ip: '192.168.1.1', name: 'Gateway', type: 'router' }, { ip: '192.168.1.9', name: 'NAS', type: 'nas' }], '', wizDevice);
+  assert.deepEqual(site.devices.map((d) => d.name), ['NAS']);
+});
+
+test('reviewRows: preconfirm ticks everything but devices that come and go', () => {
+  const found = [{ ip: '192.168.1.9', type: 'nas', name: 'NAS' }, { ip: '192.168.1.20', type: 'phone', name: 'Phone' },
+    { ip: '192.168.1.21', type: 'other', name: 'x', private_mac: true }, { ip: '192.168.1.22', type: 'tv', name: 'TV', answers_ping: false },
+    { ip: '192.168.1.1', type: 'router', name: 'Router' }];
+  const rows = reviewRows(found, { known: new Set(['192.168.1.1']), fallback: 'node:r', preconfirm: true });
+  assert.deepEqual(rows.map((r) => r.confirmed), [true, false, false, false, false]);
+  assert.ok(reviewRows(found, { fallback: 'node:r' }).every((r) => !r.confirmed));
+});
+
+test('moveFallback: only rows without a better place follow the "connect to" choice', () => {
+  const found = [{ ip: '192.168.1.9', type: 'nas', name: 'NAS' },
+    { ip: '192.168.1.10', type: 'server', name: 'Srv', suggestion: { parent: { node: 'sw' }, confidence: 'strong', reason: 'switch_port' } }];
+  const rows = reviewRows(found, { fallback: 'node:router' });
+  rows.push({ ...rows[0], ip: '192.168.1.11', parentKey: 'node:ap', fallbackParent: true }); // moved by hand
+  moveFallback(rows, 'node:router', 'node:sw2');
+  assert.deepEqual(rows.map((r) => r.parentKey), ['node:sw2', 'node:sw', 'node:ap']);
+});
+
+test('confirmedNodes: a device behind a switch added in an earlier batch goes under that switch', () => {
+  const sw = { ip: '192.168.1.2', type: 'switch', name: 'Switch', suggestion: { parent: { node: 'router' }, confidence: 'weak', reason: 'gateway' } };
+  const pc = { ip: '192.168.1.30', type: 'desktop', name: 'PC',
+    suggestion: { parent: { ip: '192.168.1.2' }, confidence: 'strong', reason: 'switch_port', link: 'cable', port: 'Gi0/3' } };
+  const map = [{ id: 'router', type: 'router', name: 'Router', address: '192.168.1.1' }];
+  const rows = reviewRows([sw, pc], { nodes: map, fallback: 'node:router' });
+  rows[0].confirmed = true;
+  const first = confirmedNodes(rows, map.map((n) => n.id), 'router', map);
+  assert.deepEqual(first.map((n) => [n.id, n.parent]), [['switch', 'router']]);
+  // the second batch: the switch is on the map now (known), the PC is confirmed
+  const map2 = [...map, ...first];
+  rows[0].confirmed = false; rows[0].known = true;
+  rows[1].confirmed = true;
+  const second = confirmedNodes(rows, map2.map((n) => n.id), 'router', map2);
+  assert.equal(second[0].parent, 'switch');
+  assert.equal(second[0].link.port, 'Gi0/3');
+});
+
+test('siteBatch: the second batch joins the tree of the first, no second internet and router', () => {
+  const labels = { internet: 'Internet', router: 'Router' };
+  const found = [{ ip: '10.0.0.1', type: 'router', name: 'Gateway' }, { ip: '10.0.0.5', type: 'nas', name: 'NAS' }, { ip: '10.0.0.6', type: 'printer', name: 'Printer' }];
+  const rows = reviewRows(found, { fallback: 'ip:10.0.0.1' });
+  const first = siteBatch([rows[0], rows[1]].map((r) => ({ ...r, confirmed: true })), 'cottage', [], labels);
+  assert.deepEqual(first.map((n) => n.type), ['internet', 'router', 'nas']);
+  const router = first[1].id;
+  const second = siteBatch([{ ...rows[2], confirmed: true }], 'cottage', first, labels, { siteParent: router });
+  assert.deepEqual(second.map((n) => [n.type, n.parent]), [['printer', router]]);
+  assert.equal(new Set([...first, ...second].map((n) => n.id)).size, 4);
+});
+
+test('portServices: plain services with their ports, grouped', () => {
+  assert.deepEqual(portServices([445, 80, 443]), [{ service: 'files', ports: [445] }, { service: 'web', ports: [80, 443] }]);
+  assert.deepEqual(portServices([22, 12345]), [{ service: 'ssh', ports: [22] }, { service: '', ports: [12345] }]);
+  assert.deepEqual(portServices(null), []);
+});
+
+test('portServices: port 5000 is AirPlay on an Apple device, the NAS interface otherwise', () => {
+  assert.deepEqual(portServices([5000, 7000, 62078]), [{ service: 'airplay', ports: [5000, 7000] }, { service: 'apple', ports: [62078] }]);
+  assert.deepEqual(portServices([5000, 5001, 445]), [{ service: 'dsm', ports: [5000, 5001] }, { service: 'files', ports: [445] }]);
+});
+
+test('portsText: the number is always there', () => {
+  const t = (k) => ({ 'discover.service.files': 'shares files', 'discover.service.web': 'web interface' }[k] || k);
+  assert.equal(portsText([445, 80, 443, 4711], t), 'shares files (445) · web interface (80, 443) · 4711');
+  assert.equal(portsText([], t), '');
+});
+
+test('syncScanToSite: the ticked list is the map, with no button', () => {
+  const site = newSite('Home');
+  site.devices.push({ ...newDevice('router'), name: 'NAS', address: '192.168.0.50' }); // written by hand
+  syncScanToSite(site, FOUND, newDevice);
+  assert.equal(site.router.address, '192.168.0.1');
+  assert.equal(site.ap.address, '192.168.0.20');
+  assert.deepEqual(site.devices.map((d) => d.address), ['192.168.0.50', '192.168.0.77', '192.168.0.90']);
+  // a renamed row renames the device; an unticked one leaves; the hand-written one stays
+  const next = FOUND.filter((f) => f.ip !== '192.168.0.90' && f.ip !== '192.168.0.20')
+    .map((f) => (f.ip === '192.168.0.77' ? { ...f, name: 'Kitchen' } : f));
+  syncScanToSite(site, next, newDevice);
+  assert.deepEqual(site.devices.map((d) => [d.address, d.name]), [['192.168.0.50', 'NAS'], ['192.168.0.77', 'Kitchen']]);
+  assert.equal(site.ap.enabled, false);
+  assert.equal(site.ap.address, '');
+  // nothing ticked: only what the user wrote is left, and the router fields are free again
+  syncScanToSite(site, [], newDevice);
+  assert.equal(site.router.address, '');
+  assert.deepEqual(site.devices.map((d) => d.address), ['192.168.0.50']);
+  // ticked again: back, once
+  syncScanToSite(site, FOUND, newDevice);
+  syncScanToSite(site, FOUND, newDevice);
+  assert.equal(site.devices.length, 3);
+  assert.deepEqual(site.scanPicked.length, FOUND.length);
 });

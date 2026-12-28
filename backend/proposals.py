@@ -19,13 +19,14 @@ Operations (`op` plus the fields below):
                  dhcp, always_on, dynamic_ip, may_leave (null = by the type)
     move_node    id, parent? (id | null = top of its location), site?, link?
                  {kind, medium, socket, uplink_socket, label, port} merged into the current link (null
-                 removes a key). A new parent or a non-cable kind drops the old socket,
-                 a non-cable kind also the medium and (Wi-Fi, Tailscale) the uplink socket.
+                 removes a key). A new parent drops the old socket and switch port, a non-cable
+                 kind the socket, the medium and (Wi-Fi, Tailscale) the uplink socket.
     remove_node  id, children?: "move_up" (default: they take its place) | "remove"
                  (deleted with it). Extra links to removed devices go too.
     add_site     site: {id?, name, position?}
     update_site  id, set: {name, position, width}
-    add_link     a, b, kind?, medium?, label?        an extra link (typically Tailscale)
+    add_link     a, b, kind?, medium?, label?        an extra link (typically Tailscale); refused
+                 when the two are already linked (remove_link first to change one)
     remove_link  a, b                       either direction
 
 Out of scope on purpose: alerts, integrations, title, language, refresh, deleting
@@ -44,6 +45,7 @@ import re
 import secrets as pysecrets
 import time
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -75,6 +77,7 @@ CODE_MEANINGS = {
     "proposal_field_not_allowed": "this field cannot be set by this operation",
     "proposal_bad_value": "a value has the wrong shape (see message)",
     "proposal_link_not_found": "no extra link between these two devices",
+    "proposal_link_exists": "these two devices already have an extra link (remove_link first to change it)",
     "proposal_too_many": "too many operations in one proposal",
     "proposal_empty": "no operations given",
     "proposal_no_change": "the operations change nothing",
@@ -199,6 +202,8 @@ def apply_operations(base: dict, ops: Any) -> dict:
                 _set(link, given)
                 if "socket" not in given and (new_parent or link.get("kind", "cable") != "cable"):
                     link.pop("socket", None)  # the socket belonged to the old parent / a cable
+                if "port" not in given and new_parent:
+                    link.pop("port", None)  # so did the switch port: on the new parent it is another cable
                 if "medium" not in given and link.get("kind", "cable") != "cable":
                     link.pop("medium", None)
                 if "uplink_socket" not in given and link.get("kind", "cable") not in ("cable", "internet"):
@@ -230,6 +235,7 @@ def apply_operations(base: dict, ops: Any) -> dict:
                             c.setdefault("site", sid)
                         if isinstance(c.get("link"), dict):
                             c["link"].pop("socket", None)
+                            c["link"].pop("port", None)  # the port of the removed parent, like the socket
                 nodes[:] = [x for x in nodes if x["id"] not in gone]
                 links[:] = [ln for ln in links if ln["a"] not in gone and ln["b"] not in gone]
             elif kind == "add_site":
@@ -250,6 +256,12 @@ def apply_operations(base: dict, ops: Any) -> dict:
             elif kind == "add_link":
                 node(op.get("a"), i)
                 node(op.get("b"), i)
+                if op["a"] == op["b"]:
+                    raise _OpError(_issue("proposal_bad_value", i, field="b", message="a link needs two devices"))
+                # a second link between the same two would be drawn as one line and, before the
+                # diff counted links, was added without showing on the card
+                if any({ln["a"], ln["b"]} == {op["a"], op["b"]} for ln in links):
+                    raise _OpError(_issue("proposal_link_exists", i, a=str(op["a"])[:80], b=str(op["b"])[:80]))
                 ln = {"a": op["a"], "b": op["b"], "kind": op.get("kind") or "tailscale"}
                 for k in ("medium", "label"):
                     if op.get(k):
@@ -334,10 +346,14 @@ def diff(old: dict, new: dict) -> list[dict]:
     for nid, n in on.items():
         if nid not in nn:
             out.append({"kind": "remove_node", "node": nid, "name": n.get("name")})
-    key = lambda ln: (ln["a"], ln["b"], ln.get("medium") or ln.get("kind", "cable"))  # noqa: E731
-    ol, nl = {key(x) for x in old.get("links", [])}, {key(x) for x in new.get("links", [])}
-    out += [{"kind": "add_link", "a": a, "b": b, "link": k} for a, b, k in sorted(nl - ol)]
-    out += [{"kind": "remove_link", "a": a, "b": b, "link": k} for a, b, k in sorted(ol - nl)]
+    # links are counted, not just listed, and the label is part of a link: a second link
+    # between the same two devices or a changed label is a change Save would make, so the
+    # card must show it (a changed label shows as the old link removed and the new one added)
+    key = lambda ln: (ln["a"], ln["b"], ln.get("medium") or ln.get("kind", "cable"), ln.get("label") or "")  # noqa: E731
+    ol, nl = Counter(key(x) for x in old.get("links", [])), Counter(key(x) for x in new.get("links", []))
+    for kind, more in (("add_link", nl - ol), ("remove_link", ol - nl)):
+        out += [{"kind": kind, "a": a, "b": b, "link": k, **({"label": label} if label else {})}
+                for a, b, k, label in sorted(more.elements())]
     return out
 
 

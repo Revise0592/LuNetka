@@ -11,7 +11,7 @@
   import { withLinkLabels } from '../lib/linkspeed.js';
   import { pathD, pieces, routeAround, routeLength } from '../lib/route.js';
   import { extraEnds, portPlans, socketBlocks, socketEnds, spreadJacks } from '../lib/sockets.js';
-  import { canPull, edgePan, keepPlaces, linkTargets, nearest, pluggable, targetsFor } from '../lib/wiring.js';
+  import { canPull, edgePan, hasWifi, keepPlaces, linkTargets, nearest, pluggable, targetsFor } from '../lib/wiring.js';
   import CableLayer from './CableLayer.svelte';
   import WireBar from './WireBar.svelte';
   import {
@@ -22,12 +22,13 @@
   /**
    * view:   {sites: [{id, name, position, levels: [[nodeId]]}], edges: [{a, b, kind, label}]}
    * nodes:  {id: node} from the public config
+   * list:   the same devices in the order of the config (the order ports are filled in)
    * status: {id: status} from /api/status
    */
   // onsite(kind, siteId): 'site' | 'add' | 'find' | 'newsite' (shown only when canEdit)
   // onmapclick(): a click into the map (not a pan-drag, not the zoom buttons)
   // onwire(change): plug a cable (the wiring mode), see `wire` in App.svelte; null = no such mode
-  let { view, nodes, status, onselect, onwire = null, onsite = null, onwidth = null, onmapclick = null, canEdit = false } = $props();
+  let { view, nodes, list = Object.values(nodes), status, onselect, onwire = null, onsite = null, onwidth = null, onmapclick = null, canEdit = false } = $props();
 
   // Width of a location's box: dragged by its right edge (logged-in only),
   // saved through `onwidth(siteId, px | null)`. With a width the rows wrap into
@@ -117,7 +118,8 @@
   // Routers / switches / APs with a port count (`ports`) draw their sockets on
   // the card; tree lines end in them (see sockets.js and measure()).
   const extras = $derived(view.edges.filter((e) => e.extra));
-  const plans = $derived(portPlans(nodes, extras));
+  // `list`, not `nodes`: ports without a number are filled in the order of the config
+  const plans = $derived(portPlans(list, extras));
   // a NAS hangs at the end of its cable: its ports are on the top edge, towards the switch
   const onTop = (id) => nodes[id]?.type === 'nas';
   const nameOf = (id) => nodes[id]?.name || id;
@@ -358,6 +360,8 @@
   }
   export function closeWiring() {
     drop();
+    // also when closed by Escape: an old Undo must not come back with the next opening
+    bar?.clear();
     wiring = false;
   }
   $effect(() => { if (wiring && !(canEdit && onwire)) closeWiring(); });
@@ -419,7 +423,6 @@
   function take(what) {
     const n = nodes[what.id];
     if (!n || landing) return false;
-    const list = Object.values(nodes);
     const line = lines.find((e) => e.b === what.id && isTreeLink(e));
     const { mr, k } = mapScale();
     const boxOf = (el) => {
@@ -466,16 +469,21 @@
       for (const id of held.targets) {
         const pl = plans[id];
         const el = cardEls[id];
-        if (!pl || !el) continue;
+        // an access point or a router without a port count still has its antenna
+        if (!el || !(pl || hasWifi(nodes[id]))) continue;
         const r = el.getBoundingClientRect();
         if (x < r.left - SNAP || x > r.right + SNAP || y < r.top - SNAP || y > r.bottom + SNAP) continue;
         for (const s of el.querySelectorAll('[data-sock]')) {
           const key = s.dataset.sock;
           const n = key.startsWith('lan-') ? Number(key.slice(4)) : 0;
-          const slot = n && pl.lan[n - 1];
+          const slot = n && pl?.lan[n - 1];
           const mine = slot?.id && slot.extra == null && (held.mode === 'own' ? slot.up : !slot.up && slot.id === held.id); // where it was: back
-          if (n && (!slot.id || mine)) spots.push({ id, socket: n, ...(mine ? { back: true } : {}), ...mid(s) });
-          else if (key === 'wifi' && held.mode === 'plug') spots.push({ id, wifi: true, ...(pl.wifi.includes(held.id) ? { back: true } : {}), ...mid(s) });
+          if (slot && (!slot.id || mine)) spots.push({ id, socket: n, ...(mine ? { back: true } : {}), ...mid(s) });
+          else if (key === 'wifi' && held.mode === 'plug') {
+            const back = !!pl?.wifi.includes(held.id);
+            // an antenna drawn on a switch (old Wi-Fi children) takes no new ones: connect() refuses
+            if (back || hasWifi(nodes[id])) spots.push({ id, wifi: true, ...(back ? { back: true } : {}), ...mid(s) });
+          }
         }
       }
     }
@@ -553,16 +561,30 @@
       }
       return;
     }
-    pointer = { x, y };
     const id = key ? Object.keys(cardEls).find((c) => cardEls[c] === ev.target.closest?.('.node')) : null;
     const spot = key ? (held.targets.has(id) && held.mode !== 'own' ? cardSpot(id, toMap(x, y)) : null) : spotAt(x, y);
+    // Enter on a card that cannot take it (dimmed, aria-disabled): say so, the cable stays in hand.
+    // Without this the cable was let go and nothing told a keyboard or screen-reader user why.
+    if (key && id && id !== held.id && !spot) {
+      bar?.warn('wire.cant_here', { name: held.link ? `${nameOf(held.link.a)} – ${nameOf(held.link.b)}` : nameOf(held.id), to: nameOf(id) });
+      return;
+    }
+    pointer = { x, y };
     if (spot || id === held.id || ev.target.closest?.('.node')) plugIn(spot); // beside the cards it stays in hand
   }
 
+  // Escape closes one thing at a time. The cable in hand is put back first, before anybody
+  // else hears the key (capture). Then the device drawer closes (Drawer.svelte listens on the
+  // document, which comes before the window, and marks the key as used), then this mode.
+  function wireKeyFirst(ev) {
+    if (!wiring || !held || ev.key !== 'Escape') return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    drop();
+  }
   function wireKey(ev) {
     if (!wiring || ev.key !== 'Escape' || ev.defaultPrevented) return;
-    if (held) drop();
-    else closeWiring();
+    closeWiring();
   }
 
   // ---- zoom and pan (lib/zoom.js) -------------------------------------------
@@ -866,7 +888,7 @@
   $effect(() => {
     view; drawn; edgeKey; labelKey; widths; // re-measure on topology, Tailscale layer, label or box width changes
     tick().then(() => {
-      if (ro) {
+      if (ro && mapEl) { // the map can be gone by now (the page moved on)
         ro.disconnect();
         ro.observe(mapEl);
         for (const el of Object.values(cardEls)) if (el) ro.observe(el);
@@ -877,7 +899,7 @@
 
   onMount(() => {
     ro = new ResizeObserver(() => measure());
-    ro.observe(mapEl);
+    if (mapEl) ro.observe(mapEl);
     for (const el of Object.values(cardEls)) if (el) ro.observe(el);
     // the viewport: its height follows what is above it (bars, panels) and the
     // window; its size keeps the view's middle and the pan bounds right
@@ -888,7 +910,7 @@
       if (!ready || !syncPort()) return;
       cam = auto ? startView(content, port, mode === 'narrow') : clampPan(cam, content, port);
     });
-    portRo.observe(wrapEl);
+    if (wrapEl) portRo.observe(wrapEl);
     window.addEventListener('resize', sizeWrap);
     // not passive: the wheel and Safari's pinch must not scroll or zoom the page
     const opts = { passive: false };
@@ -938,7 +960,7 @@
   });
 </script>
 
-<svelte:window onkeydown={wireKey} />
+<svelte:window onkeydowncapture={wireKeyFirst} onkeydown={wireKey} />
 
 <!-- one RJ45 jack, the same size on every device: body, opening with the
      latch notch, contacts. Used = a plug in it (filled). -->
@@ -1012,6 +1034,8 @@
             class:aim={held && hot?.id === id && !hot.back}
             class:cant={held && held.id !== id && !held.targets.has(id)}
             class:inhand={held?.id === id}
+            aria-pressed={wiring ? held?.id === id : null}
+            aria-disabled={held && held.id !== id && !held.targets.has(id) ? 'true' : null}
             class:ported={!!pl}
             class:ontop={onTop(id)}
             style:--prows={pl ? Math.max(1, blocks.rows) : null}
@@ -1049,9 +1073,11 @@
                 {/each}
               </span>
             {/if}
-            {#if pl}
-              <span class="ports" aria-hidden="true">
-                {#if blocks.rows}
+            {#if pl || (wiring && hasWifi(n))}
+              <!-- while wiring every access point and router shows its antenna, also one with no
+                   Wi-Fi device yet or without a port count: it is where a cable is turned into Wi-Fi -->
+              <span class="ports" class:lone={!pl} aria-hidden="true">
+                {#if pl && blocks.rows}
                   <span class="pblocks" class:stacked={blocks.stacked}>
                     {#each [blocks.rj45, blocks.sfp].filter((b) => b.length) as block, b (b)}
                       <span class="prows">
@@ -1060,13 +1086,14 @@
                     {/each}
                   </span>
                 {/if}
-                {#if pl.over.length}
+                {#if pl?.over.length}
                   <span class="pover" data-sock="over"
                     title={t('map.ports_over_title', { names: pl.over.map(nameOf).join(', ') })}>+{pl.over.length}</span>
                 {/if}
-                {#if pl.wifi.length}
-                  <span class="antenna" class:lit={pl.wifi.some((c) => sockLit(id, c)) || (hot?.wifi && hot.id === id)} data-sock="wifi"
-                    title={t('map.antenna', { names: pl.wifi.map(nameOf).join(', ') })}>{@html LINK_ICONS.wifi}</span>
+                {#if pl?.wifi.length || (wiring && hasWifi(n))}
+                  <span class="antenna" class:lit={pl?.wifi.some((c) => sockLit(id, c)) || (hot?.wifi && hot.id === id)} data-sock="wifi"
+                    class:open={wiring && hasWifi(n) && (!held || (held.mode === 'plug' && held.targets.has(id)))}
+                    title={pl?.wifi.length ? t('map.antenna', { names: pl.wifi.map(nameOf).join(', ') }) : t('map.antenna_free')}>{@html LINK_ICONS.wifi}</span>
                 {/if}
               </span>
             {/if}
@@ -1182,6 +1209,7 @@
   .node.aim { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
   .node.inhand { border-color: var(--accent); border-style: dashed; }
   .sock.open { --c: var(--green); }
+  .antenna.open { border-color: var(--green); color: var(--green); }
   .sock.aim { box-shadow: 0 0 0 2.5px var(--accent), 0 0 10px 2px var(--accent); }
   .labels.gone { visibility: hidden; }
   /* a line that does not hang: a wider strip to tap (thingAt asks for it by position) */
@@ -1282,6 +1310,8 @@
     position: absolute; left: 6px; right: 6px; bottom: -6px; display: flex; align-items: flex-end;
     justify-content: center; gap: 5px; pointer-events: auto;
   }
+  /* only the antenna, on a card without ports: in the corner, away from where the cables leave */
+  .ports.lone { justify-content: flex-end; }
   /* first row (lowest port numbers, filled first) on the edge, where the lines arrive */
   .prows { display: flex; flex-direction: column-reverse; gap: 3px; flex: none; }
   .pblocks { display: flex; gap: 5px; align-items: flex-end; flex: none; }

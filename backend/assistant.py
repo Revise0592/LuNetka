@@ -63,6 +63,7 @@ import secrets as pysecrets
 import time
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Callable
+from urllib.parse import urlsplit, urlunsplit
 
 from . import outages, pollers, proposals, review
 from .schema import NODE_TYPES as NODE_TYPE_LIST, Config, ConfigError
@@ -270,8 +271,32 @@ def cost_usd(model: str, usage: dict) -> float:
     return round(total / 1_000_000, 6)
 
 
+def _bare_url(url: str) -> str:
+    """https://user:pass@host:8443/path?token=x#y → https://host:8443/path"""
+    try:
+        p = urlsplit(url)
+        host = p.netloc.rpartition("@")[2]
+    except ValueError:
+        return ""
+    if host:
+        return urlunsplit((p.scheme, host, p.path, "", ""))
+    head, slash, tail = url.split("?")[0].split("#")[0].partition("/")  # no scheme: "user:pw@nas/x?k=v"
+    return head.rpartition("@")[2] + slash + tail
+
+
 def config_json(cfg: Config | None) -> dict:
-    return cfg.model_dump(mode="json", exclude_none=True) if cfg else {}
+    """The configuration as the model sees it. Check URLs go without their login part and
+    query string: a password or token written into an address (https://user:pass@nas/…,
+    …?apikey=…) is a credential, and those never leave the server. The public map hides
+    the whole URL; the model still gets the host and path, which is what it reasons about."""
+    if not cfg:
+        return {}
+    data = cfg.model_dump(mode="json", exclude_none=True)
+    for n in data.get("nodes", []):
+        mon = n.get("monitor") or {}
+        if isinstance(mon.get("url"), str):
+            mon["url"] = _bare_url(mon["url"])
+    return data
 
 
 def default_client_factory(api_key: str):

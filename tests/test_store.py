@@ -92,3 +92,8 @@ def test_secrets_file_is_private_and_wins_over_env(tmp_path, monkeypatch):
     assert mode == 0o600
     s = store.load_secrets()
     assert (s.ha_url, s.ha_token, s.truenas_key) == ("http://file-ha", "file-token", "env-key")
+
+
+def test_unreadable_secrets_file_turns_the_integrations_off(tmp_path):
+    (tmp_path / "secrets.yaml").mkdir()   # a wrong bind mount; a wrong owner fails the same way
+    assert Store(tmp_path).load_secrets_file() == Secrets()

@@ -203,7 +203,8 @@
     "absent_long": "régóta nem látható",
     "not_answering": "nem válaszol, keresés folyamatban",
     "in_client_list": "a klienslista szerint csatlakozik, nem válaszol",
-    "parent_down": "ismeretlen: {name} nem válaszol"
+    "parent_down": "ismeretlen: {name} nem válaszol",
+    "integration_credential_needed": "{integration}: az új címhez add meg újra a hozzáférési kulcsot. A mentett kulcs a korábbi címhez tartozik."
   },
   "setup": {
     "title": "Üdvözöl a LuNetka",
@@ -263,7 +264,9 @@
     "proposal_not_found": "A javaslat már nem létezik.",
     "proposal_outdated": "A konfigurációt a javaslat után mentették.",
     "proposal_no_config": "Nincs érvényes mentett konfiguráció, amit módosítani lehetne.",
-    "reset_code_invalid": "A kód hibás, lejárt vagy már felhasználták. Hozz létre újat."
+    "reset_code_invalid": "A kód hibás, lejárt vagy már felhasználták. Hozz létre újat.",
+    "request_too_large": "A kérés túl nagy (legfeljebb {max_mb} MB).",
+    "proposal_link_exists": "„{a}” és „{b}” között már van kapcsolat."
   },
   "common": {
     "back": "Vissza",
@@ -356,7 +359,9 @@
     "unifi_key": "API-kulcs",
     "unifi_user": "Helyi fiók (csak olvasás)",
     "unifi_password": "Jelszó",
-    "unifi_account_hint": "Az eszközök hozzáférési pontjához vagy switchéhez elég egy API-kulcs. A switch portjához helyi, csak olvasható fiók kell. Ha mindkettő ki van töltve, a fiók lesz használva."
+    "unifi_account_hint": "Az eszközök hozzáférési pontjához vagy switchéhez elég egy API-kulcs. A switch portjához helyi, csak olvasható fiók kell. Ha mindkettő ki van töltve, a fiók lesz használva.",
+    "tn_verify_hint": "A Teszt gombra vonatkozik. Figyelt eszköznél a tanúsítvány ellenőrzése az eszköz saját ellenőrzésében állítható be.",
+    "reenter": "A cím másik kiszolgálóra mutat: adja meg újra a kulcsot vagy jelszót. A mentett nem kerül elküldésre az új címre."
   },
   "wizard": {
     "progress": "{step}. lépés / {total}",
@@ -405,7 +410,9 @@
       "add_device": "Eszköz hozzáadása",
       "via_router": "a routerhez",
       "via_switch": "a switchhez",
-      "via_ap": "a Wi-Fi hozzáférési ponthoz"
+      "via_ap": "a Wi-Fi hozzáférési ponthoz",
+      "manual": "Eszközök kézi hozzáadása vagy szerkesztése",
+      "manual_hint": "Csak ha a keresés kihagyott valamit, vagy módosítaná a routert, a switchet vagy a hozzáférési pontot."
     },
     "internet": {
       "kinds": {
@@ -446,7 +453,10 @@
       "title": "Ellenőrzés és mentés",
       "lead": "Ezt fogja megrajzolni a LuNetka. Mentés után látod az élő térképet.",
       "save": "Mentés és térkép megjelenítése",
-      "monitored": "{total} eszközből {count} lesz ellenőrizve."
+      "monitored": "{total} eszközből {count} lesz ellenőrizve.",
+      "add_site": "Másik helyszín hozzáadása (nyaraló, iroda…)",
+      "alerts_title": "Kérek üzenetet a telefonomra, ha valami leáll",
+      "alerts_hint": "Mentés után megnyílnak az értesítési beállítások. Ezek nélkül LuNetka csak a térképen mutatja a kiesést."
     },
     "defaults": {
       "network": "Hálózatom",
@@ -476,11 +486,17 @@
     },
     "scan": {
       "title": "Eszközök keresése",
-      "lead": "A LuNetka most átnézi ezt a hálózatot. Vegye ki a jelölést, amit nem szeretne a térképen, jelölje be, ami hiányzik, és nyomja meg a „Használat a térképen” gombot.",
+      "lead": "LuNetka átvizsgálja ezt a hálózatot. A bejelölt eszközök lesznek a térképen; a telefonok és laptopok nincsenek bejelölve, mert elhagyják a hálózatot. Vegye ki a jelölést abból, amit nem szeretne, majd folytassa a Tovább gombbal.",
       "lead_other": "A keresés csak olyan hálózatban működik, amelyet a LuNetka lát (amelyben fut, vagy VPN-en elérhető). Adja meg annak a hálózatnak a tartományát, vagy hagyja ki a keresést, és adjon hozzá eszközöket lent.",
       "use": "Használat a térképen ({count})",
       "preview": "Javasolt térkép",
-      "preview_hint": "Egyelőre minden a routerhez csatlakozik. Ha egy eszköz switch vagy hozzáférési pont mögött van, módosítsa fent a „{via}” mezőt."
+      "preview_hint": "Egyelőre minden a routerhez csatlakozik. Ha egy eszköz switch vagy hozzáférési pont mögött van, módosítsa fent a „{via}” mezőt.",
+      "used": "A térképen felhasználva: {count}. A térképjavaslat a lista alatt látható.",
+      "tally": "A térképen lesz: {count}"
+    },
+    "extras": {
+      "title": "További kapcsolatok (nem kötelező)",
+      "lead": "Ezt a lépést teljesen kihagyhatja. Később minden megadható a Beállításokban."
     }
   },
   "settings": {
@@ -611,7 +627,26 @@
     "may_leave": "Elhagyja a hálózatot",
     "may_leave_hint": "Ha nem válaszol, LuNetka kiesés helyett azt mutatja, hogy „nincs a hálózaton”, és nem küld riasztást. Telefonoknál és laptopoknál alapból be van kapcsolva.",
     "absent_days": "Kérdezzen a távol lévő eszközről ennyi nap után",
-    "absent_days_hint": "A hálózatot elhagyó eszközökhöz. A kérdés a változásnaplóban jelenik meg, riasztás nélkül."
+    "absent_days_hint": "A hálózatot elhagyó eszközökhöz. A kérdés a változásnaplóban jelenik meg, riasztás nélkül.",
+    "unsaved_count": "Nem mentett módosítások ({count})",
+    "unsaved_form": "A megnyitott eszközűrlap is mentésre kerül.",
+    "none_unsaved": "Minden mentve",
+    "discard_btn": "Elvetés",
+    "saving": "Mentés…",
+    "new_mark": "új",
+    "clear_confirm": "Eltávolítja a mentett értéket? Ez nem vonható vissza.",
+    "section_ports": "Portok és kábelek",
+    "section_behavior": "Viselkedés",
+    "section_advanced": "Speciális",
+    "section_default": "alapértelmezett",
+    "sum": {
+      "hub": "központi eszköz",
+      "dhcp": "címeket oszt",
+      "always_on": "mindig megy",
+      "dynamic_ip": "változó cím",
+      "may_leave": "elhagyja a hálózatot"
+    },
+    "check_needs_address": "IP-cím nélkül az eszköz csak megjelenik, nem lesz figyelve. Adjon meg címet, vagy válassza a figyelés nélküli beállítást."
   },
   "discover": {
     "find": "Eszközök keresése a hálózaton",
@@ -658,15 +693,15 @@
     "network_mapped": "Ez a hálózat már a térképen van: „{router}” router a(z) „{site}” helyen. A bejelölt eszközök oda kerülnek, nem a hálózat második másolataként.",
     "firmware": "firmware {version}",
     "uptime": "üzemidő {duration}",
-    "review_hint": "A talált eszközök aszerint vannak csoportosítva, hová vannak a LuNetka szerint bedugva. Ellenőrizze a nevet, a típust és a szülőt, majd erősítse meg az eszközöket. Semmi sem mentődik, amíg a Beállításokban nem nyom Mentést.",
+    "review_hint": "A bejelölt eszközök felkerülnek a térképre. A nevet és a típust most vagy később bármikor módosíthatja.",
     "confirm": "Megerősítés",
     "confirmed": "Megerősítve",
     "confirm_group": "Mind megerősítése ({count})",
-    "confirm_all": "Minden új megerősítése",
-    "add_confirmed": "Megerősítettek hozzáadása ({count})",
+    "confirm_all": "Összes kijelölése",
+    "add_confirmed": "Kijelöltek hozzáadása ({count})",
     "parent": "Csatlakozik ehhez",
     "group_found": "új, ebből a keresésből",
-    "group_none": "Felül (szülő nélkül)",
+    "group_none": "Még semmihez sem csatlakozik",
     "no_evidence": "Nincs adat arról, hová van bedugva: „{parent}” alá került.",
     "socket": "{socket}. aljzat",
     "name_from": "név forrása: {source}",
@@ -712,7 +747,32 @@
       "wifi_guess": "Wi-Fi-eszköz, és „{ap}” az egyetlen hozzáférési pont a hálózatán"
     },
     "new_address": "{name}: új cím, {from} → {to}",
-    "address_changed": "{name}: az új cím kész, mentse a módosításokat"
+    "address_changed": "{name}: az új cím kész, mentse a módosításokat",
+    "start_in": "Hálózat átvizsgálása: {subnet}",
+    "again_in": "Hálózat újbóli átvizsgálása: {subnet}",
+    "other_network": "másik hálózat…",
+    "details": "részletek",
+    "details_hide": "részletek elrejtése",
+    "added_unsaved": "A vázlathoz adva: {count}. Még nincs mentve: kattintson lent a Mentés gombra.",
+    "service": {
+      "ssh": "távoli terminál, SSH",
+      "web": "webes felület",
+      "files": "fájlokat oszt meg",
+      "camera": "kamerakép",
+      "print": "nyomtat",
+      "mqtt": "okosotthon-üzenetek, MQTT",
+      "rdp": "Windows távoli asztal",
+      "dsm": "Synology NAS felület",
+      "proxmox": "Proxmox",
+      "airplay": "AirPlay-lejátszás",
+      "samsung": "Samsung tévé",
+      "ha": "Home Assistant",
+      "plex": "Plex",
+      "apple": "iPhone vagy iPad"
+    },
+    "select_none": "Kijelölés törlése",
+    "include": "Hozzáadás a térképhez",
+    "group_router": "Router: a hálózat ezen keresztül éri el az internetet"
   },
   "backup": {
     "title": "Biztonsági mentés és importálás",
@@ -752,7 +812,8 @@
     "port_up": "{n}. port: {name} (uplink)",
     "port_wan": "WAN: {name}",
     "port_wan_free": "WAN: szabad",
-    "antenna": "Wi-Fi: {names}"
+    "antenna": "Wi-Fi: {names}",
+    "antenna_free": "Wi-Fi: húzzon ide egy eszközt, hogy Wi-Fin csatlakozzon"
   },
   "wire": {
     "start": "Kábelezés",
@@ -774,7 +835,8 @@
     "joined": "{name} új helye: {site}.",
     "failed": "A módosítást nem sikerült menteni.",
     "login": "A kábelezés módosításához jelentkezzen be újra.",
-    "gone": "Ez már nem köthető össze: a térkép megváltozott."
+    "gone": "Ez már nem köthető össze: a térkép megváltozott.",
+    "cant_here": "{name} nem csatlakoztatható ide: {to}."
   },
   "tsmatch": {
     "title": "Ezek az eszközök a Tailscale-ben is megvannak",

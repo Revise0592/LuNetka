@@ -100,7 +100,15 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 12:12: Wiring mode: plug cables elsewhere on the map (this commit)
+## 2026-12-28 12:15: The legend starts folded (this commit)
+
+- The legend is folded until it is opened, on a computer too (so far only on a phone).
+  **Why:** the author asked for it; the folded line still shows all the swatches, and the map gets
+  the room. A choice already made in a browser is kept, so whoever opened or folded it sees no change.
+- Verified: a browser without a saved choice starts folded, the legend opens on a click and stays
+  open after a reload.
+
+## 2026-12-28 12:12: Wiring mode: plug cables elsewhere on the map (`66460d4`)
 
 **What**
 - A logged-in user has a "Wiring" button on the map. In this mode cables hang, swing and settle,

@@ -7,15 +7,14 @@
   let { refresh = 30 } = $props();
 
   // Folds into one line and back. The choice is kept per browser; until one is made
-  // it starts folded on a phone (where the full legend takes several lines) and open
-  // elsewhere. The map's height follows (TopologyMap watches the page).
+  // it starts folded, so the map gets the room. The map's height follows (TopologyMap watches the page).
   const KEY = 'lunetka.legend';
   function initial() {
     try {
       const saved = localStorage.getItem(KEY);
       if (saved === 'open' || saved === 'closed') return saved === 'open';
     } catch { /* storage blocked */ }
-    return !(typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches);
+    return false;
   }
   let open = $state(initial());
   function toggle() {

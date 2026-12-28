@@ -674,7 +674,10 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
       sloučené druhý den bez připomínek. Správce při tom sám zvedl verzi na
       0.9.12 a upravil volbu pro socket Tailscale; změny jsou přenesené do
       `deploy/truenas-catalog/lunetka/`. Další verze má přebírat Renovate
-- [ ] Ověřit, že katalog sám převezme příští vydání (0.9.13)
+- [x] Katalog sám přebírá nová vydání (ověřeno 29. 12. 2026 v `truenas/apps`,
+      `ix-dev/community/lunetka`): roboti katalogu zvedli verzi 24. 12. (po 0.9.13)
+      a 28. 12. na 0.9.16, asi 20 minut po tagu. Dávky běží několikrát denně, takže
+      vydání těsně po sobě (0.9.14, 0.9.15) katalog přeskočí a vezme poslední
 - [ ] Zkusit instalaci přímo z katalogu na skutečném TrueNASu a rozhodnout,
       jestli vlastní NAS přejde z Custom App `luneta` (postup v
       `deploy/truenas-catalog/POSTUP-ZALISTOVANI.md`, část 7)

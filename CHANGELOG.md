@@ -100,7 +100,23 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 00:16: The Mac download is 0.9.17 (this commit)
+## 2026-12-29 00:27: Roadmap: the TrueNAS catalog takes new releases by itself (this commit)
+
+**What.** The open item of phase 9 "check that the catalog takes the next release" is
+ticked in `docs/ROADMAP.md`, with what was found.
+
+**Why.** The user asked to look at it. The public history of `truenas/apps`
+(`ix-dev/community/lunetka`) shows the catalog's bots raising the version on 24 Dec (after
+0.9.13) and on 28 Dec to 0.9.16, about 20 minutes after the tag. The bumps run in batches
+a few times a day: 0.9.14 and 0.9.15, released hours apart, were skipped for 0.9.16.
+
+**Verified.** Read through the GitHub API: `app_version: 0.9.16`, the image pinned by
+digest, no open pull request for LuNetka. Documentation only, no tests run.
+
+**Known limitations.** 0.9.17 was not in the catalog yet when this was written (about an
+hour after its tag). Installing from the catalog on a real TrueNAS is still open.
+
+## 2026-12-29 00:16: The Mac download is 0.9.17 (`1de277f`)
 
 **What.** `MAC_DMG` in `tools/website/build.py` points to build 199; the 12 pages are built
 again.

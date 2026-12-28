@@ -646,6 +646,8 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
       (data předána 568); zkušební katalogová aplikace pinguje i při
       `ping_group_range` = `1 0`, najde zařízení, čte UPnP a Tailscale,
       zapisuje jako 568
+- [x] Vydání 0.9.17 (28. 12. 2026): opravy z druhé prohlídky kódu, jeden pruh s uložením
+      v Nastavení, přehlednější hledání a kratší průvodce bez tlačítka „Použít na mapě“
 - [x] Vydání 0.9.16 (28. 12. 2026): port u každého zařízení na kabelu, počet portů
       u NAS
 - [x] Vydání 0.9.15 (28. 12. 2026): zapojování kabelů přímo v mapě, legenda

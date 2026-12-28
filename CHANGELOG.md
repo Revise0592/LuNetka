@@ -100,7 +100,29 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 23:45: The review's bugs fixed, and a friendlier Settings, search and wizard (this commit)
+## 2026-12-28 23:47: Version 0.9.17 (this commit, tag `v0.9.17`)
+
+**Why.** The user asked for a release after trying the new wizard on a scratch copy.
+
+**What 0.9.17 contains since 0.9.16**
+- **Settings has one save bar** at the bottom edge; it saves the configuration, an open
+  device form and all tokens together.
+- **A shorter device form**: the basics first, ports, behaviour and advanced folded.
+- **A simpler search**: one button, a found list of checkboxes, services in words with
+  their port numbers.
+- **A shorter wizard**: six steps, the ticked devices are the map (no "Use on the map"),
+  Back / Next always in view, an offer of alerts at the end.
+- **Fixes from the second code review** in monitoring (no false "online" through
+  Tailscale, no "back online" without a "down"), the API (a stored token is only sent to
+  the address it was saved for, a 2 MB request limit) and cable wiring.
+
+**Verified.** pytest, npm test, check:i18n and the build with the new version.
+
+**Known limitations.** The wiring changes on the map and the monitoring and API fixes are
+covered by tests only; they were not tried in a browser. After changing the address of
+Home Assistant, TrueNAS or UniFi to another server, the key has to be entered again.
+
+## 2026-12-28 23:45: The review's bugs fixed, and a friendlier Settings, search and wizard (`c5dba44`)
 
 **What.** Sections E and F of `docs/NAPADY.md` (items 65–118), then four rounds of the
 user's feedback on a scratch copy.

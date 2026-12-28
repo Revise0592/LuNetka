@@ -4,6 +4,17 @@ The full history of LuNetka is in
 [CHANGELOG.md](https://github.com/oskar-stierand/LuNetka/blob/main/CHANGELOG.md)
 in the repository.
 
+## 0.9.14
+
+- SFP ports and fiber cables on the map: a router, a switch or an access
+  point can have SFP ports next to the RJ45 ones, and a device can say which
+  of its own ports leads to its parent.
+- Lines between locations go around the cards instead of behind them.
+- The device that hands out IP addresses can be marked as the DHCP server;
+  its detail starts a device search of its network.
+- Going back: 0.9.13 cannot read a configuration in which the new options
+  were set. Make a backup before the update.
+
 ## 0.9.13
 
 - A phone or a laptop that left is "not in the network", not an outage: no

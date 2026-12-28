@@ -165,7 +165,7 @@
       {#if ports.used}
         <ul class="socks">
           {#each ports.lan.filter((x) => x.id) as x (x.n)}
-            <li><span class="sn">{x.n}</span>{nameOf(x.id)}{x.up ? ` · ${t('drawer.socket_uplink')}` : ''}</li>
+            <li><span class="sn">{x.n}</span>{nameOf(x.id)}{x.sfp ? ' · SFP' : ''}{x.up ? ` · ${t('drawer.socket_uplink')}` : ''}</li>
           {/each}
         </ul>
       {/if}

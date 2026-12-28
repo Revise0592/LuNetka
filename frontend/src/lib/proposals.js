@@ -11,12 +11,12 @@ const SIGNS = { add: '+', update: '~', remove: '−' };
 /** "+", "~" or "−" for a change kind (add_node, update_site, remove_link, …). */
 export const changeSign = (kind) => SIGNS[String(kind).split('_')[0]] || '~';
 
-// field path → translation key of its label; link.kind and link.socket speak for themselves
+// field path → translation key of its label; link.kind, link.medium and the sockets speak for themselves
 const FIELD_KEYS = {
   name: 'name', type: 'type', address: 'address', parent: 'parent', site: 'site', meta: 'meta', mac: 'mac',
   tailscale: 'tailscale', hub: 'hub', snmp: 'snmp', iperf3: 'iperf3', always_on: 'always_on', dynamic_ip: 'dynamic_ip', may_leave: 'may_leave',
   'monitor.type': 'monitor',
-  'ports.lan': 'ports_lan', 'ports.wan': 'ports_wan', 'link.label': 'link_label', 'link.port': 'link_port',
+  'ports.lan': 'ports_lan', 'ports.sfp': 'ports_sfp', 'ports.wan': 'ports_wan', 'link.label': 'link_label', 'link.port': 'link_port',
   position: 'position', width: 'width',
 };
 
@@ -46,6 +46,11 @@ export function fieldText(f, ctx) {
   if (f.field === 'link.socket') {
     return f.to == null ? t('proposal.no_socket') : t('proposal.socket', { socket: f.to });
   }
+  if (f.field === 'link.uplink_socket') {
+    return f.to == null ? t('proposal.no_uplink_socket') : t('proposal.uplink_socket', { socket: f.to });
+  }
+  // no medium = copper, which is what "cable" is called
+  if (f.field === 'link.medium') return `${t(`link.${f.from || 'cable'}`)} → ${t(`link.${f.to || 'cable'}`)}`;
   const from = fieldValue(f.field, f.from, ctx);
   const to = fieldValue(f.field, f.to, ctx);
   // a link without `kind` is a cable
@@ -57,7 +62,7 @@ export function fieldText(f, ctx) {
 /**
  * A change as one line: {sign, text}. ctx: {t(key, params), names: {id: name}}.
  * "+ add Printer (192.168.0.50) under Switch, socket 7, Ping"
- * "~ Apple TV: Wi-Fi → cable (RJ45), socket 3"
+ * "~ Apple TV: Wi-Fi → cable (copper), socket 3"
  * "− remove Camera"
  */
 export function changeLine(c, { t = (k) => k, names = {} } = {}) {

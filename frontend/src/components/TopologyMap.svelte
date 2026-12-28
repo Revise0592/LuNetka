@@ -6,9 +6,10 @@
   import { offerOf } from '../lib/address.js';
   import { t } from '../lib/i18n.svelte.js';
   import { arcOffsets, edgeAnchors, flowSeconds, isActive, labelPoint, placeLabel } from '../lib/flow.js';
+  import { linkLook } from '../lib/links.js';
   import { litPath } from '../lib/path.js';
   import { withLinkLabels } from '../lib/linkspeed.js';
-  import { portPlans, socketEnds, socketRows } from '../lib/sockets.js';
+  import { portPlans, socketBlocks, socketEnds } from '../lib/sockets.js';
   import {
     DRAG_PX, DRAG_PX_TOUCH, MAX_K, MIN_K, STEP, clampPan, fitView, fromSaved, isDrag, layoutChanged, layoutSig, parseSaved,
     pinchView, startView, toSaved, wheelFactor, wheelIntent, wheelPan, zoomBy, zoomTo,
@@ -600,7 +601,7 @@
         const k = `${Math.round(x)},${Math.round(y)}`;
         const cls = edgeClass(e);
         const d = out.get(k);
-        if (!d) out.set(k, { k, x, y, kind: e.kind, cls, off: isOff(e) });
+        if (!d) out.set(k, { k, x, y, kind: linkLook(e), cls, off: isOff(e) });
         else {
           if (cls === 'hl' || (cls === '' && d.cls === 'dim')) d.cls = cls;
           if (!isOff(e)) d.off = false;
@@ -616,6 +617,25 @@
 {#snippet rj45()}
   <svg viewBox="0 0 26 22" aria-hidden="true"><rect class="body" x="1" y="1" width="24" height="20" rx="2.5" /><path
     class="hole" d="M4.5 8.5h3v-3h11v3h3v9h-17z" /><path class="pins" d="M8 14.5h10" /></svg>
+{/snippet}
+
+<!-- an SFP slot: the same size, a flat cage with the two fibers of an LC plug -->
+{#snippet sfp()}
+  <svg viewBox="0 0 26 22" aria-hidden="true"><rect class="body" x="1" y="1" width="24" height="20" rx="2.5" /><path
+    class="hole" d="M4 6.5h18v9h-18z" /><path class="cores" d="M9.5 11h.01M16.5 11h.01" /></svg>
+{/snippet}
+
+{#snippet socketRow(id, slots)}
+  <span class="prow">
+    {#each slots as x (x.n)}
+      <span class="sock" class:used={!!x.id} class:up={x.up} class:fiber={x.id && linkLook(nodes[x.up ? id : x.id]?.link) === 'fiber'}
+        class:lit={x.id && (x.up ? sockLit(x.id, id) : sockLit(id, x.id))}
+        class:down={x.id && !x.up && status[x.id]?.state === 'down'} data-sock="lan-{x.n}"
+        title={(x.up ? t('map.port_up', { n: x.n, name: nameOf(x.id) })
+          : x.id ? t('map.port', { n: x.n, name: nameOf(x.id) }) : t('map.port_free', { n: x.n })) + (x.sfp ? ' · SFP' : '')}
+        >{#if x.sfp}{@render sfp()}{:else}{@render rj45()}{/if}</span>
+    {/each}
+  </span>
 {/snippet}
 
 {#snippet tree(site)}
@@ -650,7 +670,7 @@
           {@const s = status[id]}
           {@const pl = plans[id]}
           {@const lanDown = pl ? pl.lan : []}
-          {@const rows = socketRows(lanDown.length)}
+          {@const blocks = socketBlocks(lanDown)}
           <button
             type="button"
             class="node"
@@ -660,7 +680,7 @@
             class:hl={hovered === id}
             class:off={off(id)}
             class:ported={!!pl}
-            style:--prows={pl ? Math.max(1, rows.length) : null}
+            style:--prows={pl ? Math.max(1, blocks.rows) : null}
             bind:this={cardEls[id]}
             onmouseenter={() => (hovered = id)}
             onmouseleave={() => (hovered = null)}
@@ -696,17 +716,11 @@
             {/if}
             {#if pl}
               <span class="ports" aria-hidden="true">
-                {#if rows.length}
-                  <span class="prows">
-                    {#each rows as [from, to] (from)}
-                      <span class="prow">
-                        {#each lanDown.slice(from, to) as x (x.n)}
-                          <span class="sock" class:used={!!x.id} class:up={x.up}
-                            class:lit={x.id && (x.up ? sockLit(x.id, id) : sockLit(id, x.id))}
-                            class:down={x.id && !x.up && status[x.id]?.state === 'down'} data-sock="lan-{x.n}"
-                            title={x.up ? t('map.port_up', { n: x.n, name: nameOf(x.id) })
-                              : x.id ? t('map.port', { n: x.n, name: nameOf(x.id) }) : t('map.port_free', { n: x.n })}>{@render rj45()}</span>
-                        {/each}
+                {#if blocks.rows}
+                  <span class="pblocks" class:stacked={blocks.stacked}>
+                    {#each [blocks.rj45, blocks.sfp].filter((b) => b.length) as block, b (b)}
+                      <span class="prows">
+                        {#each block as [from, to] (from)}{@render socketRow(id, lanDown.slice(from, to))}{/each}
                       </span>
                     {/each}
                   </span>
@@ -737,7 +751,12 @@
     style:transform="translate({Math.round(cam.x)}px, {Math.round(cam.y)}px) scale({cam.k})">
     <svg class="edges" width={size.w} height={size.h} viewBox="0 0 {size.w} {size.h}" aria-hidden="true">
       {#each lines as e, i (e.a + '|' + e.b + '|' + i)}
-        <path class="edge {e.kind} {edgeClass(e)}" class:off={isOff(e)} d="M{e.x1} {e.y1} L{e.x2} {e.y2}" />
+        {@const look = linkLook(e)}
+        <path class="edge {look} {edgeClass(e)}" class:off={isOff(e)} d="M{e.x1} {e.y1} L{e.x2} {e.y2}" />
+        {#if look === 'fiber'}
+          <!-- the dark core makes it a double line: fiber differs from copper without the color too -->
+          <path class="core {edgeClass(e)}" d="M{e.x1} {e.y1} L{e.x2} {e.y2}" />
+        {/if}
       {/each}
       <!-- data flowing inside active links: downlink (parent → device) yellow,
            uplink ochre; faster links flow faster -->
@@ -751,7 +770,7 @@
     <div class="labels" aria-hidden="true">
       {#each lines.filter((e) => e.label) as e, i (e.a + '|' + e.b + '|' + i)}
         <span class="elabel {edgeClass(e)}" style="left:{e.lx}px; top:{e.ly}px">
-          <span class="licon k-{e.kind}">{@html LINK_ICONS[e.kind] || ''}</span>{e.label}
+          <span class="licon k-{linkLook(e)}">{@html LINK_ICONS[linkLook(e)] || ''}</span>{e.label}
         </span>
       {/each}
     </div>
@@ -894,15 +913,21 @@
   }
   /* first row (lowest port numbers, filled first) on the edge, where the lines arrive */
   .prows { display: flex; flex-direction: column-reverse; gap: 3px; flex: none; }
+  .pblocks { display: flex; gap: 5px; align-items: flex-end; flex: none; }
+  .pblocks.stacked { flex-direction: column-reverse; align-items: flex-start; gap: 3px; }
   .prow { display: flex; gap: 2px; justify-content: flex-start; }
   .sock { flex: none; width: 13px; height: 11px; border-radius: 2px; transition: box-shadow 0.15s; --c: rgba(255, 255, 255, 0.4); }
   .sock :global(svg) { width: 100%; height: 100%; display: block; overflow: visible; }
   .sock :global(.body) { fill: var(--bg); stroke: var(--c); stroke-width: 2; }
   .sock :global(.hole) { fill: #05080c; stroke: var(--c); stroke-width: 1.3; stroke-linejoin: round; }
   .sock :global(.pins) { stroke: var(--c); stroke-width: 2.6; stroke-dasharray: 1.1 1.1; }
+  .sock :global(.cores) { stroke: var(--c); stroke-width: 4; stroke-linecap: round; }
   .sock.used { --c: var(--cable); }
+  .sock.used :global(.cores) { stroke: rgba(0, 0, 0, 0.45); }
   .sock.used :global(.hole) { fill: var(--cable); }
   .sock.used :global(.pins) { stroke: rgba(0, 0, 0, 0.45); }
+  .sock.used.fiber { --c: var(--fiber); }
+  .sock.used.fiber :global(.hole) { fill: var(--fiber); }
   .sock.used.down :global(.hole) { fill: rgba(90, 147, 199, 0.3); }
   .sock.lit { box-shadow: 0 0 0 1.5px var(--accent); }
   .uplinks { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; }
@@ -937,13 +962,17 @@
   .node.ts-node .ic { color: var(--ts); }
 
   .edges { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-  .edge { fill: none; stroke-width: 2.2; opacity: 0.72; transition: 0.15s; }
+  /* not `d`: the line would trail behind its cards (and a fiber line's core behind its outline) */
+  .edge { fill: none; stroke-width: 2.2; opacity: 0.72; transition: opacity 0.15s, stroke-width 0.15s; }
   .edge.cable { stroke: var(--cable); }
+  .edge.fiber { stroke: var(--fiber); stroke-width: 4.6; }
+  .core { fill: none; stroke: var(--bg); stroke-width: 2; transition: opacity 0.15s, stroke-width 0.15s; }
+  .core.dim { opacity: 0.1; } .core.hl { stroke-width: 2.6; }
   .edge.wifi { stroke: var(--wifi); stroke-dasharray: 7 5; }
   .edge.internet { stroke: var(--net); stroke-dasharray: 2 5; stroke-width: 3; }
   .edge.tailscale { stroke: var(--ts); stroke-dasharray: 9 6; opacity: 0.55; }
   .edge.off { opacity: 0.22; }
-  .edge.dim { opacity: 0.1; } .edge.hl { opacity: 1; stroke-width: 3.4; }
+  .edge.dim { opacity: 0.1; } .edge.hl { opacity: 1; stroke-width: 3.4; } .edge.fiber.hl { stroke-width: 5.6; }
   .flow path {
     fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 3 13;
     animation: flow var(--dur) linear infinite;
@@ -959,6 +988,7 @@
   /* above the cards: the dot sits on the card's border */
   .anchors { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
   .adot { fill: var(--bg); stroke-width: 1.6; stroke: var(--cable); transition: opacity 0.15s; }
+  .adot.fiber { stroke: var(--fiber); }
   .adot.wifi { stroke: var(--wifi); } .adot.internet { stroke: var(--net); } .adot.tailscale { stroke: var(--ts); }
   .adot.off { opacity: 0.35; } .adot.dim { opacity: 0.15; } .adot.hl { stroke: var(--accent); }
   .elabel {

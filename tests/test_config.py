@@ -191,7 +191,8 @@ def test_no_ports_by_default():
 
 
 @pytest.mark.parametrize("ports", [{"lan": 0}, {"lan": 53}, {"lan": 4, "wan": 3}, {"lan": 4, "wan": -1},
-                                   {"lan": "many"}, {"lan": 4, "sfp": 2}])
+                                   {"lan": "many"}, {"lan": 4, "poe": 2}, {"lan": 0, "sfp": 0},
+                                   {"lan": 48, "sfp": 5}, {"lan": 4, "sfp": -1}])
 def test_ports_shape_is_validated(ports):
     assert codes(with_ports("router", ports)) == ["invalid_field"]
 
@@ -283,3 +284,67 @@ def test_socket_assignment_on_a_router_and_overflow():
                     "link": {"socket": 1}}]
     # the router's uplink is in the WAN: LAN 1 is Apple TV's, nas gets 2, tv does not fit
     assert assign_sockets(parse_config(d)) == {"atv": 1, "nas": 2}
+
+
+# ------------------------------------------------------------------ SFP slots, fiber, the uplink's own socket
+def rack(**links):
+    """router → switch (8 RJ45 + 2 SFP) → pc, nas, cam. `links`: {node id: link}."""
+    d = {"version": 2, "sites": [{"id": "s", "name": "S"}], "nodes": [
+        {"id": "router", "type": "router", "name": "Router", "site": "s"},
+        {"id": "sw", "type": "switch", "name": "Switch", "parent": "router", "ports": {"lan": 8, "sfp": 2}},
+        *({"id": i, "name": i, "parent": "sw"} for i in ("pc", "nas", "cam"))]}
+    for n in d["nodes"]:
+        if n["id"] in links:
+            n["link"] = links[n["id"]]
+    return d
+
+
+def test_sfp_is_left_out_when_unused():
+    # older versions refuse the field, so it is written only when there are SFP slots
+    from backend.store import dump_config
+    for ports in ({"lan": 8}, {"lan": 8, "sfp": 0}):
+        text = dump_config(parse_config(with_ports("nas", ports, type="switch")))
+        assert "sfp" not in text and "medium" not in text and "uplink_socket" not in text
+    assert "sfp: 2" in dump_config(parse_config(with_ports("nas", {"lan": 8, "sfp": 2}, type="switch")))
+    parse_config(with_ports("nas", {"lan": 0, "sfp": 8}, type="switch"))  # an SFP-only switch
+
+
+def test_fiber_goes_to_sfp_and_copper_to_rj45():
+    from backend.layout import assign_sockets
+    fiber = {"medium": "fiber"}
+    assert assign_sockets(parse_config(rack(nas=fiber))) == {"pc": 2, "nas": 9, "cam": 3}
+    assert assign_sockets(parse_config(rack(sw=fiber, nas=fiber))) == {"pc": 1, "nas": 10, "cam": 2}
+    # no SFP slot left: the lowest free socket
+    assert assign_sockets(parse_config(rack(sw=fiber, nas=fiber, cam=fiber))) == {"pc": 1, "nas": 10, "cam": 2}
+    d = rack()
+    d["nodes"][1]["ports"] = {"lan": 1, "sfp": 2}  # the uplink has the only RJ45 port
+    assert assign_sockets(parse_config(d)) == {"pc": 2, "nas": 3}
+
+
+def test_uplink_socket():
+    from backend.layout import assign_sockets
+    cfg = parse_config(rack(sw={"uplink_socket": 9}, nas={"medium": "fiber"}, pc={"socket": 1}))
+    assert assign_sockets(cfg) == {"pc": 1, "nas": 10, "cam": 2}
+    assert codes(rack(sw={"uplink_socket": 11})) == ["socket_out_of_range"]
+    assert codes(rack(sw={"uplink_socket": 9, "kind": "wifi"})) == ["socket_not_cable"]
+    assert codes(rack(pc={"uplink_socket": 1})) == ["socket_without_ports"]
+    with pytest.raises(ConfigError) as e:
+        parse_config(rack(sw={"uplink_socket": 9}, pc={"socket": 9}))
+    issue = e.value.issues[0]
+    assert issue["code"] == "socket_taken" and issue["params"]["other"] == "Router"
+    # a router whose uplink is in an SFP slot keeps its WAN port free
+    d = rack(sw={"kind": "internet", "uplink_socket": 9})
+    d["nodes"][1] |= {"type": "router", "ports": {"lan": 8, "sfp": 2, "wan": 1}}
+    assert assign_sockets(parse_config(d))["pc"] == 1
+
+
+def test_medium_only_on_a_cable_and_in_the_view():
+    from backend.layout import build_view
+    assert codes(rack(pc={"kind": "wifi", "medium": "fiber"})) == ["medium_not_cable"]
+    d = rack(nas={"medium": "fiber"})
+    d["links"] = [{"a": "pc", "b": "nas", "kind": "tailscale", "medium": "fiber"}]
+    assert codes(d) == ["medium_not_cable"]
+    d["links"][0]["kind"] = "cable"
+    edges = {(e["a"], e["b"]): e for e in build_view(parse_config(d))["edges"]}
+    assert edges["sw", "nas"]["medium"] == edges["pc", "nas"]["medium"] == "fiber"
+    assert edges["sw", "nas"]["kind"] == "cable" and "medium" not in edges["sw", "pc"]

@@ -1,8 +1,8 @@
 <script>
   import { t } from '../lib/i18n.svelte.js';
   import { LINK_ICONS } from '../lib/icons.js';
+  import { LINK_LOOKS } from '../lib/links.js';
 
-  const KINDS = ['cable', 'wifi', 'internet', 'tailscale'];
   const STATES = ['online', 'down', 'unknown', 'absent', 'static'];
   let { refresh = 30 } = $props();
 
@@ -31,7 +31,7 @@
     {#if !open}
       <!-- folded: the same swatches without words, on one line -->
       <span class="mini" aria-hidden="true">
-        {#each KINDS as k (k)}<span class="ln {k}"></span>{/each}
+        {#each LINK_LOOKS as k (k)}<span class="ln {k}"></span>{/each}
         <span class="sep"></span>
         {#each STATES as s (s)}<span class="dot {s}"></span>{/each}
       </span>
@@ -40,7 +40,7 @@
   {#if open}
     <div class="body" id="legend-body">
       <b>{t('legend.links')}:</b>
-      {#each KINDS as k (k)}
+      {#each LINK_LOOKS as k (k)}
         <span class="lg"><span class="ln {k}"></span><span class="licon k-{k}">{@html LINK_ICONS[k]}</span>{t(`link.${k}`)}</span>
       {/each}
       <span class="sep"></span>
@@ -84,6 +84,8 @@
   .sep { width: 1px; height: 14px; background: var(--line); flex: none; }
   .ln { width: 26px; height: 0; border-top: 2.5px solid; display: inline-block; flex: none; }
   .ln.cable { border-color: var(--cable); }
+  /* fiber: a double line, so it differs from copper without the color too */
+  .ln.fiber { height: 5px; border-top-width: 1.5px; border-bottom: 1.5px solid; border-color: var(--fiber); box-sizing: border-box; }
   .ln.wifi { border-color: var(--wifi); border-top-style: dashed; }
   .ln.internet { border-color: var(--net); border-top-style: dotted; border-top-width: 3px; }
   .ln.tailscale { border-color: var(--ts); border-top-style: dashed; }

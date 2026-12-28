@@ -439,8 +439,13 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
       switche / AP vezme nejnižší volný port. Čára končí v očíslované zásuvce,
       v detailu „port N na …“ a u rodiče seznam, co je v kterém portu.
 - [ ] Později: převzít obsazení portů přes SNMP (který port má linku / jaké MAC).
-- [ ] Později možná: další druhy portů (SFP, PoE), kabel mezi dvěma zařízeními
-      z „Spoje navíc“ jako obsazený port.
+- [x] **SFP porty a optika** (28. 12. 2026, podnět od uživatele): počet SFP portů vedle
+      RJ45 (`ports: {lan: 8, sfp: 2}`, SFP mají čísla za RJ45 a vlastní tvar
+      zásuvky), optický kabel (`link: {medium: fiber}`) jako dvojitá čára jiné
+      barvy a volba „Port na tomto zařízení“ (`link.uplink_socket`), kterým
+      vlastním portem je zařízení připojené nahoru.
+- [ ] Později možná: PoE, kabel mezi dvěma zařízeními z „Spoje navíc“ jako
+      obsazený port, optický nebo SFP port WAN u routeru.
 
 ## Fáze 13: Lokality a detail zařízení ✅
 

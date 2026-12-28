@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanPorts, cleanSocket, pinOf, portPlan, portPlans, socketChoices, socketEnds, socketOf, socketRows } from '../src/lib/sockets.js';
+import {
+  cleanPorts, cleanSocket, cleanUplinkSocket, pinOf, portPlan, portPlans, socketBlocks, socketChoices, socketEnds, socketOf, socketRows,
+  uplinkChoices,
+} from '../src/lib/sockets.js';
 
 // the user's real network: Archer AX10 (4 LAN + WAN) and HP 1410 16G (16 ports)
 const home = [
@@ -150,4 +153,54 @@ test('cleanSocket: a number on a cable, else automatic', () => {
   assert.equal(cleanSocket('cable', ''), undefined);
   assert.equal(cleanSocket('wifi', '5'), undefined);
   assert.equal(cleanSocket('cable', '0'), undefined);
+});
+
+// ---------------------------------------------------------------- SFP slots, fiber, link.uplink_socket
+// the same cases as test_fiber_goes_to_sfp_and_copper_to_rj45 and test_uplink_socket in tests/test_config.py
+const rack = (links = {}, ports = { lan: 8, sfp: 2 }) => [
+  { id: 'router', type: 'router', site: 's' }, { id: 'sw', type: 'switch', parent: 'router', ports },
+  { id: 'pc', parent: 'sw' }, { id: 'nas', parent: 'sw' }, { id: 'cam', parent: 'sw' },
+].map((n) => (links[n.id] ? { ...n, link: links[n.id] } : n));
+const seats = (nodes) => {
+  const p = portPlan(nodes[1], nodes);
+  return Object.fromEntries(p.lan.filter((x) => x.id).map((x) => [x.id, x.n]));
+};
+const fiber = { medium: 'fiber' };
+
+test('fiber goes to SFP slots, copper to RJ45, either takes what is left', () => {
+  assert.deepEqual(seats(rack({ nas: fiber })), { router: 1, pc: 2, cam: 3, nas: 9 });
+  assert.deepEqual(seats(rack({ sw: fiber, nas: fiber })), { pc: 1, cam: 2, router: 9, nas: 10 });
+  assert.deepEqual(seats(rack({ sw: fiber, nas: fiber, cam: fiber })), { pc: 1, cam: 2, router: 9, nas: 10 });
+  assert.deepEqual(seats(rack({}, { lan: 1, sfp: 2 })), { router: 1, pc: 2, nas: 3 });
+  const p = portPlan(rack()[1], rack());
+  assert.equal(p.total, 10);
+  assert.deepEqual(p.lan.filter((x) => x.sfp).map((x) => x.n), [9, 10]);
+});
+
+test('uplink_socket: the own end of the uplink', () => {
+  const nodes = rack({ sw: { uplink_socket: 9 }, nas: fiber, pc: { socket: 1 } });
+  assert.deepEqual(seats(nodes), { pc: 1, cam: 2, router: 9, nas: 10 });
+  assert.deepEqual(socketEnds(portPlans(nodes), 'router', 'sw'), { a: null, b: 'lan-9' });
+  // it is taken for the children, and theirs for it
+  assert.ok(!socketChoices(nodes[1], nodes, 'cam').some((c) => c.n === 9));
+  const own = uplinkChoices(nodes[1], nodes);
+  assert.equal(own.length, 9);
+  assert.ok(!own.some((c) => c.n === 1));
+  assert.deepEqual(own.find((c) => c.n === 10), { n: 10, by: null, sfp: true });
+  assert.deepEqual(uplinkChoices(nodes[2], nodes), []);
+  assert.equal(cleanUplinkSocket('cable', '9', { lan: 8, sfp: 2 }), 9);
+  assert.equal(cleanUplinkSocket('cable', '11', { lan: 8, sfp: 2 }), undefined);
+  assert.equal(cleanUplinkSocket('wifi', '9', { lan: 8, sfp: 2 }), undefined);
+  assert.equal(cleanUplinkSocket('cable', '9', undefined), undefined);
+});
+
+test('cleanPorts and socketBlocks with SFP slots', () => {
+  assert.deepEqual(cleanPorts('switch', '8', '', '2'), { lan: 8, sfp: 2 });
+  assert.deepEqual(cleanPorts('switch', '', '', '8'), { lan: 0, sfp: 8 });
+  assert.deepEqual(cleanPorts('switch', '50', '', '9'), { lan: 50, sfp: 2 });
+  const lan = (a, b) => Array.from({ length: a + b }, (_, i) => (i < a ? {} : { sfp: true }));
+  assert.deepEqual(socketBlocks(lan(8, 2)), { rj45: [[0, 8]], sfp: [[8, 10]], stacked: false, rows: 1 });
+  assert.deepEqual(socketBlocks(lan(24, 4)), { rj45: [[0, 8], [8, 16], [16, 24]], sfp: [[24, 26], [26, 28]], stacked: false, rows: 3 });
+  assert.deepEqual(socketBlocks(lan(8, 24)), { rj45: [[0, 8]], sfp: [[8, 16], [16, 24], [24, 32]], stacked: true, rows: 4 });
+  assert.deepEqual(socketBlocks(lan(0, 8)), { rj45: [], sfp: [[0, 8]], stacked: false, rows: 1 });
 });

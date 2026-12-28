@@ -358,3 +358,28 @@ def test_proposal_endpoints_need_admin(tmp_path):
     with TestClient(create_app(Store(tmp_path), start_polling=False)) as c:
         assert c.get("/api/admin/assistant/proposals/x", params={"conversation": "y"}).status_code == 401
         assert c.delete("/api/admin/assistant/proposals/x", params={"conversation": "y"}).status_code == 401
+
+
+# ------------------------------------------------------------------ fiber, SFP slots, the uplink's own socket
+def _fields_of(before, after, nid):
+    ch = next(c for c in proposals.diff(proposals.config_dict(before), proposals.config_dict(after)) if c.get("node") == nid)
+    return {f["field"]: f["to"] for f in ch["fields"]}
+
+
+def test_fiber_and_sfp_can_be_proposed():
+    cfg = parse_config({"version": 2, "sites": [{"id": "s", "name": "S"}], "nodes": [
+        {"id": "a", "type": "switch", "name": "A", "site": "s", "ports": {"lan": 8}},
+        {"id": "b", "type": "switch", "name": "B", "parent": "a", "ports": {"lan": 8}}]})
+
+    def run(base_cfg, *ops):
+        return parse_config(proposals.apply_operations(proposals.config_dict(base_cfg), list(ops)))
+    new = run(cfg, *({"op": "update_node", "id": i, "set": {"ports": {"lan": 8, "sfp": 2}}} for i in "ab"),
+              {"op": "move_node", "id": "b", "link": {"medium": "fiber", "socket": 9, "uplink_socket": 10}},
+              {"op": "add_link", "a": "a", "b": "b", "kind": "cable", "medium": "fiber"})
+    assert _fields_of(cfg, new, "b") == {"link.kind": "cable", "link.medium": "fiber", "link.socket": 9, "link.uplink_socket": 10,
+                                         "ports.sfp": 2}
+    links = [c for c in proposals.diff(proposals.config_dict(cfg), proposals.config_dict(new)) if c["kind"] == "add_link"]
+    assert links == [{"kind": "add_link", "a": "a", "b": "b", "link": "fiber"}]
+    # Wi-Fi has no medium and no sockets
+    link = run(new, {"op": "move_node", "id": "b", "link": {"kind": "wifi"}}).node_map()["b"].link
+    assert (link.kind, link.medium, link.socket, link.uplink_socket) == ("wifi", None, None, None)

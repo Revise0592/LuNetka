@@ -288,10 +288,12 @@ def _socket(ix: Index, c: dict) -> int | None:
         return None
     no = c.get("port_no")
     p = ix.nodes[c["parent"]["node"]]
-    lan = (p.get("ports") or {}).get("lan") or 0
+    ports = p.get("ports") or {}
+    lan = (ports.get("lan") or 0) + (ports.get("sfp") or 0)
     if not isinstance(no, int) or not 1 <= no <= lan:
         return None
     taken = {(n.get("link") or {}).get("socket") for n in ix.nodes.values() if n.get("parent") == p["id"]}
+    taken.add((p.get("link") or {}).get("uplink_socket"))
     return None if no in taken else no
 
 

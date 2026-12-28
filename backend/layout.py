@@ -10,40 +10,57 @@ def _kind(n: Node) -> str:
     return n.link.kind if n.link else "cable"
 
 
+def _fiber(n: Node) -> bool:
+    return bool(n.link and n.link.medium == "fiber")
+
+
 def assign_sockets(cfg: Config) -> dict[str, int]:
-    """LAN socket of every cable child of a device with a port count: {child id: n}.
-    The same rules as `portPlan` in frontend/src/lib/sockets.js:
-    1. children with `link.socket` take that socket;
-    2. the device's own uplink (switch / AP, or a router without a WAN port)
-       takes the lowest socket left;
+    """Socket of every cable child of a device with a port count: {child id: n}.
+    Sockets 1..lan are RJ45, the `sfp` ones follow. The same rules as `portPlan` in
+    frontend/src/lib/sockets.js:
+    1. the device's own uplink takes its `link.uplink_socket`, children with
+       `link.socket` take that socket;
+    2. an uplink without one (switch / AP, or a router without a WAN port) takes the
+       lowest socket left;
     3. the other cable children fill the free sockets in config order; those
-       that do not fit get none (the "+N" on the card)."""
+       that do not fit get none (the "+N" on the card).
+    In 2 and 3 a fiber cable looks for a free SFP slot first and a copper one for a
+    free RJ45 port; when there is none, either takes what is left (a copper module or
+    a DAC cable in an SFP slot, a media converter)."""
     out: dict[str, int] = {}
     for d in cfg.nodes:
         if d.ports is None or d.type not in PORT_TYPES:
             continue
-        total = min(MAX_LAN_PORTS, d.ports.lan)
+        total = min(MAX_LAN_PORTS, d.ports.total)
         kids = [c for c in cfg.nodes if c.parent == d.id and c.id != d.id and _kind(c) in WIRED]
         used: set[int] = set()
+
+        def free(fiber: bool) -> int | None:
+            left = [i for i in range(1, total + 1) if i not in used]
+            return next((i for i in left if (i > d.ports.lan) == fiber), left[0] if left else None)
+
+        uplink = bool(d.parent) and _kind(d) in WIRED
+        own = d.link.uplink_socket if uplink and d.link else None
+        if own and own <= total:
+            used.add(own)
+            uplink = False
         for c in kids:
             s = c.link.socket if c.link and _kind(c) == "cable" else None
             if s and s <= total and s not in used:
                 used.add(s)
                 out[c.id] = s
-        if d.parent and _kind(d) in WIRED and not (d.type == "router" and d.ports.wan):
-            free = next((i for i in range(1, total + 1) if i not in used), None)
-            if free:
-                used.add(free)
-        nxt = 1
+        if uplink and not (d.type == "router" and d.ports.wan):
+            s = free(_fiber(d))
+            if s:
+                used.add(s)
         for c in kids:
             if c.id in out:
                 continue
-            while nxt in used:
-                nxt += 1
-            if nxt > total:
+            s = free(_fiber(c))
+            if s is None:
                 break
-            used.add(nxt)
-            out[c.id] = nxt
+            used.add(s)
+            out[c.id] = s
     return out
 
 
@@ -88,9 +105,11 @@ def build_view(cfg: Config) -> dict:
             link = n.link
             edges.append({"a": n.parent, "b": n.id,
                           "kind": link.kind if link else "cable",
-                          "label": link.label if link else None})
+                          "label": link.label if link else None,
+                          **({"medium": link.medium} if link and link.medium else {})})
     for ln in cfg.links:
-        edges.append({"a": ln.a, "b": ln.b, "kind": ln.kind, "label": ln.label})
+        edges.append({"a": ln.a, "b": ln.b, "kind": ln.kind, "label": ln.label,
+                      **({"medium": ln.medium} if ln.medium else {})})
     return {"sites": sites, "edges": edges}
 
 

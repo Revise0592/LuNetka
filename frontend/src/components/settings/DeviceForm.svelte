@@ -1,8 +1,9 @@
 <script>
   import { t } from '../../lib/i18n.svelte.js';
   import { DEVICE_TYPES } from '../../lib/wizard.js';
-  import { MAX_LAN_PORTS, MAX_WAN_PORTS, PORT_TYPES, socketChoices } from '../../lib/sockets.js';
+  import { MAX_LAN_PORTS, MAX_WAN_PORTS, PORT_TYPES, cleanPorts, socketChoices, uplinkChoices } from '../../lib/sockets.js';
   import { cleanMonitor, defaultParent, descendants, isAlwaysOn, isDynamicIp, mayLeave, monitorProblem, NO_CHECK_TYPES, siteOf } from '../../lib/editing.js';
+  import { LINK_LOOKS, linkLook, lookFields } from '../../lib/links.js';
   import { cleanMacInput } from '../../lib/mac.js';
   import MonitorFields from './MonitorFields.svelte';
   import TestButton from '../TestButton.svelte';
@@ -38,6 +39,10 @@
   // its LAN ports (link.socket); empty = the next free port, as before
   const parentNode = $derived(nodes.find((n) => n.id === node.parent) || null);
   const sockets = $derived((node.link?.kind || 'cable') === 'cable' ? socketChoices(parentNode, nodes, node.id) : []);
+  // "Port on this device": the socket of its own the cable to the parent is in (link.uplink_socket)
+  const ownSockets = $derived(uplinkChoices({ ...node, ports: cleanPorts(node.type, node.ports?.lan, node.ports?.wan, node.ports?.sfp) }, nodes));
+  const portText = (c) => (c.by ? t('settings.link_socket_now', { n: c.n, name: nameIn(c.by) }) : t('settings.link_socket_n', { n: c.n }))
+    + (c.sfp ? ' · SFP' : '');
   const nameIn = (id) => nodes.find((n) => n.id === id)?.name || id;
   // a pin that no longer fits (other parent, Wi-Fi, port taken) goes back to automatic
   $effect(() => {
@@ -75,8 +80,9 @@
   {#if node.parent}
     <div class="grid2">
       <label class="field"><span>{t('wizard.site.link')}</span>
-        <select class="input" bind:value={node.link.kind}>
-          {#each ['cable', 'wifi', 'internet', 'tailscale'] as k (k)}<option value={k}>{t(`link.${k}`)}</option>{/each}
+        <select class="input" value={linkLook(node.link)}
+          onchange={(e) => Object.assign(node.link, lookFields(e.currentTarget.value))}>
+          {#each LINK_LOOKS as k (k)}<option value={k}>{t(`link.${k}`)}</option>{/each}
         </select></label>
       <label class="field"><span>{t('settings.link_label')}</span>
         <input class="input" bind:value={node.link.label} placeholder="1 Gbit" />
@@ -87,10 +93,18 @@
         <select class="input" bind:value={node.link.socket}>
           <option value="">{t('settings.link_socket_auto')}</option>
           {#each sockets as c (c.n)}
-            <option value={c.n}>{c.by ? t('settings.link_socket_now', { n: c.n, name: nameIn(c.by) }) : t('settings.link_socket_n', { n: c.n })}</option>
+            <option value={c.n}>{portText(c)}</option>
           {/each}
         </select>
         <small>{t('settings.link_socket_hint')}</small></label>
+    {/if}
+    {#if ownSockets.length}
+      <label class="field"><span>{t('settings.uplink_socket')}</span>
+        <select class="input" value={String(node.link.uplink_socket ?? '')} onchange={(e) => { node.link.uplink_socket = e.currentTarget.value; }}>
+          <option value="">{t('settings.uplink_socket_auto')}</option>
+          {#each ownSockets as c (c.n)}<option value={String(c.n)}>{portText(c)}</option>{/each}
+        </select>
+        <small>{t('settings.uplink_socket_hint')}</small></label>
     {/if}
     {#if snmpSide}
       <label class="field"><span>{t('settings.link_port')}</span>
@@ -110,8 +124,11 @@
   {#if PORT_TYPES.includes(node.type)}
     <div class="grid2">
       <label class="field"><span>{t('settings.ports_lan')}</span>
-        <input class="input" type="number" min="1" max={MAX_LAN_PORTS} step="1" inputmode="numeric"
+        <input class="input" type="number" min="0" max={MAX_LAN_PORTS} step="1" inputmode="numeric"
           bind:value={node.ports.lan} placeholder={node.type === 'switch' ? '8' : '4'} /></label>
+      <label class="field"><span>{t('settings.ports_sfp')}</span>
+        <input class="input" type="number" min="0" max={MAX_LAN_PORTS} step="1" inputmode="numeric"
+          bind:value={node.ports.sfp} placeholder="0" /></label>
       {#if node.type === 'router'}
         <label class="field"><span>{t('settings.ports_wan')}</span>
           <input class="input" type="number" min="0" max={MAX_WAN_PORTS} step="1" inputmode="numeric"

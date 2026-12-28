@@ -2,6 +2,8 @@
 // sockets on the device's card. Pure helpers, tested with `npm test`.
 // (`ports.js` is the open-port scan; this is the physical ports.)
 
+import { linkLook } from './links.js';
+
 /** Device types that can have a port count; only a router has WAN ports (backend/schema.py). */
 export const PORT_TYPES = ['router', 'switch', 'ap'];
 export const MAX_LAN_PORTS = 52;
@@ -16,54 +18,69 @@ const wired = (kind) => kind === 'cable' || kind === 'internet';
  * device has no port count (the card is drawn as before). The same rules as
  * `assign_sockets` in backend/layout.py:
  *
- * - Cable children with a pinned socket (`link.socket`) take it.
- * - The device's own uplink (a cable or internet link to its parent) goes into
+ * - The sockets are numbered 1..lan (RJ45), then the SFP slots (`ports.sfp`, marked `sfp: true`).
+ * - The device's own uplink takes its `link.uplink_socket`, cable children with a
+ *   pinned socket (`link.socket`) take that one.
+ * - An uplink without a pin (a cable or internet link to its parent) goes into
  *   the first WAN port of a router (drawn on the card's top edge); on a switch or
  *   AP, or a router without a WAN port, it takes the lowest LAN port left, which
  *   is port 1 unless a child is pinned there.
+ * - Without a pin a fiber cable looks for a free SFP slot first, a copper one for a free
+ *   RJ45 port; when there is none, either takes what is left.
  * - The other cable children fill the free LAN ports in config order; those that
  *   do not fit end up in `over`. A pin the backend would refuse (out of range,
  *   taken) is treated as no pin.
  * - Wi-Fi children go to the antenna (`wifi`); Tailscale children take no port.
  *
  * nodes: {id: node} or [node]
- * → {lan: [{n, id, up, pinned}], wan: [{n, id, up}], total, used, free, over: [id], wifi: [id], up: 'wan'|'lan'|null}
+ * → {lan: [{n, id, up, pinned, sfp?}], wan: [{n, id, up}], total, used, free, over: [id], wifi: [id], up: 'wan'|'lan'|null}
  */
 export function portPlan(node, nodes) {
   if (!node?.ports || !PORT_TYPES.includes(node.type)) return null;
-  const total = Math.max(0, Math.min(MAX_LAN_PORTS, Number(node.ports.lan) || 0));
+  const rj45 = Math.max(0, Math.min(MAX_LAN_PORTS, Number(node.ports.lan) || 0));
+  const total = Math.max(rj45, Math.min(MAX_LAN_PORTS, rj45 + (Number(node.ports.sfp) || 0)));
   if (!total) return null;
   const wanCount = node.type === 'router' ? Math.max(0, Math.min(MAX_WAN_PORTS, Number(node.ports.wan) || 0)) : 0;
-  const lan = Array.from({ length: total }, (_, i) => ({ n: i + 1, id: null, up: false, pinned: false }));
+  const lan = Array.from({ length: total }, (_, i) => ({ n: i + 1, id: null, up: false, pinned: false, ...(i >= rj45 ? { sfp: true } : {}) }));
   const wan = Array.from({ length: wanCount }, (_, i) => ({ n: i + 1, id: null, up: false }));
 
   const list = Array.isArray(nodes) ? nodes : Object.values(nodes || {});
   const kids = list.filter((c) => c && c.parent === node.id && c.id !== node.id);
   const cables = kids.filter((c) => wired(kindOf(c)));
   const placed = new Set();
+  const freeFor = (n) => {
+    const left = lan.filter((x) => !x.id);
+    return left.find((x) => !!x.sfp === (linkLook(n.link) === 'fiber')) || left[0] || null;
+  };
+
+  let up = null;
+  const uplink = !!node.parent && wired(kindOf(node));
+  const own = uplink ? lan[uplinkPinOf(node) - 1] : null;
+  if (own) {
+    Object.assign(own, { id: node.parent, up: true, pinned: true });
+    up = 'lan';
+  }
   for (const c of cables) {
     const s = pinOf(c);
     if (s && s <= total && !lan[s - 1].id) {
-      lan[s - 1] = { n: s, id: c.id, up: false, pinned: true };
+      Object.assign(lan[s - 1], { id: c.id, pinned: true });
       placed.add(c.id);
     }
   }
 
-  let up = null;
-  if (node.parent && wired(kindOf(node))) {
+  if (uplink && !up) {
     if (wan.length) { wan[0] = { n: 1, id: node.parent, up: true }; up = 'wan'; }
     else {
-      const free = lan.find((x) => !x.id);
+      const free = freeFor(node);
       if (free) { free.id = node.parent; free.up = true; up = 'lan'; }
     }
   }
 
   const over = [];
-  let next = 0;
   for (const c of cables) {
     if (placed.has(c.id)) continue;
-    while (next < lan.length && lan[next].id) next++;
-    if (next < lan.length) lan[next].id = c.id;
+    const free = freeFor(c);
+    if (free) free.id = c.id;
     else over.push(c.id);
   }
   const wifi = kids.filter((c) => kindOf(c) === 'wifi').map((c) => c.id);
@@ -78,6 +95,13 @@ export function pinOf(n) {
   return Number.isFinite(s) && s >= 1 ? s : null;
 }
 
+/** The device's own socket its uplink is pinned to (`link.uplink_socket`), or null. */
+export function uplinkPinOf(n) {
+  if (!wired(kindOf(n))) return null;
+  const s = Math.trunc(Number(n?.link?.uplink_socket));
+  return Number.isFinite(s) && s >= 1 ? s : null;
+}
+
 /** The LAN socket `childId` sits in on `plan`'s device, or null. */
 export function socketOf(plan, childId) {
   return plan?.lan.find((x) => x.id === childId && !x.up)?.n ?? null;
@@ -86,7 +110,7 @@ export function socketOf(plan, childId) {
 /**
  * Choices for the "Port on <parent>" select in the device form: every LAN port
  * of `parent` that no other cable child is pinned to, so the current pin stays
- * listed. → [{n, by}] where `by` is the device placed there automatically now
+ * listed. → [{n, by, sfp?}] where `by` is the device placed there automatically now
  * (an unpinned child or the uplink; it moves when this port is picked), or [] when
  * the parent has no port count.
  */
@@ -95,7 +119,19 @@ export function socketChoices(parent, nodes, childId) {
   const list = (Array.isArray(nodes) ? nodes : Object.values(nodes || {})).filter((c) => c?.id !== childId);
   const plan = portPlan(parent, list);
   if (!plan) return [];
-  return plan.lan.filter((x) => !x.pinned).map((x) => ({ n: x.n, by: x.id }));
+  return choicesOf(plan);
+}
+
+const choicesOf = (plan) => plan.lan.filter((x) => !x.pinned).map((x) => ({ n: x.n, by: x.id, ...(x.sfp ? { sfp: true } : {}) }));
+
+/**
+ * Choices for "Port on this device" (`link.uplink_socket`): the device's own ports that no
+ * child is pinned to; [] without a port count or a wired uplink. `node` may be a form copy.
+ */
+export function uplinkChoices(node, nodes) {
+  if (!node?.parent || !wired(kindOf(node))) return [];
+  const plan = portPlan({ ...node, parent: null }, nodes);
+  return plan ? choicesOf(plan) : [];
 }
 
 /** Port plans of every device that has a port count: {id: plan}. */
@@ -140,6 +176,33 @@ export function socketRows(count, per = 8) {
   return Array.from({ length: rows }, (_, i) => [i * size, Math.min(count, (i + 1) * size)]);
 }
 
+/**
+ * How the sockets are laid out on the card: rows of RJ45 ports and of SFP slots as [from, to]
+ * index ranges into plan.lan. The SFP slots stand to the right of the RJ45 rows, as on a real
+ * switch; when that would make them taller than three rows they go above (`stacked`).
+ * rows = the height of the whole block in rows.
+ */
+export function socketBlocks(lan) {
+  const rj45 = lan.filter((x) => !x.sfp).length;
+  const count = lan.length - rj45;
+  const left = socketRows(rj45);
+  const cols = left.length ? left[0][1] - left[0][0] : 0;
+  let sfp = socketRows(count, Math.max(2, Math.min(8, 10 - cols)));
+  const stacked = !!rj45 && sfp.length > Math.max(3, left.length);
+  if (stacked) sfp = socketRows(count);
+  return {
+    rj45: left, sfp: sfp.map(([a, b]) => [a + rj45, b + rj45]), stacked,
+    rows: stacked ? left.length + sfp.length : Math.max(left.length, sfp.length),
+  };
+}
+
+/** Form value → config `link.uplink_socket`: only on a wired link, within the device's own ports. */
+export function cleanUplinkSocket(kind, value, ports) {
+  if (!wired(kind || 'cable') || !String(value ?? '').trim()) return undefined;
+  const s = Math.trunc(Number(value));
+  return Number.isFinite(s) && s >= 1 && s <= (ports?.lan || 0) + (ports?.sfp || 0) ? s : undefined;
+}
+
 /** Form value → config `link.socket`: a port number, or undefined (automatic). */
 export function cleanSocket(kind, value) {
   if ((kind || 'cable') !== 'cable') return undefined;
@@ -147,12 +210,15 @@ export function cleanSocket(kind, value) {
   return String(value ?? '').trim() && Number.isFinite(s) && s >= 1 && s <= MAX_LAN_PORTS ? s : undefined;
 }
 
-/** Form value → config value: {lan, wan?} or undefined (no port count / wrong type). */
-export function cleanPorts(type, lan, wan) {
+/** Form value → config value: {lan, sfp?, wan?} or undefined (no port count / wrong type). */
+export function cleanPorts(type, lan, wan, sfp) {
   if (!PORT_TYPES.includes(type)) return undefined;
-  const l = Math.trunc(Number(lan));
-  if (!String(lan ?? '').trim() || !Number.isFinite(l) || l < 1) return undefined;
-  const out = { lan: Math.min(MAX_LAN_PORTS, l) };
+  const count = (v) => Math.max(0, Math.min(MAX_LAN_PORTS, Math.trunc(Number(v)) || 0));
+  const l = count(lan);
+  const f = Math.min(count(sfp), MAX_LAN_PORTS - l);
+  if (!l && !f) return undefined;
+  const out = { lan: l };
+  if (f) out.sfp = f;
   const w = Math.trunc(Number(wan));
   if (type === 'router' && Number.isFinite(w) && w > 0) out.wan = Math.min(MAX_WAN_PORTS, w);
   return out;

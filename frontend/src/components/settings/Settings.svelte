@@ -1,4 +1,5 @@
 <script>
+  import { LINK_LOOKS, linkLook, lookFields } from '../../lib/links.js';
   import { stateOf } from '../../lib/absence.js';
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
@@ -299,9 +300,9 @@
     return {
       ...structuredClone($state.snapshot(n)),
       parent: n.parent || '', site: n.site || '', address: n.address || '', meta: n.meta || '', tailscale: n.tailscale || '', mac: n.mac || '',
-      link: { kind: n.link?.kind || 'cable', label: n.link?.label || '', port: n.link?.port || '', socket: n.link?.socket ?? '' },
+      link: { kind: n.link?.kind || 'cable', medium: n.link?.medium, uplink_socket: n.link?.uplink_socket ?? '', label: n.link?.label || '', port: n.link?.port || '', socket: n.link?.socket ?? '' },
       monitor, fieldRows: Object.entries(n.fields || {}), loc: formSite(draft.nodes, n),
-      ports: { lan: n.ports?.lan ?? '', wan: n.ports?.wan ?? '' },
+      ports: { lan: n.ports?.lan ?? '', sfp: n.ports?.sfp || '', wan: n.ports?.wan ?? '' },
     };
   }
 
@@ -392,7 +393,7 @@
     try {
       const payload = $state.snapshot(draft);
       const at = edits;
-      payload.links = payload.links.map((l) => (l.label ? l : { a: l.a, b: l.b, kind: l.kind }));
+      payload.links = payload.links.map((l) => (l.label ? l : { ...l, label: undefined }));
       payload.alerts = cleanAlerts(payload.alerts, payload.nodes);
       // saved elsewhere since this draft was loaded (a rename from the map, another tab)?
       const now = await api.adminConfig().catch(() => null);
@@ -682,8 +683,8 @@
           <select class="input" bind:value={l.a} onchange={changed}>{#each draft.nodes as n (n.id)}<option value={n.id}>{n.name}</option>{/each}</select>
           <span>↔</span>
           <select class="input" bind:value={l.b} onchange={changed}>{#each draft.nodes as n (n.id)}<option value={n.id}>{n.name}</option>{/each}</select>
-          <select class="input" bind:value={l.kind} onchange={changed}>
-            {#each ['cable', 'wifi', 'internet', 'tailscale'] as k (k)}<option value={k}>{t(`link.${k}`)}</option>{/each}
+          <select class="input" value={linkLook(l)} onchange={(e) => { Object.assign(l, lookFields(e.currentTarget.value)); changed(); }}>
+            {#each LINK_LOOKS as k (k)}<option value={k}>{t(`link.${k}`)}</option>{/each}
           </select>
           <input class="input" bind:value={l.label} oninput={changed} placeholder={t('settings.link_label')} />
           <button class="btn link" type="button" aria-label={t('common.remove')} title={t('common.remove')} onclick={() => { draft.links.splice(i, 1); changed(); }}>×</button>

@@ -217,7 +217,7 @@ def slow_links(cfg: Config, status: dict[str, dict], **_) -> list[Finding]:
 
 
 def port_overflow(cfg: Config, **_) -> list[Finding]:
-    """More cable devices than a router / switch / AP has LAN ports (the "+N" on
+    """More cable devices than a router / switch / AP has ports (the "+N" on
     its card): the count is wrong or something is plugged in elsewhere."""
     sockets = assign_sockets(cfg)
     out = []
@@ -227,7 +227,7 @@ def port_overflow(cfg: Config, **_) -> list[Finding]:
         kids = [c for c in cfg.nodes if c.parent == d.id and c.id != d.id and _kind(c) in ("cable", "internet")]
         over = [c.id for c in kids if c.id not in sockets]
         if over:
-            out.append(finding("port_overflow", "warning", [d.id, *over], ports=d.ports.lan,
+            out.append(finding("port_overflow", "warning", [d.id, *over], ports=d.ports.total,
                                cables=len(kids), over=len(over)))
     return out
 

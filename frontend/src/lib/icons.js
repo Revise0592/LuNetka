@@ -23,6 +23,7 @@ export const NODE_ICONS = {
 
 export const LINK_ICONS = {
   cable:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="8" width="12" height="10" rx="1.5"/><path d="M9 8V5h6v3M9 18v2.5M15 18v2.5M9.5 11v3M12 11v3M14.5 11v3"/></svg>',
+  fiber:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
   wifi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 10a10 10 0 0114 0M8 13a6 6 0 018 0"/><circle cx="12" cy="16.5" r="1.3" fill="currentColor" stroke="none"/></svg>',
   internet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 18c-2.5-3-2.5-9 0-12M18 18c2.5-3 2.5-9 0-12"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>',
   tailscale:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="7" r="2"/><circle cx="12" cy="7" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="6" cy="13" r="2"/><circle cx="12" cy="13" r="2"/><circle cx="18" cy="13" r="2"/></svg>'

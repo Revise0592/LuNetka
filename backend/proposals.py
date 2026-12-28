@@ -18,13 +18,14 @@ Operations (`op` plus the fields below):
                  tailscale, monitor (whole object), ports, fields, hub, snmp, iperf3,
                  always_on, dynamic_ip, may_leave (null = by the type)
     move_node    id, parent? (id | null = top of its location), site?, link?
-                 {kind, socket, label, port} merged into the current link (null
-                 removes a key). A new parent or a non-cable kind drops the old socket.
+                 {kind, medium, socket, uplink_socket, label, port} merged into the current link (null
+                 removes a key). A new parent or a non-cable kind drops the old socket,
+                 a non-cable kind also the medium and (Wi-Fi, Tailscale) the uplink socket.
     remove_node  id, children?: "move_up" (default: they take its place) | "remove"
                  (deleted with it). Extra links to removed devices go too.
     add_site     site: {id?, name, position?}
     update_site  id, set: {name, position, width}
-    add_link     a, b, kind?, label?        an extra link (typically Tailscale)
+    add_link     a, b, kind?, medium?, label?        an extra link (typically Tailscale)
     remove_link  a, b                       either direction
 
 Out of scope on purpose: alerts, integrations, title, language, refresh, deleting
@@ -60,7 +61,7 @@ NODE_FIELDS = ("id", "name", "type", "parent", "site", "address", "link", "monit
                "ports", "fields", "hub", "snmp", "iperf3", "always_on", "dynamic_ip", "may_leave")
 UPDATE_FIELDS = ("name", "type", "address", "meta", "mac", "tailscale", "monitor", "ports", "fields", "hub",
                  "snmp", "iperf3", "always_on", "dynamic_ip", "may_leave")
-LINK_FIELDS = ("kind", "socket", "label", "port")
+LINK_FIELDS = ("kind", "medium", "socket", "uplink_socket", "label", "port")
 SITE_FIELDS = ("id", "name", "position")
 SITE_UPDATE_FIELDS = ("name", "position", "width")
 
@@ -198,6 +199,10 @@ def apply_operations(base: dict, ops: Any) -> dict:
                 _set(link, given)
                 if "socket" not in given and (new_parent or link.get("kind", "cable") != "cable"):
                     link.pop("socket", None)  # the socket belonged to the old parent / a cable
+                if "medium" not in given and link.get("kind", "cable") != "cable":
+                    link.pop("medium", None)
+                if "uplink_socket" not in given and link.get("kind", "cable") not in ("cable", "internet"):
+                    link.pop("uplink_socket", None)
                 if link:
                     n["link"] = link
                 else:
@@ -246,8 +251,9 @@ def apply_operations(base: dict, ops: Any) -> dict:
                 node(op.get("a"), i)
                 node(op.get("b"), i)
                 ln = {"a": op["a"], "b": op["b"], "kind": op.get("kind") or "tailscale"}
-                if op.get("label"):
-                    ln["label"] = op["label"]
+                for k in ("medium", "label"):
+                    if op.get(k):
+                        ln[k] = op[k]
                 links.append(ln)
             elif kind == "remove_link":
                 pair = {op.get("a"), op.get("b")}
@@ -319,7 +325,7 @@ def diff(old: dict, new: dict) -> list[dict]:
             link = n.get("link") or {}
             out.append({"kind": "add_node", "node": nid, "name": n.get("name"), "type": n.get("type"),
                         "address": n.get("address"), "parent": n.get("parent"), "site": n.get("site"),
-                        "link": link.get("kind", "cable"), "socket": link.get("socket"),
+                        "link": link.get("medium") or link.get("kind", "cable"), "socket": link.get("socket"),
                         "monitor": (n.get("monitor") or {}).get("type")})
     for nid, n in nn.items():
         if nid in on and on[nid] != n:
@@ -328,7 +334,7 @@ def diff(old: dict, new: dict) -> list[dict]:
     for nid, n in on.items():
         if nid not in nn:
             out.append({"kind": "remove_node", "node": nid, "name": n.get("name")})
-    key = lambda ln: (ln["a"], ln["b"], ln.get("kind", "cable"))  # noqa: E731
+    key = lambda ln: (ln["a"], ln["b"], ln.get("medium") or ln.get("kind", "cable"))  # noqa: E731
     ol, nl = {key(x) for x in old.get("links", [])}, {key(x) for x in new.get("links", [])}
     out += [{"kind": "add_link", "a": a, "b": b, "link": k} for a, b, k in sorted(nl - ol)]
     out += [{"kind": "remove_link", "a": a, "b": b, "link": k} for a, b, k in sorted(ol - nl)]

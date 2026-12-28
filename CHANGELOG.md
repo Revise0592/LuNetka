@@ -80,7 +80,7 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 | `frontend/src/components/setup/*` | First-run wizard |
 | `frontend/src/components/settings/*` | Settings editor (devices, sites, links, general + backup, integrations, password) |
 | `frontend/src/components/discover/*` | LAN scan, client lists, the review grouped by suggested parent (`FoundReview`), Tailscale list (reused by the wizard and Settings) |
-| `frontend/src/lib/*` | API client, i18n, pure helpers (`wizard.js`, `editing.js`, `discover.js`, `tailnet.js`, `flow.js`, `ids.js`, `history.js`, `ports.js`, `sites.js` location cards, `access.js` login / reset-code helpers, `mac.js`, `rename.js`, `proposals.js` AI change cards and draft loading, `zoom.js` map zoom and pan, `netlog.js` change log read/unread, filters, day groups, folding, `summary.js` weekly summary tiles and notes, `devices.js` the device list's groups, deep link and request queue) tested with `node --test` |
+| `frontend/src/lib/*` | API client, i18n, pure helpers (`wizard.js`, `editing.js`, `discover.js`, `tailnet.js`, `flow.js`, `ids.js`, `history.js`, `ports.js`, `sites.js` location cards, `sockets.js` ports on the cards, `links.js` link looks (copper / fiber / …), `access.js` login / reset-code helpers, `mac.js`, `rename.js`, `proposals.js` AI change cards and draft loading, `zoom.js` map zoom and pan, `netlog.js` change log read/unread, filters, day groups, folding, `summary.js` weekly summary tiles and notes, `devices.js` the device list's groups, deep link and request queue) tested with `node --test` |
 | `website/`, `tools/website/` | The site `lunetka.com` in 12 languages: static pages generated from `page.html` + `strings/<lang>.json` by `build.py`, checked by `check.py` (also in pytest); `shots.mjs` + `demo_server.py` retake the screenshots per language (see `website/README.md`) |
 | `tools/release_notes.py` | GitHub release text of a `v*` tag from `CHANGELOG.md` (the version entry's summary + every entry title since the previous tag), used by `release.yml` and `macos.yml` |
 | `macos/` | The macOS app: Swift/AppKit shell (`Sources/LuNetka`: map window, menu-bar extra, backend supervision, data import), `launcher.py` (uvicorn + parent watchdog), `build.sh` (bundled Python 3.12 and iperf3, checks, signing, `.dmg`), icons and en/cs strings |
@@ -100,7 +100,51 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-24 02:12: Ideas: Tailscale in the Home Assistant app must be solved (this commit)
+## 2026-12-28 10:45: SFP ports and fiber cables (this commit)
+
+**What**
+- **SFP ports.** A router, switch or access point has a number of SFP ports next to its RJ45 ones:
+  `ports: {lan: 8, sfp: 2}`. They are numbered after the RJ45 ports (9 and 10 here), are drawn
+  as flat slots to the right of the jacks and marked "SFP" in the port pickers, tooltips and the
+  device detail. `lan: 0` is allowed for a switch that has only SFP ports; lan + sfp is 1 to 52.
+- **Fiber.** The connection of a device and an extra link can be "fiber (optical)":
+  `medium: fiber` on a link of kind `cable`. On the map it is a double line in its own color,
+  with its own icon and an entry in the legend. "cable (RJ45)" is now called "cable (copper)".
+- **Port on this device** (`link.uplink_socket`): which of its own ports a switch is connected
+  through. Until now the uplink always took the lowest free port.
+- Without a chosen port a fiber cable looks for a free SFP port first and a copper one for a
+  free RJ45 port; when there is none, either takes what is left.
+- The AI assistant can propose all three; the change log names fiber in "link changed"; the
+  device search accepts SFP port numbers from switches.
+- Map lines no longer animate their shape when the layout changes, only opacity and width.
+
+**Why.** A user asked to tell RJ45 from SFP ("a switch with 8 RJ45 + 2 SFP") and fiber from
+copper, preferably by color.
+- `medium` on a cable instead of a new link kind `fiber`: ports, the review, link speeds and the
+  suggested parent all ask "is it a cable?", and a fiber cable is one.
+- Fiber in an RJ45 port and copper in an SFP port are not errors: DAC cables, copper modules and
+  media converters exist.
+- A double line, not only a color, so it can be told apart by people who do not see the color.
+- The line's shape was animated by accident (`transition` on everything); the core of a double
+  line would trail behind its outline.
+- The own port is a separate field, because `link.socket` already means the parent's port.
+
+**Compatibility.** Older configs load unchanged. Older versions refuse unknown fields, so the
+new ones are written only when they are used; a config that uses them does not load in 0.9.13
+or older.
+
+**Verified.** pytest, npm test, check:i18n and the build pass. In the browser on a scratch copy
+with a made-up network: the map (8 + 2, 24 + 4 and 0 + 8 ports), the legend, the device form,
+saving and the written YAML, the detail in Czech, a phone-sized window. Backend and frontend
+seat the cables the same way (the same cases in both test suites).
+
+**Known limitations**
+- A line between two locations still runs straight, behind the cards in its way.
+- An extra link does not take a port, and WAN ports have no SFP variant.
+- A change of the device's own port is not a change log entry.
+- The new texts in the ten languages other than English and Czech were not read by a native speaker.
+
+## 2026-12-24 02:12: Ideas: Tailscale in the Home Assistant app must be solved (`26ab87d`)
 
 **What.** A new item in the priority part of `docs/NAPADY.md`, second after the test on a
 real Home Assistant.

@@ -1,6 +1,6 @@
 // Helpers for the settings editor (pure functions; tested with `npm test`).
 
-import { cleanPorts, cleanSocket } from './sockets.js';
+import { cleanPorts, cleanSocket, cleanUplinkSocket } from './sockets.js';
 import { cleanMacInput } from './mac.js';
 import { ALWAYS_ON_TYPES, DYNAMIC_IP_TYPES, LEAVING_TYPES } from './wizard.js';
 
@@ -80,6 +80,7 @@ export function cleanNode(n) {
     out.parent = n.parent;
     if (n.site) out.site = n.site; // explicit site on a child = shown as root of another tree
     const link = { kind: n.link?.kind || 'cable' };
+    if (link.kind === 'cable' && n.link?.medium) link.medium = n.link.medium;
     if (n.link?.label?.trim()) link.label = n.link.label.trim();
     if (String(n.link?.port ?? '').trim()) link.port = String(n.link.port).trim();
     const socket = cleanSocket(link.kind, n.link?.socket);
@@ -100,8 +101,12 @@ export function cleanNode(n) {
   if (typeof n.dynamic_ip === 'boolean' && !NO_CHECK_TYPES.has(out.type) && n.dynamic_ip !== DYNAMIC_IP_TYPES.includes(out.type)) out.dynamic_ip = n.dynamic_ip;
   if (typeof n.may_leave === 'boolean' && !NO_CHECK_TYPES.has(out.type) && n.may_leave !== leavesByDefault(out)) out.may_leave = n.may_leave;
   // port count: router / switch / AP only, WAN only on a router (dropped when the type changes)
-  const ports = cleanPorts(out.type, n.ports?.lan, n.ports?.wan);
+  const ports = cleanPorts(out.type, n.ports?.lan, n.ports?.wan, n.ports?.sfp);
   if (ports) out.ports = ports;
+  if (out.link) {
+    const own = cleanUplinkSocket(out.link.kind, n.link?.uplink_socket, ports);
+    if (own) out.link.uplink_socket = own;
+  }
   const fields = Object.fromEntries((n.fieldRows || Object.entries(n.fields || {}))
     .map(([k, v]) => [String(k).trim(), String(v ?? '').trim()]).filter(([k]) => k));
   if (Object.keys(fields).length) out.fields = fields;

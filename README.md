@@ -27,9 +27,10 @@ history, its link speed and which ports it has open and what runs on them.
 ![LuNetka map of the built-in demo network: a home site drawn as a tree with link types and speeds, the router and switch showing their ports, devices that are switched off greyed out, a Tailscale group below, and a garden camera open in the side panel with its status, a ping-based link estimate, availability and a 24-hour history with short drops](docs/map-ports.webp)
 
 Each site is its own tree, laid out from the `parent` / `link` of every device.
-Lines show the link type (cable, Wi-Fi, internet / 5G, Tailscale) with its
+Lines show the link type (copper cable, fiber, Wi-Fi, internet / 5G, Tailscale) with its
 label, and the dot on each card is the live status. A router or switch with
-its port count set shows its sockets ("3/4 ports"): cables end in a LAN jack,
+its port count set shows its sockets ("3/4 ports"), RJ45 jacks and SFP slots
+(`ports: {lan: 8, sfp: 2}`): cables end in a LAN jack or a slot,
 the uplink in the WAN jack, Wi-Fi devices at the antenna. The full-width group at
 the bottom is the Tailscale overlay, with links reaching into both sites.
 Measured speeds appear on the links ("≈ 133 Mbit", "5 GHz · ≈ 46.1 Mbit"),

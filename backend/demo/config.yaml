@@ -20,9 +20,11 @@
 #   tailscale (per node, optional) — the device's Tailscale IP or MagicDNS name.
 #            The map then draws a Tailscale line to it and shows its VPN state.
 #            Not needed when `address` already is the Tailscale IP.
-#   ports (router / switch / AP, optional) — {lan: N, wan: M}: drawn as sockets
-#            on the card. link.socket pins a cable to one of them; without it
-#            cables fill the free sockets in order.
+#   ports (router / switch / AP, optional) — {lan: N, sfp: K, wan: M}: drawn as sockets
+#            on the card (lan = RJ45; the SFP slots are numbered after them).
+#            link.socket pins a cable to one of them, link.uplink_socket says which
+#            of its own ports the device is connected through; without them cables
+#            fill the free sockets in order, fiber ones the SFP slots first.
 #   mac (optional) — the device's hardware address, shown with its vendor in
 #            the detail panel. The device search fills it in; for a local
 #            device LuNetka also reads it from the ARP cache by itself.
@@ -47,6 +49,7 @@
 #                                     Omitted = by the type (phone, laptop: yes; the others: no)
 #
 # link.kind: cable | wifi | internet | tailscale
+# link.medium: fiber                 on a cable only; omitted = copper
 
 version: 2
 title: "LuNetka demo"

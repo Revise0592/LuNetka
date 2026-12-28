@@ -129,6 +129,12 @@ def test_topology_edits():
     assert by["node_type_changed"] == {"name": "PC", "from": "desktop", "to": "laptop"}
 
 
+def test_copper_to_fiber_is_a_link_change():
+    out = diff(lambda d: node(d, "pc").__setitem__("link", {"kind": "cable", "medium": "fiber"}))
+    assert kinds(out) == [("link_changed", "pc")]
+    assert out[0]["params"] == {"name": "PC", "from": "cable", "to": "fiber"}
+
+
 def test_socket_pinned_and_released():
     out = diff(lambda d: node(d, "pc").__setitem__("link", {"kind": "cable", "socket": 3}))
     assert kinds(out) == [("socket_changed", "pc")]

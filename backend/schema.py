@@ -16,7 +16,7 @@ import contextlib
 
 from typing import Annotated, Any, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 ID_PATTERN = r"^[a-z0-9][a-z0-9_-]{0,62}$"
 Id = Annotated[str, Field(pattern=ID_PATTERN)]
@@ -27,6 +27,9 @@ NODE_TYPES = (
     "pi", "desktop", "laptop", "phone", "tv", "streamer", "speaker", "printer", "appliance", "tailscale", "other",
 )
 LINK_KINDS = ("cable", "wifi", "internet", "tailscale")
+# what a cable is made of (`link.medium`); omitted = copper. Not a link kind: a fiber cable takes a
+# port, a speed and a place in the review like any other cable, it only looks different.
+CABLE_MEDIA = ("fiber",)
 # device types that can have a port count (`Node.ports`); only a router has WAN ports
 PORT_TYPES = ("router", "switch", "ap")
 # device types that run all the time unless `Node.always_on` says otherwise. The rest is switched
@@ -55,6 +58,7 @@ def normalize_mac(value: Any) -> str | None:
 
 NodeType = Literal[NODE_TYPES]  # type: ignore[valid-type]
 LinkKind = Literal[LINK_KINDS]  # type: ignore[valid-type]
+CableMedium = Literal[CABLE_MEDIA]  # type: ignore[valid-type]
 Language = Literal[LANGUAGES]  # type: ignore[valid-type]
 
 
@@ -119,28 +123,46 @@ TARGET_MONITORS = ("ping", "tailscale", "unifi")
 # ---------------------------------------------------------------- topology
 class Link(_Model):
     kind: LinkKind = "cable"
+    medium: CableMedium | None = None  # only on a cable; None = copper
     label: str | None = None
     # switch port of this link (ifName like "Gi1/0/5", ifDescr, or ifIndex): read
     # over SNMP from the parent if it has `snmp`, else from this node
     port: str | None = Field(default=None, max_length=64)
-    # number of the parent's LAN socket this cable is plugged into (1..parent.ports.lan);
+    # number of the parent's socket this cable is plugged into (1..parent.ports.total);
     # omitted = the next free socket, in config order (see layout.assign_sockets)
     socket: int | None = Field(default=None, ge=1, le=MAX_LAN_PORTS)
+    # the same at this node's own end: the socket of *its* `ports` the uplink is in (a switch
+    # connected through its SFP port); omitted = a router's WAN, else the lowest free socket
+    uplink_socket: int | None = Field(default=None, ge=1, le=MAX_LAN_PORTS)
 
 
 class ExtraLink(_Model):
     a: Id
     b: Id
     kind: LinkKind = "cable"
+    medium: CableMedium | None = None  # only on a cable; None = copper
     label: str | None = None
 
 
 class Ports(_Model):
     """Physical ports of a router / switch / access point, drawn as sockets on its card.
-    `lan` counts every LAN port; on a switch or AP the cable uplink to the parent
+    `lan` counts the RJ45 LAN ports, `sfp` the SFP / SFP+ slots, numbered after them
+    (8 + 2: sockets 1-8 and 9-10); on a switch or AP the cable uplink to the parent
     takes one of them. `wan` (router only) takes the router's own uplink instead."""
-    lan: int = Field(ge=1, le=MAX_LAN_PORTS)
+    lan: int = Field(ge=0, le=MAX_LAN_PORTS)
+    sfp: int | None = Field(default=None, ge=0, le=MAX_LAN_PORTS)  # None = none, left out of the config
     wan: int = Field(default=0, ge=0, le=2)
+
+    @property
+    def total(self) -> int:
+        return self.lan + (self.sfp or 0)
+
+    @model_validator(mode="after")
+    def _count(self) -> "Ports":
+        if not 1 <= self.total <= MAX_LAN_PORTS:
+            raise ValueError(f"lan + sfp must be 1 to {MAX_LAN_PORTS}")
+        self.sfp = self.sfp or None  # 0 is not written either: older versions refuse the field
+        return self
 
 
 class Site(_Model):
@@ -305,9 +327,33 @@ def semantic_issues(cfg: Config) -> list[Issue]:
             if getattr(n, feature) and not n.address:
                 issues.append(Issue("feature_needs_address", f"{p}.{feature}", node=n.id, feature=feature))
 
-    # pinned sockets (link.socket): only on a cable into a parent with a port count,
-    # within its LAN ports, one device per socket
+    # link.medium: only a cable is made of something
+    for i, n in enumerate(cfg.nodes):
+        if n.link and n.link.medium and n.link.kind != "cable":
+            issues.append(Issue("medium_not_cable", f"nodes.{i}.link.medium", node=n.name))
+    for i, ln in enumerate(cfg.links):
+        if ln.medium and ln.kind != "cable":
+            issues.append(Issue("medium_not_cable", f"links.{i}.medium",
+                                node=nodes[ln.a].name if ln.a in nodes else ln.a))
+
+    # pinned sockets: only on a cable into a device with a port count, within its ports,
+    # one cable per socket. First the devices' own ends (link.uplink_socket) ...
     taken: dict[tuple[str, int], str] = {}
+    for i, n in enumerate(cfg.nodes):
+        sock = n.link.uplink_socket if n.link else None
+        if sock is None or not n.parent or n.parent not in nodes:
+            continue
+        p = f"nodes.{i}.link.uplink_socket"
+        who = {"node": n.name, "parent": n.name}  # the port is on the device itself
+        if n.link.kind not in ("cable", "internet"):
+            issues.append(Issue("socket_not_cable", p, node=n.name))
+        elif n.ports is None or n.type not in PORT_TYPES:
+            issues.append(Issue("socket_without_ports", p, **who))
+        elif sock > n.ports.total:
+            issues.append(Issue("socket_out_of_range", p, **who, socket=sock, max=n.ports.total))
+        else:
+            taken[(n.id, sock)] = nodes[n.parent].name
+    # ... then the parents' ends (link.socket)
     for i, n in enumerate(cfg.nodes):
         sock = n.link.socket if n.link else None
         if sock is None or not n.parent or n.parent not in nodes:
@@ -320,8 +366,8 @@ def semantic_issues(cfg: Config) -> list[Issue]:
             issues.append(Issue("socket_not_cable", p, node=n.name))
         elif parent.ports is None or parent.type not in PORT_TYPES:
             issues.append(Issue("socket_without_ports", p, **who))
-        elif sock > parent.ports.lan:
-            issues.append(Issue("socket_out_of_range", p, **who, socket=sock, max=parent.ports.lan))
+        elif sock > parent.ports.total:
+            issues.append(Issue("socket_out_of_range", p, **who, socket=sock, max=parent.ports.total))
         elif (parent.id, sock) in taken:
             issues.append(Issue("socket_taken", p, **who, socket=sock, other=taken[(parent.id, sock)]))
         else:

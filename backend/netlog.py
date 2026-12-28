@@ -148,7 +148,7 @@ def config_entries(old: Config | None, new: Config, source: str | None) -> list[
         if o.parent != n.parent or (not n.parent and o.site != n.site):
             out.append(entry("node_moved", n.id, site, source, **base, from_parent=op, to_parent=np_,
                              from_name=oname, to_name=nname))
-        ok, nk = (o.link.kind if o.link else "cable"), (n.link.kind if n.link else "cable")  # the default
+        ok, nk = _link_look(o), _link_look(n)
         if n.parent and o.parent and ok != nk:
             out.append(entry("link_changed", n.id, site, source, **base, **{"from": ok, "to": nk}))
         os_, ns = (o.link.socket if o.link else None), (n.link.socket if n.link else None)
@@ -161,6 +161,13 @@ def config_entries(old: Config | None, new: Config, source: str | None) -> list[
         if o.id not in new_ids:
             out.append(entry("node_removed", o.id, old.site_of(o.id), source, name=o.name, type=o.type))
     return out
+
+
+def _link_look(n: Node) -> str:
+    """What the link is called in the UI (`link.<code>`): its kind, or "fiber" for a fiber cable."""
+    if n.link is None:
+        return "cable"  # the default
+    return n.link.medium or n.link.kind
 
 
 # ------------------------------------------------------------------ ports

@@ -100,7 +100,27 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 11:06: DHCP server role (this commit)
+## 2026-12-28 11:21: Version 0.9.14 (this commit, tag `v0.9.14`)
+
+**Why.** The user asked for a release: three of the four things a user suggested are done, and
+a search from a real DHCP server can only be tried in that user's network.
+
+**What 0.9.14 contains since 0.9.13**
+- **SFP ports and fiber.** A router, a switch or an access point can have SFP ports next to the
+  RJ45 ones, drawn as slots. A cable can be fiber, with its own look on the map, and a device can
+  say which of its own ports leads to its parent.
+- **Lines between locations** go around the cards in their way instead of behind them.
+- **DHCP server.** The device that hands out IP addresses can be marked. The map shows it, and its
+  detail starts a device search of its network.
+
+**Verified.** pytest, npm test, check:i18n, the build.
+
+**Known limitations.**
+- **Going back:** 0.9.13 and older cannot read a config in which SFP ports, fiber, the device's
+  own port or the DHCP server role were set. Download the config before the update.
+- The search from a DHCP server was not tried in a real network yet.
+
+## 2026-12-28 11:06: DHCP server role (`90629aa`)
 
 **What**
 - A device can be marked as the DHCP server of its network (`dhcp: true`, a checkbox in the

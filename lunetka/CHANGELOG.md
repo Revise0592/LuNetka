@@ -4,6 +4,15 @@ The full history of LuNetka is in
 [CHANGELOG.md](https://github.com/oskar-stierand/LuNetka/blob/main/CHANGELOG.md)
 in the repository.
 
+## 0.9.16
+
+- Every device connected by a cable has a port on the map and while wiring:
+  an RJ45 jack, or an SFP slot for fiber. Nothing has to be set.
+- A NAS can have a port count (LAN and SFP) in its settings.
+- An extra cable between two devices takes a free port on the map.
+- Before going back to 0.9.15 or older, remove the port count of a NAS: older
+  versions refuse such a configuration.
+
 ## 0.9.15
 
 - Wiring on the map: press "Wiring" and drag a device or a cable to another

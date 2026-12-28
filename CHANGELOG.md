@@ -100,7 +100,22 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 12:57: Every device on a cable has a port (this commit)
+## 2026-12-28 15:40: Version 0.9.16 (this commit, tag `v0.9.16`)
+
+**Why.** The user asked for a release with the ports of every cabled device.
+
+**What 0.9.16 contains since 0.9.15**
+- **Every device on a cable has a port** on the map and while wiring: an RJ45 jack, or an SFP slot
+  for fiber, instead of a small circle. Nothing has to be set.
+- **A NAS can have a port count** (LAN and SFP) in its form.
+- **An extra cable** takes a free port on the map and in the detail of a device with a port count.
+
+**Verified.** pytest, npm test, check:i18n and the build with the new version.
+
+**Known limitations.** 0.9.15 and older refuse a configuration in which a NAS has a port count:
+remove the count before going back. Other configurations are not affected.
+
+## 2026-12-28 12:57: Every device on a cable has a port (`3d3f77c`)
 
 **What**
 - Where a cable meets a card without a port count, the map draws a jack (RJ45, or an SFP slot for

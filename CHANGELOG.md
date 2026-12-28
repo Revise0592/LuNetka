@@ -100,7 +100,50 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 15:44: Home Assistant app 0.9.16, the Mac download is 0.9.16 (this commit)
+## 2026-12-28 22:32: A second review of the whole code: bugs listed, ideas for a friendlier UI (this commit)
+
+Only `docs/NAPADY.md` changes; no code.
+
+**What.** Version 0.9.16 was reviewed again, at the user's request, through the eyes of
+a network admin and of a complete beginner. Three new sections at the end of
+`docs/NAPADY.md` (items 65 to 140):
+
+- **E: 36 bugs, not fixed yet**, ranked by harm: monitoring that can stay silent (the
+  Tailscale fallback hides a dead service, one HTTP check on an endless response stops
+  the poll loop, wrong "responding again" for an integration), security and config
+  (a stored token can be sent to a URL typed in the Test form, an import with a wrong
+  `version` loses the topology), the new wiring mode (a replug the schema rejects,
+  untouched cables that change port) and Settings, the wizard and the device search
+  (texts that describe controls which no longer exist, scan results that get lost).
+- **F: 18 proposals for Settings, the wizard and the device search**, with what was seen
+  on screen (a 3,000 px wizard step, a device form with 28 fields at once, five
+  different Save buttons).
+- **G: 22 further ideas** for monitoring, discovery, the config model and the map.
+
+**Why a list and no fixes.** The user asked to find bugs and add ideas; fixing starts
+with the next commit. Each bug says whether it was reproduced by running code or only
+read, so the fixes can start with the certain ones.
+
+**Decisions by the user, recorded in the items.**
+- One save bar, sticky to the bottom edge of the app or browser window (item 101).
+- Open ports of a found device get a plain description **with the port number next to
+  it, always visible**, not in a tooltip and not behind a click (item 112). The first
+  proposal hid the numbers; advanced users need them.
+
+**How it was done.** Four parallel read-only reviews (monitoring, API and security,
+map and wiring, Settings and wizard), about half of the bugs confirmed with one-off
+snippets or a fuzz of `lib/wiring.js` against `backend.schema.parse_config`. The ten
+most serious ones were then read again in the code. The wizard, the map and Settings
+were walked through on a scratch copy with empty data on a spare port; it is stopped
+and its data removed.
+
+**Verified.** `pytest` (755 passed), `npm test`, `npm run check:i18n`, `npm run build`.
+
+**Limitations.** Items marked "čteno" or "podezření" were not reproduced. The usability
+notes come from one walk-through in Czech at 1280 px, not from a phone.
+
+
+## 2026-12-28 15:44: Home Assistant app 0.9.16, the Mac download is 0.9.16 (`0086243`)
 
 **What**
 - `homeassistant/lunetka/`: version 0.9.16 and its changelog; the version list in

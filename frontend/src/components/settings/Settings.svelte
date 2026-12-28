@@ -156,6 +156,7 @@
 
   // opened from the map (see App.svelte `intent`): go straight to the right place
   let findSite = $state(null);
+  let findServer = $state(null); // the DHCP server whose network is searched
   let findStart = $state(null); // the search's first tab ('clients' from the change log)
 
   async function openRequested() {
@@ -183,6 +184,9 @@
       document.querySelector('.box.form input')?.focus();
     } else if (kind === 'find' && site) {
       findIn(site.id);
+    } else if (kind === 'scan') { // a DHCP server's detail: search its network
+      const siteId = siteOf(draft.nodes, id);
+      if (siteId) findIn(siteId, id);
     } else if (kind === 'clients') { // a new device in the change log: the client lists
       findStart = 'clients';
       findIn(null);
@@ -352,13 +356,14 @@
   // scan the network of a location (an empty one gets a proposed tree, see Discover):
   // its router's subnet is suggested first, found devices join it under its router.
   // siteId null = the general search above the cards. The button toggles.
-  async function findIn(siteId) {
+  async function findIn(siteId, server = null) {
     tab = 'devices';
     const again = finding && findSite === siteId;
     finding = false;
     if (again) return;
     await tick();
     findSite = siteId;
+    findServer = server;
     finding = true;
     if (siteId) openCards.add(siteId);
     await tick();
@@ -642,7 +647,7 @@
                 <div class="find-in" data-find={s.id}>
                   <div class="find-head"><b>{t('sites.find_title', { site: s.name })}</b>
                     <button class="btn link small" type="button" onclick={() => (finding = false)}>{t('discover.hide')}</button></div>
-                  <Discover bind:draft site={s.id} onchange={changed} />
+                  <Discover bind:draft site={s.id} server={findServer} onchange={changed} />
                 </div>
               {/if}
               {#if editing && editingId === null && newSiteId === s.id}

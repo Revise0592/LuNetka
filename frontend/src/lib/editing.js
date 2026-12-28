@@ -93,6 +93,7 @@ export function cleanNode(n) {
   const mac = cleanMacInput(n.mac);
   if (mac) out.mac = mac; // an invalid one is blocked in the form (macProblem)
   if (n.hub) out.hub = true;
+  if (n.dhcp && !NO_CHECK_TYPES.has(out.type)) out.dhcp = true;
   // SNMP / iperf3 need an address to talk to
   if (n.snmp && out.address) out.snmp = true;
   if (n.iperf3 && out.address) out.iperf3 = true;

@@ -446,6 +446,9 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
       vlastním portem je zařízení připojené nahoru.
 - [x] **Čáry mezi lokalitami obcházejí karty** (28. 12. 2026): dřív vedly rovně za
       kartami a vypadaly, že končí u zařízení, které jen míjejí.
+- [x] **Role DHCP serveru** (28. 12. 2026, podnět od uživatele): zaškrtávátko u
+      zařízení (`dhcp: true`), štítek na kartě a v detailu tlačítko, které prohledá
+      jeho síť.
 - [ ] Později možná: PoE, kabel mezi dvěma zařízeními z „Spoje navíc“ jako
       obsazený port, optický nebo SFP port WAN u routeru.
 

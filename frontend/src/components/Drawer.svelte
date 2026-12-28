@@ -19,9 +19,10 @@
   // socket: the LAN port of the parent this device's cable is in (null = none / unknown)
   // onback/backLabel: opened from the change log, which shares the right side: "← back" to it
   let { onback = null, backLabel = '', node = null, status = null, parent = null, ports = null, socket = null, mine = false, nameOf = (id) => id, ondone = null,
-    onclose, onedit, onmonitor = null, canEdit = false, onask = null, onrename = null,
+    onclose, onedit, onfind = null, onmonitor = null, canEdit = false, onask = null, onrename = null,
     outages = false, onexplainoutages = null, onaddress = null, onabsence = null } = $props();
   // onabsence(id, body): keep or remove a device long out of the network, null when not logged in
+  // onfind(id): search the network of a DHCP server, null when not logged in
   // onaddress(id, body): the answer to a new IP address, null when not logged in
 
   function onkeydown(e) {
@@ -155,6 +156,12 @@
         <span class="v"><span class="mono">{mac.mac}</span>
           {#if mac.vendor || mac.private}<span class="vendor">{mac.vendor || t('drawer.mac_private')}</span>{/if}</span></div>
     {/if}
+    {#if node.dhcp}
+      <div class="row"><span class="k">{t('drawer.role')}</span><span class="v">{t('drawer.dhcp')}</span></div>
+      {#if onfind}
+        <button class="btn secondary small find" type="button" onclick={() => onfind(node.id)}>{t('drawer.dhcp_find')}</button>
+      {/if}
+    {/if}
     {#if socket && parent}
       <div class="row"><span class="k">{t('drawer.socket')}</span>
         <span class="v">{t('drawer.socket_on', { n: socket, name: parent.name })}</span></div>
@@ -247,6 +254,7 @@
   .sn { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 18px; text-align: right; }
   .v { text-align: right; }
   .mono { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; }
+  .find { margin: 10px 0 4px; width: 100%; }
   .edit { margin-top: 18px; width: 100%; }
   .row.over .k, .row.over .v { color: var(--red); }
   .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; text-align: right; }

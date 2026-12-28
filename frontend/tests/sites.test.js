@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchNode, siteSubnets, siteSummary, siteTree, stateCounts, tailnetGroup } from '../src/lib/sites.js';
+import { matchNode, searchNet, siteSubnets, siteSummary, siteTree, stateCounts, tailnetGroup } from '../src/lib/sites.js';
 
 const nodes = [
   { id: 'net', type: 'internet', name: 'Internet', site: 'home' },
@@ -25,6 +25,17 @@ test('siteTree: a device hanging off another location starts a tree here', () =>
   const list = [...nodes, { id: 'remote', name: 'Remote', parent: 'router', site: 'cottage' }];
   assert.deepEqual(siteTree(list, 'cottage').map((x) => [x.node.id, x.depth]),
     [['cnet', 0], ['ne', 1], ['cam', 2], ['remote', 0]]);
+});
+
+test('searchNet: the DHCP server, the parent, the DHCP server of the location, its first network', () => {
+  assert.equal(searchNet(nodes, { site: 'cottage' }), '10.0.5.0/24');
+  assert.equal(searchNet(nodes, { site: 'cottage', parent: 'ne' }), '192.168.50.0/24');
+  assert.equal(searchNet(nodes, { site: 'cottage', parent: 'ne', server: 'cam' }), '10.0.5.0/24');
+  const marked = nodes.map((n) => (n.id === 'ne' ? { ...n, dhcp: true } : n));
+  assert.equal(searchNet(marked, { site: 'cottage' }), '192.168.50.0/24');
+  assert.equal(searchNet(marked, { parent: 'sw' }), '192.168.0.0/24'); // another location's server does not count
+  assert.equal(searchNet(nodes, { parent: 'net', server: 'gone' }), '192.168.0.0/24');
+  assert.equal(searchNet([], {}), '');
 });
 
 test('siteSubnets: private /24 networks, not the Tailscale group', () => {

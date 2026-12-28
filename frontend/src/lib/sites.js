@@ -80,6 +80,21 @@ export function siteSubnets(nodes, siteId) {
   });
 }
 
+/** The network a device search starts with: the one of the chosen device (`server`, a DHCP server
+ *  opened from its detail), else of the parent, of the location's DHCP server, else the
+ *  location's first. '' = none known. */
+export function searchNet(nodes, { server = null, parent = null, site = null } = {}) {
+  const net = (n) => {
+    const ip = ipv4(n?.address);
+    return isPrivate(ip) ? `${ip[0]}.${ip[1]}.${ip[2]}.0/24` : '';
+  };
+  const byId = (id) => nodes.find((n) => n.id === id);
+  const here = parent ? siteOf(nodes, parent) || site : site;
+  const dhcp = nodes.filter((n) => n.dhcp && net(n) && siteOf(nodes, n.id) === here)[0];
+  return net(byId(server)) || net(byId(parent)) || net(dhcp)
+    || (site && siteSubnets(nodes, site)[0]) || siteSubnets(nodes, here)[0] || '';
+}
+
 /** Device counts by state: a device without a check is "untracked", anything
  *  not online or down (pending, unknown, away from the site) is "unknown"; a phone that
  *  left the network is "absent". */

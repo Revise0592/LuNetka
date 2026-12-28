@@ -187,6 +187,7 @@ class Node(_Model):
     tailscale: str | None = None    # the device's Tailscale IP or MagicDNS name, if it is in the tailnet
     snmp: bool = False              # managed switch/router: read port speeds and traffic over SNMP v2c
     iperf3: bool = False            # runs `iperf3 -s`: LuNetka can measure the link to it
+    dhcp: bool = False              # hands out the IP addresses of its network (a role to show, not checked)
     # should run all the time: low availability and repeated outages are reported (backend/review.py);
     # None = by the type (ALWAYS_ON_TYPES)
     always_on: bool | None = None

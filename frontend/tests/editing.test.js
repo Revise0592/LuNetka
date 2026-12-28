@@ -32,6 +32,12 @@ test('cleanNode for root and child nodes', () => {
       fields: { Model: 'X' }, monitor: { type: 'ping', timeout: 2 } });
 });
 
+test('cleanNode: the DHCP server role, not on the internet', () => {
+  assert.equal(cleanNode({ id: 'r', type: 'router', name: 'R', parent: 'net', dhcp: true }).dhcp, true);
+  assert.equal('dhcp' in cleanNode({ id: 'r', type: 'router', name: 'R', parent: 'net', dhcp: false }), false);
+  assert.equal('dhcp' in cleanNode({ id: 'net', type: 'internet', name: 'I', site: 'home', dhcp: true }), false);
+});
+
 test('descendants and siteOf', () => {
   const nodes = [{ id: 'a', site: 's' }, { id: 'b', parent: 'a' }, { id: 'c', parent: 'b' }, { id: 'd', site: 't' }];
   assert.deepEqual([...descendants(nodes, 'a')].sort(), ['a', 'b', 'c']);

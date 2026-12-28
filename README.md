@@ -678,6 +678,12 @@ are not reported until you tick **Should run all the time** in the device's
 settings (`always_on: true`); `always_on: false` turns it off for the others.
 Outage alerts are separate and do not depend on it.
 
+**DHCP server.** Tick **DHCP server** in the settings of the device that hands out
+the IP addresses (`dhcp: true`, usually the router). The map marks it "DHCP" and, when
+you are logged in, its detail has **Find devices in its network**: a search of the
+/24 network it is in. LuNetka does not ask the server for its list of leases and does
+not check that it works.
+
 **Changing addresses (DHCP).** LuNetka recognizes a device by its MAC address.
 When a device on a private IPv4 address stops answering, it is looked for by its
 MAC address in the ARP cache and the client lists, and in the network LuNetka

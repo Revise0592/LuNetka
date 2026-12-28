@@ -327,11 +327,12 @@
   const refresh = $derived(data?.config?.refresh_seconds || 30);
   // #/settings/<kind>/<id>: open Settings at a given place (from the map):
   // device/<id> edit a device · add/<site> new device · find/<site> find devices
+  // scan/<device> search the network of a DHCP server
   // site/<site> edit a location · newsite add a location
   // proposal/<id> load an AI change proposal as unsaved changes (the AI panel's "Open in Settings")
   // integrations the Integrations tab at the AI assistant (the AI panel's setup notice)
   const intent = $derived.by(() => {
-    const m = route.match(/^#\/settings\/(device|add|find|clients|site|newsite|proposal|integrations)(?:\/(.+))?$/);
+    const m = route.match(/^#\/settings\/(device|add|find|scan|clients|site|newsite|proposal|integrations)(?:\/(.+))?$/);
     return m ? { kind: m[1], id: m[2] ? decodeURIComponent(m[2]) : null } : null;
   });
   const settingsLink = (kind, id) => `#/settings/${kind}${id ? `/${encodeURIComponent(id)}` : ''}`;
@@ -593,6 +594,7 @@
     parent={selected ? nodes[nodes[selected]?.parent] : null} mine={!!selected && !can.on && me?.node === selected && !me?.local}
     {nameOf} ondone={loadStatus}
     canEdit={can.admin} onedit={can.settings ? (id) => { selected = null; go(settingsLink('device', id)); } : null}
+    onfind={can.settings && can.admin ? (id) => { selected = null; go(settingsLink('scan', id)); } : null}
     onmonitor={(id, monitor) => { prefill = monitor; selected = null; go(settingsLink('device', id)); }}
     onask={canAsk ? openAssistant : null} onrename={can.admin ? renameNode : null}
     outages={can.review} onexplainoutages={canAsk ? explainOutages : null}

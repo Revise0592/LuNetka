@@ -147,6 +147,10 @@
   <label class="check"><input type="checkbox" bind:checked={node.hub} />{t('settings.hub')}</label>
   {#if !NO_CHECK_TYPES.has(node.type)}
     <div class="opt">
+      <label class="check"><input type="checkbox" bind:checked={node.dhcp} />{t('settings.dhcp')}</label>
+      <p class="hint">{t('settings.dhcp_hint')}</p>
+    </div>
+    <div class="opt">
       <label class="check"><input type="checkbox" checked={isAlwaysOn(node)}
         onchange={(e) => { node.always_on = e.currentTarget.checked; }} />{t('settings.always_on')}</label>
       <p class="hint">{t('settings.always_on_hint')}</p>

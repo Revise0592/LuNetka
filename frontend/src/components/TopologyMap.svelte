@@ -721,6 +721,7 @@
           >
             <span class="ic">{@html NODE_ICONS[n.type] || NODE_ICONS.other}</span>
             <span class="nm">{n.name}</span>
+            {#if n.dhcp}<span class="role" title={t('drawer.dhcp')}>DHCP</span>{/if}
             {#if n.meta}<span class="meta">{n.meta}</span>{/if}
             <span class="live">{statusText(s)}</span>
             {#if s?.tailscale && n.monitor?.type !== 'tailscale' && s.reason !== 'this_host'}
@@ -982,6 +983,11 @@
   .alertmark {
     position: absolute; right: -7px; top: -8px; width: 18px; height: 18px; border-radius: 50%; background: var(--amber);
     color: #1b1300; font-size: 12px; font-weight: 800; line-height: 18px; text-align: center; z-index: 2;
+  }
+  /* on the card's top edge, left of where a line or a WAN socket meets it */
+  .role {
+    position: absolute; left: 10px; top: -7px; padding: 0 5px; border: 1px solid var(--accent); border-radius: 7px;
+    background: var(--bg); color: var(--accent); font-size: 8.5px; font-weight: 700; line-height: 12px; letter-spacing: 0.04em;
   }
   .node.off > :not(.sdot, .alertmark) { opacity: 0.45; filter: grayscale(1); transition: opacity 0.15s, filter 0.15s; }
   .node.off .sdot { opacity: 0.7; }

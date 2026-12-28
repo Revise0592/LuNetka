@@ -100,7 +100,39 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 10:55: Lines between locations go around the cards (this commit)
+## 2026-12-28 11:06: DHCP server role (this commit)
+
+**What**
+- A device can be marked as the DHCP server of its network (`dhcp: true`, a checkbox in the
+  device form; the AI assistant can propose it too). Its card has a "DHCP" tag and its detail
+  shows the role.
+- Its detail has "Find devices in its network" for a logged-in user: Settings open at the
+  device search of its location (`#/settings/scan/<id>`), with its /24 filled in, and the scan
+  starts. Nothing is added without a review and Save, as before.
+- The ordinary search of a location starts with its DHCP server's network when the parent has no
+  address of its own (`searchNet` in `sites.js`, moved out of `Discover.svelte`).
+
+**Why.** A user asked to mark the device that hands out addresses and to search from it.
+- Marked by hand, not detected: finding a DHCP server means broadcasting a DISCOVER, which needs
+  root or a port that is often taken, and gives nothing in a routed network.
+- A flag, not a device type: it is a role of a router, a NAS or a Pi.
+- Found devices with no suggested parent go under the DHCP server only when it is network gear (a
+  router, a switch…), else under the location's router: a Pi that runs DHCP has nothing plugged in.
+- The scan starts by itself only here, where the button says so, and only if LuNetka can reach
+  the network.
+
+**Verified.** pytest, npm test, check:i18n and the build pass. In the browser on a scratch copy with a
+made-up network: marking a device in the form and saving, the tag on the map (wide and phone-sized
+window), the button hidden without a login, and the scan starting in the right network with the
+router as the parent. No device was found there; a search from a real DHCP server was not tried.
+
+**Known limitations**
+- LuNetka does not read the list of leases; names from DHCP still come only from the client lists
+  (UniFi, Home Assistant, SNMP).
+- The searched network is the /24 around the server's address, not the range it really serves.
+- Older versions do not know `dhcp` and refuse a config that has it: untick it before going back.
+
+## 2026-12-28 10:55: Lines between locations go around the cards (`d5d2e0f`)
 
 **What**
 - A line between two locations that would run behind a card now bends around it, with rounded

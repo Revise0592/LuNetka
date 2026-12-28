@@ -9,13 +9,14 @@
   import { withAddress } from '../../lib/address.js';
   import ClientList from '../discover/ClientList.svelte';
   import LanScan from '../discover/LanScan.svelte';
-  import { siteSubnets } from '../../lib/sites.js';
+  import { searchNet } from '../../lib/sites.js';
   import TailscaleList from '../discover/TailscaleList.svelte';
 
   // site: location to search for (from the map) — picks its router as parent,
   // or the Tailscale list for a Tailscale location
+  // server: a DHCP server (its detail → "Find devices in its network"): its network is searched right away
   // start: the first tab ('clients': opened from a new device in the change log)
-  let { draft = $bindable(), site = null, start = null, onchange } = $props();
+  let { draft = $bindable(), site = null, start = null, server = null, onchange } = $props();
 
   const tsSite = site && draft.nodes.some((n) => n.type === 'tailscale' && siteOf(draft.nodes, n.id) === site);
   // a location with nothing in it yet: the scan proposes its whole tree
@@ -25,7 +26,9 @@
   // things devices usually hang off; the current choice is always listed
   const HUB_TYPES = ['router', 'modem5g', 'switch', 'ap', 'hub'];
   const hubs = $derived(draft.nodes.filter((n) => HUB_TYPES.includes(n.type) || n.hub || n.id === parent));
-  let parent = $state((site && defaultParent(draft.nodes, site)) || draft.nodes.find((n) => n.type === 'router')?.id || draft.nodes[0]?.id || '');
+  // a router that is the DHCP server takes the found devices; a Pi or a NAS has nothing plugged into it
+  const own = draft.nodes.find((n) => n.id === server && HUB_TYPES.includes(n.type));
+  let parent = $state(own?.id || (site && defaultParent(draft.nodes, site)) || draft.nodes.find((n) => n.type === 'router')?.id || draft.nodes[0]?.id || '');
   const known = $derived(knownAddresses(draft.nodes));
   const routers = $derived(draft.nodes.filter((n) => n.type === 'router' && n.address).map((n) => n.address));
   const gateway = $derived.by(() => {
@@ -34,13 +37,8 @@
   });
   // the network to search first: the chosen parent's /24, else the location's own
   // (Settings → a location card → "Find devices here"), else what the server suggests
-  const prefer = $derived.by(() => {
-    const p = draft.nodes.find((n) => n.id === parent);
-    const mine = p?.address?.match(/^(\d+\.\d+\.\d+)\.\d+$/);
-    const nets = siteSubnets(draft.nodes, siteOf(draft.nodes, parent) || site);
-    if (mine && nets.includes(`${mine[1]}.0/24`)) return `${mine[1]}.0/24`;
-    return (site && siteSubnets(draft.nodes, site)[0]) || nets[0] || '';
-  });
+  const prefer = $derived(searchNet(draft.nodes, { server, parent, site }));
+  let scanNow = $state(!!server); // only the first time, not after another parent is picked
   const siteName = (id) => draft.sites.find((s) => s.id === siteOf(draft.nodes, id))?.name || '';
   const hasTailnet = $derived(draft.nodes.some((n) => n.type === 'tailscale'));
 
@@ -110,7 +108,7 @@
       addLabel={mapped ? 'discover.add_confirmed' : 'discover.add_as_site'} />
   {:else if source === 'lan' || source === 'clients'}
     <label class="field"><span>{t('discover.connect_to')}</span>
-      <select class="input" bind:value={parent}>
+      <select class="input" bind:value={parent} onchange={() => (scanNow = false)}>
         {#each hubs.length ? hubs : draft.nodes as n (n.id)}
           <option value={n.id}>{n.name}{siteName(n.id) ? ` — ${siteName(n.id)}` : ''}</option>
         {/each}
@@ -120,7 +118,7 @@
       <ClientList {known} nodes={draft.nodes} fallback={`node:${parent}`} onadd={addLan} onaddress={updateAddress} oncount={(n) => (clientsNew = n)} />
     {:else}
       {#key parent}
-        <LanScan seeds={gateway ? [gateway, ...routers] : routers} {gateway} {known} {prefer} nodes={draft.nodes}
+        <LanScan seeds={gateway ? [gateway, ...routers] : routers} {gateway} {known} {prefer} autostart={scanNow} nodes={draft.nodes}
           fallback={`node:${parent}`} onadd={addLan} onaddress={updateAddress} />
       {/key}
     {/if}

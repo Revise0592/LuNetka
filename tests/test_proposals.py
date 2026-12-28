@@ -80,6 +80,12 @@ def test_update_node_sets_and_clears_fields():
     assert n["name"] == "Big NAS" and "monitor" not in n and n["meta"] == "TrueNAS"
 
 
+def test_dhcp_server_role_set_and_cleared():
+    new = apply({"op": "update_node", "id": "router", "set": {"dhcp": True}})
+    assert node(new, "router")["dhcp"] is True
+    assert not node(apply({"op": "update_node", "id": "router", "set": {"dhcp": None}}), "router").get("dhcp")
+
+
 def test_move_node_wifi_to_cable_socket_3():
     new = apply({"op": "move_node", "id": "appletv", "link": {"kind": "cable", "socket": 3}})
     assert node(new, "appletv")["link"] == {"kind": "cable", "socket": 3}

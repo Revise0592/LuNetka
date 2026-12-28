@@ -100,7 +100,24 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 23:47: Version 0.9.17 (this commit, tag `v0.9.17`)
+## 2026-12-29 00:05: Home Assistant app 0.9.17 (this commit)
+
+**What.** `homeassistant/lunetka/`: version 0.9.17 and its changelog; the version list in
+`docs/home-assistant-app.md`. `tools/ha_branch_sync.sh` then publishes it to the
+`home-assistant` branch.
+
+**Why.** As with every release: Home Assistant offers the update as soon as the version
+rises, so it follows only after the image exists. The Mac download is not in this commit:
+the `app` job of the tag's macOS workflow was cancelled by GitHub ("the job was not
+acquired by Runner of type hosted", no free macOS arm64 runner) and was started again.
+
+**Verified.** The Release image workflow of `v0.9.17` passed; `:0.9.17` and `:latest` are
+the same image. pytest, npm test, check:i18n, the build.
+
+**Known limitations.** The update in Home Assistant was not tried. The website and the
+Mac app are still 0.9.16 until the macOS build passes.
+
+## 2026-12-28 23:47: Version 0.9.17 (`32b01dd`, tag `v0.9.17`)
 
 **Why.** The user asked for a release after trying the new wizard on a scratch copy.
 

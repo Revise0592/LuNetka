@@ -4,6 +4,21 @@ The full history of LuNetka is in
 [CHANGELOG.md](https://github.com/oskar-stierand/LuNetka/blob/main/CHANGELOG.md)
 in the repository.
 
+## 0.9.17
+
+- Settings has one save bar at the bottom edge: it saves the configuration,
+  an open device form and all tokens together.
+- A shorter device form: the basics first; ports, behaviour and advanced
+  settings are folded.
+- A simpler device search: one button, a list of checkboxes, and services in
+  words with their port numbers.
+- A shorter first-run wizard: the ticked devices are the map, with Back and
+  Next always in view.
+- Fixes in monitoring (no false "online" through Tailscale, no "back online"
+  message without a "down" one) and in cable wiring.
+- After moving Home Assistant, TrueNAS or UniFi to another address, enter the
+  token or key again: a stored one is only sent to the address it was saved for.
+
 ## 0.9.16
 
 - Every device connected by a cable has a port on the map and while wiring:

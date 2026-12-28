@@ -100,7 +100,25 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-28 11:21: Version 0.9.14 (this commit, tag `v0.9.14`)
+## 2026-12-28 11:25: Home Assistant app 0.9.14, the Mac download is 0.9.14 (this commit)
+
+**What**
+- `homeassistant/lunetka/`: version 0.9.14 and its changelog; the version list in
+  `docs/home-assistant-app.md`. `tools/ha_branch_sync.sh` then publishes it to the
+  `home-assistant` branch.
+- `MAC_DMG` in `tools/website/build.py` points to build 187; the pages are built again.
+
+**Why.** As with every release: Home Assistant offers the update as soon as the version
+rises, so it follows only after the image exists.
+
+**Verified.** The Release workflow of `v0.9.14` passed; `:0.9.14` and `:latest` are the same
+image. The Mac app was built from the tag (stable channel), passed the build's checks and its
+bundled server started. `check.py` of the website, pytest, npm test, check:i18n, the build.
+
+**Known limitations.** The website changes when the user uploads it. The update in Home
+Assistant was not tried.
+
+## 2026-12-28 11:21: Version 0.9.14 (`67235cd`, tag `v0.9.14`)
 
 **Why.** The user asked for a release: three of the four things a user suggested are done, and
 a search from a real DHCP server can only be tried in that user's network.

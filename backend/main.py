@@ -919,6 +919,21 @@ def create_app(store: Store | None = None, start_polling: bool = True,
         # e.g. this machine's Tailscale address: still the machine talking to itself
         return node, local or (node is not None and node == host)
 
+    def panel_info(request: Request) -> dict:
+        """The Home Assistant sidebar panel (Ingress): every request comes from the
+        Supervisor's address, so the device behind the browser is unknown, and an
+        upload is buffered by the Supervisor (16 MiB at most) before LuNetka sees
+        it, so its timing says nothing. There the test measures the download only
+        and stores nothing; `direct_port` is where the full test works (None with
+        "Access from the network" off)."""
+        if not ingress(request):
+            return {"panel": False, "direct_port": None}
+        try:
+            port = int(os.environ.get("LUNETKA_PORT", "8467"))
+        except ValueError:
+            port = 8467
+        return {"panel": True, "direct_port": port if hassio.lan_access(store.data_dir) else None}
+
     def speedtest_error(e: SpeedTestError) -> JSONResponse:
         code = {"speedtest_unknown": 404, "speedtest_too_large": 413}.get(e.code, 429)
         headers = {"Retry-After": str(e.retry_after)} if e.retry_after else None
@@ -927,8 +942,9 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     @app.get("/api/speedtest/whoami", dependencies=[Depends(not_demo)])
     async def speedtest_whoami(request: Request):
         ip = client_ip(request)
-        node, local = await client_node(ip)
-        return {"ip": ip, "node": node, "local": local}
+        info = panel_info(request)
+        node, local = (None, False) if info["panel"] else await client_node(ip)
+        return {"ip": ip, "node": node, "local": local, **info}
 
     @app.post("/api/speedtest", dependencies=[Depends(not_demo), Depends(csrf)])
     async def speedtest_start(request: Request):
@@ -937,9 +953,11 @@ def create_app(store: Store | None = None, start_polling: bool = True,
             t = speedtests.start(ip)
         except SpeedTestError as e:
             return speedtest_error(e)
-        node, local = await client_node(ip)
+        info = panel_info(request)
+        node, local = (None, False) if info["panel"] else await client_node(ip)
         return {"token": t.token, "node": node, "local": local, "down_max": speedtests.down_max,
-                "up_max": speedtests.up_max, "seconds": speedtests.stream_seconds}
+                "up_max": 0 if info["panel"] else speedtests.up_max,
+                "seconds": speedtests.stream_seconds, **info}
 
     @app.get("/api/speedtest/{token}/down", dependencies=[Depends(not_demo)])
     def speedtest_down(request: Request, token: str, bytes: int = Query(25_000_000, ge=1)):
@@ -967,7 +985,8 @@ def create_app(store: Store | None = None, start_polling: bool = True,
         except SpeedTestError as e:
             return speedtest_error(e)
         down = download_mbit(t, data.get("down_bytes", 0), data.get("down_seconds", 0))
-        node, local = await client_node(ip)
+        info = panel_info(request)
+        node, local = (None, False) if info["panel"] else await client_node(ip)
         stored = False
         # a test from this machine to itself only measures the loopback: shown, not stored
         if node and not local and (down or t.up_mbit):
@@ -976,7 +995,8 @@ def create_app(store: Store | None = None, start_polling: bool = True,
             if node in runtime.status:
                 runtime.status[node]["link"] = runtime.linkspeed.view(node)
             log.info("speed test from %s (%s): down %s, up %s Mbit/s", ip, node, value["down_mbit"], value["up_mbit"])
-        return {"node": node, "local": local, "stored": stored, "down_mbit": down, "up_mbit": t.up_mbit}
+        return {"node": node, "local": local, "stored": stored, "down_mbit": down,
+                "up_mbit": None if info["panel"] else t.up_mbit, **info}
 
     @app.get("/api/auth")
     def api_auth(request: Request):

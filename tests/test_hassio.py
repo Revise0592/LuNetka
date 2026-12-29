@@ -133,3 +133,32 @@ def test_no_supervisor_fallback_outside_the_app(tmp_path, monkeypatch):
     monkeypatch.delenv("HA_TOKEN", raising=False)
     s = Store(tmp_path).load_secrets()
     assert s.ha_url is None and s.ha_token is None
+
+
+# ------------------------------------------------------------------ speed test in the panel
+def test_speed_test_in_the_panel_measures_download_only_and_stores_nothing(tmp_path, ha):
+    """Through Ingress every request has the Supervisor's address and an upload is
+    buffered on the way: no device to store the result on, no upload to time."""
+    P = {**USER, **H}
+    with client(tmp_path, INGRESS) as c:
+        who = c.get("/api/speedtest/whoami", headers=USER).json()
+        assert who["panel"] is True and who["direct_port"] == 8467 and who["node"] is None
+        start = c.post("/api/speedtest", headers=P).json()
+        assert start["panel"] is True and start["up_max"] == 0 and start["down_max"] > 0
+        assert len(c.get(f"/api/speedtest/{start['token']}/down?bytes=200000", headers=USER).content) == 200000
+        done = c.post(f"/api/speedtest/{start['token']}/done", headers=P,
+                      json={"down_bytes": 200000, "down_seconds": 0.5}).json()
+        assert done["panel"] is True and done["stored"] is False and done["node"] is None
+        assert done["up_mbit"] is None and done["down_mbit"]
+    # the same app opened directly on its port: the usual test
+    with client(tmp_path) as c:
+        who = c.get("/api/speedtest/whoami").json()
+        assert who["panel"] is False and who["direct_port"] is None
+        assert c.post("/api/speedtest", headers=H).json()["up_max"] > 0
+
+
+def test_panel_speed_test_offers_no_direct_address_with_lan_access_off(tmp_path, ha):
+    (tmp_path / "options.json").write_text(json.dumps({"lan_access": False}))
+    with client(tmp_path, INGRESS) as c:
+        who = c.get("/api/speedtest/whoami", headers=USER).json()
+        assert who["panel"] is True and who["direct_port"] is None

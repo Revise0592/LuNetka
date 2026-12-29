@@ -916,7 +916,9 @@
     "this_device": "Ce navigateur est {name} ; le résultat est enregistré sur sa liaison.",
     "stored": "Enregistré comme débit mesuré de {name}.",
     "local": "Ce navigateur tourne sur l'ordinateur qui exécute LuNetka : le test ne mesure que l'ordinateur lui-même. Le résultat n'est pas enregistré.",
-    "no_node": "L'adresse de ce navigateur n'appartient à aucun appareil de la carte : le résultat n'est pas enregistré."
+    "no_node": "L'adresse de ce navigateur n'appartient à aucun appareil de la carte : le résultat n'est pas enregistré.",
+    "panel": "Ouvert depuis la barre latérale de Home Assistant, le test ne mesure que le téléchargement et le résultat n’est pas enregistré.",
+    "panel_open": "Ouvrir LuNetka directement pour le test complet"
   },
   "ports": {
     "title": "Ports ouverts",

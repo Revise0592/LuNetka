@@ -101,7 +101,40 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 21:22: The Mac download is 0.9.19 (this commit)
+## 2026-12-29 21:26: The speed test in the Home Assistant panel measures the download and says where the full test is (this commit)
+
+**What.** Opened through Ingress, `/api/speedtest/whoami`, `POST /api/speedtest` and
+`…/done` now answer `panel: true` and `direct_port` (LuNetka's own port, `null` with
+"Access from the network" off); `up_max` is 0 there, `up_mbit` is `null`, no device is
+looked up and nothing is stored (`panel_info()` in `backend/main.py`). The frontend skips
+the upload when `up_max` is 0, and both the test's window and its result show
+`speedtest.panel` with a link `speedtest.panel_open` to `http://<this host>:<port>/`
+(`directUrl()` in `lib/speedtest.js`). Two new strings in 12 locales.
+
+**Why.** The user tried the speed test in the sidebar panel after 0.9.19: it measured, but
+stored no result. The app's log showed the start, the download and the small upload probe,
+then nothing: the full upload and `/done` never arrived. Two causes, both in how Ingress
+proxies: the Supervisor reads a POST body whole before passing it on (16 MiB at most,
+`MAX_CLIENT_SIZE`; streaming only with `ingress_stream`), so the big upload fails and a
+small one is timed from the Supervisor to LuNetka, not from the browser; and every request
+has the Supervisor's address 172.30.32.2, so there is no device to store the result on.
+The user confirmed that the test works on the direct address (port 8467) and chose this
+variant over the alternative (turn on `ingress_stream` and take the browser's address
+from X-Forwarded-For): a result measured through two proxies would be stored as the
+link's speed although it is lower than the link.
+
+**Verified.** pytest 881 passed (two new tests in `tests/test_hassio.py`: the panel
+measures the download only and stores nothing; no direct address with `lan_access` off),
+`npm test` 294 (new: `directUrl`), `check:i18n`, the build. The brand test caught a
+declined "LuNetku" in the new Czech string; fixed.
+
+**Known limitations.** Not seen in a real Home Assistant panel, which cannot be imitated
+in a browser outside Home Assistant. The link uses the host name the panel is open under,
+so over a remote address (Nabu Casa, a reverse proxy) it leads nowhere. The download in
+the panel still goes through Home Assistant and the Supervisor and reads lower than the
+link.
+
+## 2026-12-29 21:22: The Mac download is 0.9.19 (`13423e3`)
 
 **What.** `MAC_DMG` in `tools/website/build.py` points to build 215; the 12 pages are built
 again.

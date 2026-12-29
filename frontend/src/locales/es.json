@@ -916,7 +916,9 @@
     "this_device": "Este navegador es {name}; el resultado se guarda en su enlace.",
     "stored": "Guardado como velocidad medida de {name}.",
     "local": "Este navegador corre en el mismo ordenador que LuNetka, así que la prueba solo mide el propio ordenador. El resultado no se guarda.",
-    "no_node": "La dirección de este navegador no pertenece a ningún dispositivo del mapa, así que el resultado no se guarda."
+    "no_node": "La dirección de este navegador no pertenece a ningún dispositivo del mapa, así que el resultado no se guarda.",
+    "panel": "Abierta desde la barra lateral de Home Assistant, la prueba solo mide la descarga y el resultado no se guarda.",
+    "panel_open": "Abrir LuNetka directamente para la prueba completa"
   },
   "ports": {
     "title": "Puertos abiertos",

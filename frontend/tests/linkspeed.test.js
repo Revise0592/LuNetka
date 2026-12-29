@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ago, cardTraffic, flowMbit, formatMbit, linkLabel, linkParts, siteTraffic, trafficText, withLinkLabels } from '../src/lib/linkspeed.js';
 import { flowSeconds } from '../src/lib/flow.js';
-import { mbit, uploadSize } from '../src/lib/speedtest.js';
+import { directUrl, mbit, uploadSize } from '../src/lib/speedtest.js';
 
 const t = (key, p) => ({ 'link.measured': `naměřeno ${p?.value}`, 'link.estimate': `≈ ${p?.value}` })[key];
 
@@ -130,4 +130,10 @@ test('siteTraffic: an LTE modem that is the router itself is the exit', () => {
   assert.equal(siteTraffic(Object.keys(cabin), cabin, {}), null);
   // with a router behind the modem (the first network above) the router is the exit, not the modem
   assert.deepEqual(siteTraffic(Object.keys(net), net, { r1: tr(5, 1), modem: tr(9, 9) }), { rx_mbit: 5, tx_mbit: 1 });
+});
+
+test('directUrl: LuNetka on its own port next to the Home Assistant panel', () => {
+  assert.equal(directUrl(8467, 'homeassistant.local'), 'http://homeassistant.local:8467/');
+  assert.equal(directUrl(8467, '192.168.1.5'), 'http://192.168.1.5:8467/');
+  assert.equal(directUrl(8467, 'fd00::5'), 'http://[fd00::5]:8467/');
 });

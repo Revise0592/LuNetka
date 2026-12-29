@@ -916,7 +916,9 @@
     "this_device": "Denne nettleseren er {name}; resultatet lagres på forbindelsen dens.",
     "stored": "Lagret som målt hastighet for {name}.",
     "local": "Denne nettleseren kjører på samme maskin som LuNetka, så testen måler bare maskinen selv. Resultatet lagres ikke.",
-    "no_node": "Adressen til denne nettleseren hører ikke til noen enhet på kartet, så resultatet lagres ikke."
+    "no_node": "Adressen til denne nettleseren hører ikke til noen enhet på kartet, så resultatet lagres ikke.",
+    "panel": "Åpnet fra sidepanelet i Home Assistant måler testen bare nedlasting, og resultatet lagres ikke.",
+    "panel_open": "Åpne LuNetka direkte for full test"
   },
   "ports": {
     "title": "Åpne porter",

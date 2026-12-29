@@ -916,7 +916,9 @@
     "this_device": "Dieser Browser ist {name}; das Ergebnis wird bei seiner Verbindung gespeichert.",
     "stored": "Als gemessene Geschwindigkeit von {name} gespeichert.",
     "local": "Dieser Browser läuft auf dem Rechner, auf dem LuNetka läuft; der Test misst nur den Rechner selbst. Das Ergebnis wird nicht gespeichert.",
-    "no_node": "Die Adresse dieses Browsers gehört zu keinem Gerät auf der Karte, daher wird das Ergebnis nicht gespeichert."
+    "no_node": "Die Adresse dieses Browsers gehört zu keinem Gerät auf der Karte, daher wird das Ergebnis nicht gespeichert.",
+    "panel": "Aus der Seitenleiste von Home Assistant geöffnet, misst der Test nur den Download, und das Ergebnis wird nicht gespeichert.",
+    "panel_open": "LuNetka für den vollständigen Test direkt öffnen"
   },
   "ports": {
     "title": "Offene Ports",

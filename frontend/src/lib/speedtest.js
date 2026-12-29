@@ -87,7 +87,8 @@ export async function runSpeedTest(onprogress = () => {}) {
   // a probe too fast to time is followed by a much bigger one
   let up = null;
   let sent = 0;
-  let size = PROBE_BYTES;
+  // up_max 0: the Home Assistant panel, where an upload cannot be timed (see panel_info)
+  let size = Math.min(PROBE_BYTES, start.up_max);
   for (let i = 0; i < 4 && size > 0; i++) {
     const res = await post(`${base}/up`, payload(size), { 'Content-Type': 'application/octet-stream' });
     sent += size;
@@ -102,6 +103,11 @@ export async function runSpeedTest(onprogress = () => {}) {
 
   return post(`${base}/done`, JSON.stringify({ down_bytes: bytes, down_seconds: downSeconds }),
     { 'Content-Type': 'application/json' });
+}
+
+/** LuNetka's own address next to the Home Assistant panel this page runs in. */
+export function directUrl(port, hostname = location.hostname) {
+  return `http://${hostname.includes(':') ? `[${hostname}]` : hostname}:${port}/`;
 }
 
 export async function whoami() {

@@ -13,7 +13,7 @@
   import Wizard from './components/setup/Wizard.svelte';
   import Settings from './components/settings/Settings.svelte';
   import { needsAction } from './lib/tailnet.js';
-  import { whoami } from './lib/speedtest.js';
+  import { whoami, directUrl } from './lib/speedtest.js';
   import SpeedTest from './components/SpeedTest.svelte';
   import AssistantPanel from './components/AssistantPanel.svelte';
   import { PEEK_CLOSE_MS, PEEK_OPEN_MS, canHover, peekNext } from './lib/peek.js';
@@ -630,8 +630,10 @@
     <div class="stpanel">
       <button class="close" type="button" onclick={() => (speedOpen = false)} aria-label={t('drawer.close')}>×</button>
       <h3>{t('speedtest.title')}</h3>
-      <p class="who">{me?.local ? t('speedtest.local') : me?.node ? t('speedtest.this_device', { name: nameOf(me.node) })
-        : t('speedtest.no_node')}</p>
+      <p class="who">{#if me?.panel}{t('speedtest.panel')}
+          {#if me.direct_port}<a href={directUrl(me.direct_port)} target="_blank" rel="noopener">{t('speedtest.panel_open')}</a>{/if}
+        {:else}{me?.local ? t('speedtest.local') : me?.node ? t('speedtest.this_device', { name: nameOf(me.node) })
+          : t('speedtest.no_node')}{/if}</p>
       <SpeedTest {nameOf} ondone={loadStatus} />
     </div>
   {/if}

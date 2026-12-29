@@ -916,7 +916,9 @@
     "this_device": "Ta przeglądarka to {name}; wynik zostanie zapisany przy jej połączeniu.",
     "stored": "Zapisano jako zmierzoną szybkość {name}.",
     "local": "Ta przeglądarka działa na tym samym komputerze co LuNetka, więc test mierzy tylko sam komputer. Wynik nie jest zapisywany.",
-    "no_node": "Adres tej przeglądarki nie należy do żadnego urządzenia na mapie, więc wynik nie jest zapisywany."
+    "no_node": "Adres tej przeglądarki nie należy do żadnego urządzenia na mapie, więc wynik nie jest zapisywany.",
+    "panel": "Po otwarciu z panelu bocznego Home Assistanta test mierzy tylko pobieranie, a wynik nie jest zapisywany.",
+    "panel_open": "Otwórz LuNetka bezpośrednio, aby wykonać pełny test"
   },
   "ports": {
     "title": "Otwarte porty",

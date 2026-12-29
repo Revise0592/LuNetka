@@ -916,7 +916,9 @@
     "this_device": "Tento prohlížeč je {name}, výsledek se uloží k jeho spojení.",
     "stored": "Uloženo jako naměřená rychlost zařízení {name}.",
     "local": "Tento prohlížeč běží na stejném počítači jako LuNetka, test tedy měří jen počítač sám. Výsledek se neukládá.",
-    "no_node": "Adresa tohoto prohlížeče nepatří žádnému zařízení na mapě, výsledek se proto neukládá."
+    "no_node": "Adresa tohoto prohlížeče nepatří žádnému zařízení na mapě, výsledek se proto neukládá.",
+    "panel": "Při otevření z postranního panelu Home Assistantu test měří jen stahování a výsledek se neukládá.",
+    "panel_open": "Otevřít aplikaci LuNetka přímo pro úplný test"
   },
   "ports": {
     "title": "Otevřené porty",

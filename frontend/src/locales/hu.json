@@ -916,7 +916,9 @@
     "this_device": "Ez a böngésző: {name}; az eredmény a kapcsolatánál tárolódik.",
     "stored": "Tárolva {name} mért sebességeként.",
     "local": "Ez a böngésző ugyanazon a gépen fut, mint a LuNetka, így a teszt csak magát a gépet méri. Az eredmény nem tárolódik.",
-    "no_node": "E böngésző címe egyik eszközhöz sem tartozik a térképen, ezért az eredmény nem tárolódik."
+    "no_node": "E böngésző címe egyik eszközhöz sem tartozik a térképen, ezért az eredmény nem tárolódik.",
+    "panel": "A Home Assistant oldalsávjából megnyitva a teszt csak a letöltést méri, és az eredmény nem kerül mentésre.",
+    "panel_open": "LuNetka megnyitása közvetlenül a teljes teszthez"
   },
   "ports": {
     "title": "Nyitott portok",

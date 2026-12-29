@@ -916,7 +916,9 @@
     "this_device": "Tämä selain on {name}; tulos tallennetaan sen yhteydelle.",
     "stored": "Tallennettu laitteen {name} mitatuksi nopeudeksi.",
     "local": "Tämä selain toimii samalla koneella kuin LuNetka, joten testi mittaa vain konetta itseään. Tulosta ei tallenneta.",
-    "no_node": "Tämän selaimen osoite ei kuulu millekään kartan laitteelle, joten tulosta ei tallenneta."
+    "no_node": "Tämän selaimen osoite ei kuulu millekään kartan laitteelle, joten tulosta ei tallenneta.",
+    "panel": "Home Assistantin sivupalkista avattuna testi mittaa vain latauksen, eikä tulosta tallenneta.",
+    "panel_open": "Avaa LuNetka suoraan täyttä testiä varten"
   },
   "ports": {
     "title": "Avoimet portit",

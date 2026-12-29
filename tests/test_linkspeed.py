@@ -507,7 +507,7 @@ def test_speedtest_api_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setattr(ls, "normalize_ip", lambda ip: "testclient")
     H = {"X-LuNetka": "1"}
     with app_client(tmp_path) as c:
-        assert c.get("/api/speedtest/whoami").json() == {"ip": "testclient", "node": "pc", "local": False}
+        assert c.get("/api/speedtest/whoami").json() == {"ip": "testclient", "node": "pc", "local": False, "panel": False, "direct_port": None}
         assert c.post("/api/speedtest").status_code == 403  # CSRF header required
         start = c.post("/api/speedtest", headers=H).json()
         assert start["node"] == "pc"
@@ -579,4 +579,4 @@ def test_speedtest_from_the_host_node_is_local(tmp_path, monkeypatch):
     monkeypatch.setattr(ls, "host_addresses", lambda: {"testclient-not", "pc-own"})
     monkeypatch.setattr(ls, "find_host_node", lambda cfg, status, own: "pc")
     with app_client(tmp_path) as c:
-        assert c.get("/api/speedtest/whoami").json() == {"ip": "testclient", "node": "pc", "local": True}
+        assert c.get("/api/speedtest/whoami").json() == {"ip": "testclient", "node": "pc", "local": True, "panel": False, "direct_port": None}

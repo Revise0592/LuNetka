@@ -916,7 +916,9 @@
     "this_device": "This browser is {name}; the result is stored on its link.",
     "stored": "Stored as the measured speed of {name}.",
     "local": "This browser runs on the computer that runs LuNetka, so the test only measures the computer itself. The result is not stored.",
-    "no_node": "This browser's address does not belong to any device on the map, so the result is not stored."
+    "no_node": "This browser's address does not belong to any device on the map, so the result is not stored.",
+    "panel": "Opened from the Home Assistant sidebar, the test measures the download only and the result is not stored.",
+    "panel_open": "Open LuNetka directly for the full test"
   },
   "ports": {
     "title": "Open ports",

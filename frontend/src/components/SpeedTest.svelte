@@ -1,7 +1,7 @@
 <script>
   import { t, has } from '../lib/i18n.svelte.js';
   import { formatMbit } from '../lib/linkspeed.js';
-  import { runSpeedTest } from '../lib/speedtest.js';
+  import { runSpeedTest, directUrl } from '../lib/speedtest.js';
 
   /** nameOf(id) → device name; ondone(result) after a stored result (to refresh the map) */
   let { nameOf = (id) => id, ondone = null } = $props();
@@ -43,7 +43,9 @@
     <div class="res" aria-live="polite">
       <b>↓ {formatMbit(result.down_mbit) || '–'}/s · ↑ {formatMbit(result.up_mbit) || '–'}/s</b>
       <small>
-        {#if result.local}{t('speedtest.local')}
+        {#if result.panel}{t('speedtest.panel')}
+          {#if result.direct_port}<a href={directUrl(result.direct_port)} target="_blank" rel="noopener">{t('speedtest.panel_open')}</a>{/if}
+        {:else if result.local}{t('speedtest.local')}
         {:else if result.stored}{t('speedtest.stored', { name: nameOf(result.node) })}
         {:else}{t('speedtest.no_node')}{/if}
       </small>

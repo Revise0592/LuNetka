@@ -100,7 +100,7 @@ copies this folder to the `home-assistant` branch and pushes it.
    0.9.9 (2026-12-21), 0.9.10, 0.9.11 (2026-12-21), 0.9.12 (2026-12-22),
    0.9.13 (2026-12-24), 0.9.14 (2026-12-28),
    0.9.15 (2026-12-28), 0.9.16 (2026-12-28),
-   0.9.17 (2026-12-28), 0.9.18 (2026-12-29), 0.9.19 (2026-12-29). Every new LuNetka release: raise `version` in
+   0.9.17 (2026-12-28), 0.9.18 (2026-12-29), 0.9.19 (2026-12-29), 0.9.20 (2026-12-29). Every new LuNetka release: raise `version` in
    `lunetka/config.yaml` and add a section to `lunetka/CHANGELOG.md` **after**
    the image of that tag is published, then run `tools/ha_branch_sync.sh`.
    The Supervisor offers the update when `version` changes.

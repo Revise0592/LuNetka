@@ -9,8 +9,6 @@ in the repository.
 - The app has its own AppArmor profile: LuNetka may read its image and run the
   programs in it, and write only to its data folder and `/tmp`. The security
   rating rises from 5 to 6.
-- Watchdog: with the app's **Watchdog** switch on, Home Assistant restarts
-  LuNetka when it stops answering or its checks get stuck.
 - The device list loads its availability and latency charts faster: one request
   per screen instead of one per device.
 

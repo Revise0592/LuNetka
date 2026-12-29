@@ -34,7 +34,7 @@
   // Tabs by what the user came to do: the map's devices (with the extra links folded at
   // the bottom), who gets told about an outage, everything LuNetka connects to (Home
   // Assistant, TrueNAS, UniFi, SNMP, the AI assistant, Prometheus), the rest, and access.
-  const TABS = ['devices', 'alerts', 'integrations', 'general', 'security'];
+  const TABS = ['devices', 'alerts', 'integrations', 'assistant', 'general', 'security'];
   let linksOpen = $state(false); // the "Extra links" section of the Devices tab
   let tab = $state('devices');
   let draft = $state(null);
@@ -225,10 +225,8 @@
       addSite();
     } else if (kind === 'alerts') { // the wizard's last step: "tell me when something goes down"
       tab = 'alerts';
-    } else if (kind === 'integrations') {
-      tab = 'integrations';
-      await tick();
-      document.getElementById('ai-settings')?.scrollIntoView({ block: 'start' });
+    } else if (kind === 'assistant') { // "set the assistant up" in the assistant's panel
+      tab = 'assistant';
     }
   }
 
@@ -841,8 +839,10 @@
           {#if stored?.unifi?.password_set}<button class="btn link" type="button" onclick={() => clearSecret('unifi_password')}>{t('settings.clear_unifi_password')}</button>{/if}
         </span>
       </div>
-      <div id="ai-settings"><AssistantForm bind:form={ai} {stored} onclear={clearStored} /></div>
       <MetricsForm bind:form={mx} {stored} shown={mxShown} onclear={clearStored} />
+
+    {:else if tab === 'assistant'}
+      <AssistantForm bind:form={ai} {stored} onclear={clearStored} />
 
     {:else if tab === 'alerts'}
       <AlertsForm bind:draft bind:form={channels} {stored} onchange={changed} onclear={clearStored} />

@@ -101,7 +101,37 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 15:12: The Czech name of the Integrations tab is "Propojení" (this commit)
+## 2026-12-29 15:26: The AI assistant has its own Settings tab; the Czech tab is "Integrace" again (this commit)
+
+The Settings tabs are now Devices, Alerts, Integrations, **AI assistant**, General,
+Access. `AssistantForm` moved from the bottom of Integrations to the new tab
+(`settings.tabs.assistant` in 12 locales, the same words as the form's heading).
+The AI panel's "Open AI settings" leads there: the route is `#/settings/assistant`
+(was `#/settings/integrations` with a scroll to the form). The texts that told where
+the key goes say "Settings → AI assistant" in all 12 locales (`assistant_off`,
+`setup_step_enable`), and so does the README.
+
+The Czech tab name "Propojení" of the previous entry is taken back: `cs.json` and the
+Czech website page say "Integrace" again.
+
+*Why:* the user looked at the renamed tab and found that the AI assistant under
+"Propojení" (connections) made no sense: the assistant is a feature that is turned on,
+not a system in the user's network. The user's decision was both: give the assistant
+its own tab and keep the looser word "Integrace". Six tabs instead of five was the
+price; moving the assistant to General would have put a long form with a key, a model
+and the costs next to language and appearance.
+
+**Verified:** pytest 875, `npm test` 288, `check:i18n` clean, build OK, website check
+OK. In the in-app browser on a scratch copy: the six tabs in order, Integrations
+without the assistant (Home Assistant, TrueNAS, SNMP, UniFi Controller, Prometheus
+metrics), the assistant's tab, and "Open AI settings" from the AI panel landing on it
+(the first try did not open Settings: the route pattern in `App.svelte` still listed
+the old kind; fixed). **Limitations:** at phone width the six tabs wrap to two rows of
+three. The new texts were read in Czech and English only; in the other locales the
+path was rewritten mechanically from the tab and heading names.
+
+
+## 2026-12-29 15:12: The Czech name of the Integrations tab is "Propojení" (`ca7914b`)
 
 In Czech the Settings tab "Integrace" is now "Propojení", as item 115 of
 `docs/NAPADY.md` proposed and the user decided after seeing the tabs: a plain word for

@@ -119,7 +119,7 @@ screenshot shows the built-in demo network (see [Demo](#demo)).
   side panel ("Why is the NAS offline?", "Ask AI" from a device's detail).
   It can only read: the configuration, live states, the Tailscale devices,
   and ping a device from the map; it changes nothing. Bring your own Claude
-  API key from console.anthropic.com (Settings → Integrations); Claude Haiku
+  API key from console.anthropic.com (Settings → AI assistant); Claude Haiku
   5.5 is the default model (a question costs a fraction of a cent), Sonnet
   5.5 and Opus 5.5 can be picked. Each question sends the topology, IP
   addresses and device names to Anthropic.

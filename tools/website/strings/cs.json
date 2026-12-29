@@ -112,7 +112,7 @@
   "ha_opens": "Otevře se v",
   "ha_invalid": "Tohle nevypadá jako webová adresa.",
   "ha_manual": "Ručně: <b>Nastavení → Aplikace → Instalovat aplikaci → ⋮ → Repozitáře</b>, přidejte:",
-  "ha_container": "Home Assistant Container nebo Core aplikace nemá. Použijte instalaci přes Docker a Home Assistant připojte v <b>Nastavení → Propojení</b>.",
+  "ha_container": "Home Assistant Container nebo Core aplikace nemá. Použijte instalaci přes Docker a Home Assistant připojte v <b>Nastavení → Integrace</b>.",
   "ha_guide": "Návod pro Home Assistant →",
   "mac_text": "Aplikace v menu baru: stáhnete .dmg, přetáhnete aplikaci LuNetka do Aplikací a mapa běží na vašem Macu. Bez Dockeru a bez terminálu.",
   "mac_requirements": "Pro Macy s čipem Apple (M1 a novější) a macOS 13 Ventura nebo novějším.",

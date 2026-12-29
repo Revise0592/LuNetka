@@ -424,10 +424,10 @@ Co bylo vidět při průchodu na zkušební kopii (8 nalezených zařízení):
      se zařízení jen nakreslí“ (bod 97); chyba uložení jmenuje zařízení a pole
      a otevře jeho formulář.
 115. ~~**Karty Nastavení podle záměru**~~ **Hotovo 29. 12. 2026** (oba, S). Zařízení (spoje
-     navíc jako sbalený oddíl dole), Upozornění, Propojení (HA, TrueNAS, UniFi, SNMP, AI,
-     Prometheus), Obecné, Přístup. Vše, k čemu se LuNetka připojuje, na jednom místě.
-     V češtině se karta jmenuje „Propojení“ (přejmenováno 29. 12. 2026 na pokyn uživatele);
-     ostatní jazyky nechávají svůj název („Integrations“), stejně jako README a dokumentace.
+     navíc jako sbalený oddíl dole), Upozornění, Integrace (HA, TrueNAS, UniFi, SNMP,
+     Prometheus), AI asistent, Obecné, Přístup. Název „Propojení“ se zkusil a vrátil zpět
+     (29. 12. 2026, rozhodnutí uživatele): AI asistent pod ním nedával smysl, proto má
+     asistent vlastní kartu a karta integrací zůstává „Integrace“.
 116. **Víc sítí v jednom hledání, zapamatované pro lokalitu** (správce, S–M). Seznam
      rozsahů oddělený čárkou, předvyplněný tím, co se v lokalitě hledalo naposledy.
 117. ~~**Návrhy rodičů proti rozpracovanému stavu**~~ **Hotovo 29. 12. 2026** (správce, S).

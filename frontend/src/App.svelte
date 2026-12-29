@@ -374,10 +374,10 @@
   // scan/<device> search the network of a DHCP server
   // site/<site> edit a location · newsite add a location
   // proposal/<id> load an AI change proposal as unsaved changes (the AI panel's "Open in Settings")
-  // integrations the Integrations tab at the AI assistant (the AI panel's setup notice)
+  // assistant the AI assistant tab (the AI panel's setup notice)
   // alerts the Alerts tab (the wizard's last step)
   const intent = $derived.by(() => {
-    const m = route.match(/^#\/settings\/(device|add|find|scan|clients|site|newsite|proposal|integrations|alerts)(?:\/(.+))?$/);
+    const m = route.match(/^#\/settings\/(device|add|find|scan|clients|site|newsite|proposal|assistant|alerts)(?:\/(.+))?$/);
     return m ? { kind: m[1], id: m[2] ? decodeURIComponent(m[2]) : null } : null;
   });
   const settingsLink = (kind, id) => `#/settings/${kind}${id ? `/${encodeURIComponent(id)}` : ''}`;
@@ -678,7 +678,7 @@
     <SummaryPanel open={summaryOpen} pick={summaryPick} demo={can.on} {nameOf}
       siteName={(id) => data.config.sites?.find((s) => s.id === id)?.name || id}
       drawerOpen={!!selected} onselect={selectNode} onexplain={canAsk ? () => explainOutages(null) : null}
-      onsetup={can.settings && can.admin ? () => { closeLeft(); go(settingsLink('integrations')); } : null}
+      onsetup={can.settings && can.admin ? () => { closeLeft(); go(settingsLink('assistant')); } : null}
       onclose={closeLeft} />
   {/if}
   {#if aiMode}
@@ -690,7 +690,7 @@
       backLabel={aiBack ? nodes[aiBack]?.name || '' : aiFromReview ? t('review.title') : ''}
       onproposal={can.settings && can.admin ? (id) => { closeLeft(); go(settingsLink('proposal', id)); } : null}
       setup={aiMode === 'chat' ? null : aiMode}
-      onsetup={() => { closeLeft(); go(settingsLink('integrations')); }}
+      onsetup={() => { closeLeft(); go(settingsLink('assistant')); }}
       onlogin={() => { closeLeft(); go('#/login'); }} />
   {/if}
 {/if}

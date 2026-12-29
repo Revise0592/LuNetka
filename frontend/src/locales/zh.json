@@ -774,7 +774,17 @@
     },
     "select_none": "取消全选",
     "include": "加入地图",
-    "group_router": "路由器：网络通过它连接互联网"
+    "group_router": "路由器：网络通过它连接互联网",
+    "view": "视图",
+    "view_list": "列表",
+    "view_table": "表格",
+    "col_maker": "制造商",
+    "col_confidence": "把握",
+    "sort_by": "排序依据：{column}",
+    "bulk": "为已勾选的（{count}）设置：",
+    "bulk_type": "类型…",
+    "bulk_parent": "连接到…",
+    "bulk_hint": "Shift + 单击可勾选中间的所有行。单击列名可排序。"
   },
   "backup": {
     "title": "备份与导入",
@@ -1315,5 +1325,23 @@
     "sure": "确定要从地图上移除吗？连接在它后面的设备会上移一级。",
     "last": "上次出现：{time}",
     "failed": "无法保存回答，请重试。"
+  },
+  "host": {
+    "title": "LuNetka 不认识这个地址",
+    "lead": "LuNetka 是以名称 {host} 打开的。为了防止外部网页读取您的网络地图，地图只在已知地址下显示：IP 地址、本地名称，或管理员曾登录过的名称。",
+    "login": "这是您自己的地址吗（例如使用自有域名的反向代理）？以管理员身份登录后，LuNetka 会记住这个名称。",
+    "setup": "尚未设置管理员密码，因此无法在此确认该名称。请用所在机器的 IP 地址打开 LuNetka（例如 http://192.168.1.10:8467），并在那里完成设置。",
+    "variable": "也可以在服务器上用变量 LUNETKA_ALLOWED_HOSTS 允许某个名称。"
+  },
+  "help": {
+    "what": "什么是{term}？",
+    "switch_name": "交换机",
+    "ap_name": "无线接入点",
+    "snmp_name": "SNMP",
+    "tailscale_name": "Tailscale",
+    "switch": "交换机是一个带有多个网络插口的盒子，用网线把设备连接起来。它通常接在路由器后面，为路由器增加插口。",
+    "ap": "无线接入点发出 Wi-Fi 信号，并用网线连接到路由器。大多数路由器内置了一个；单独的接入点可把 Wi-Fi 带到房子的其他地方。",
+    "snmp": "SNMP 是一种从网络设备（如可管理的交换机和路由器）读取信息的方式。LuNetka 只用它读取：端口速率、流量以及哪台设备接在哪里。",
+    "tailscale": "Tailscale 是一个私有网络（VPN），无论设备在哪里都能把它们连接起来。如果您不使用它，请留空。"
   }
 }

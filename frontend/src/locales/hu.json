@@ -774,7 +774,17 @@
     },
     "select_none": "Kijelölés törlése",
     "include": "Hozzáadás a térképhez",
-    "group_router": "Router: a hálózat ezen keresztül éri el az internetet"
+    "group_router": "Router: a hálózat ezen keresztül éri el az internetet",
+    "view": "Nézet",
+    "view_list": "Lista",
+    "view_table": "Táblázat",
+    "col_maker": "Gyártó",
+    "col_confidence": "Bizonyosság",
+    "sort_by": "Rendezés: {column}",
+    "bulk": "Beállítás a bejelölteknek ({count}):",
+    "bulk_type": "Típus…",
+    "bulk_parent": "Ide csatlakozik…",
+    "bulk_hint": "Shift + kattintás bejelöli a közbeeső sorokat. Az oszlop nevére kattintva rendezhet."
   },
   "backup": {
     "title": "Biztonsági mentés és importálás",
@@ -1315,5 +1325,23 @@
     "sure": "Biztosan eltávolítja a térképről? A hozzá csatlakozó eszközök egy szinttel feljebb kerülnek.",
     "last": "utoljára látva: {time}",
     "failed": "A választ nem sikerült menteni. Próbálja újra."
+  },
+  "host": {
+    "title": "Ezt a címet a LuNetka még nem ismeri",
+    "lead": "A LuNetka a(z) {host} néven lett megnyitva. Hogy idegen weboldalak ne olvashassák a hálózat térképét, a térkép csak ismert címeken jelenik meg: IP-cím, helyi név vagy olyan név, amelyen egy rendszergazda már bejelentkezett.",
+    "login": "Ez a saját címe, például egy fordított proxy a saját domainjével? Jelentkezzen be rendszergazdaként, és a LuNetka megjegyzi a nevet.",
+    "setup": "Még nincs rendszergazdai jelszó, ezért a név itt nem erősíthető meg. Nyissa meg a LuNetka felületét a gép IP-címén (például http://192.168.1.10:8467), és ott fejezze be a beállítást.",
+    "variable": "A név a szerveren a LUNETKA_ALLOWED_HOSTS változóval is engedélyezhető."
+  },
+  "help": {
+    "what": "Mi az: {term}?",
+    "switch_name": "switch",
+    "ap_name": "hozzáférési pont",
+    "snmp_name": "SNMP",
+    "tailscale_name": "Tailscale",
+    "switch": "A switch egy több hálózati aljzattal ellátott doboz, amely kábellel köti össze az eszközöket. Általában a router mögött van, és további aljzatokat ad hozzá.",
+    "ap": "A hozzáférési pont Wi-Fi-t sugároz, és kábellel csatlakozik a routerhez. A legtöbb routerben van beépített; a különálló a ház egy másik részébe viszi el a Wi-Fi-t.",
+    "snmp": "Az SNMP hálózati eszközök, például menedzselhető switchek és routerek adatainak kiolvasására szolgál. A LuNetka csak olvas vele: a portok sebességét, a forgalmat és azt, hogy melyik eszköz hová csatlakozik.",
+    "tailscale": "A Tailscale egy privát hálózat (VPN), amely összeköti az eszközeit, bárhol is legyenek. Ha nem használja, hagyja üresen."
   }
 }

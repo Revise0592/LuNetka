@@ -774,7 +774,17 @@
     },
     "select_none": "Fjern valg",
     "include": "Legg til på kartet",
-    "group_router": "Ruter: nettverket går ut på internett gjennom den"
+    "group_router": "Ruter: nettverket går ut på internett gjennom den",
+    "view": "Visning",
+    "view_list": "Liste",
+    "view_table": "Tabell",
+    "col_maker": "Produsent",
+    "col_confidence": "Sikkerhet",
+    "sort_by": "Sorter etter: {column}",
+    "bulk": "Sett for de avkryssede ({count}):",
+    "bulk_type": "Type…",
+    "bulk_parent": "Koblet til…",
+    "bulk_hint": "Shift + klikk krysser av alle radene imellom. Et klikk på et kolonnenavn sorterer."
   },
   "backup": {
     "title": "Sikkerhetskopi og import",
@@ -1315,5 +1325,23 @@
     "sure": "Vil du virkelig fjerne den fra kartet? Enheter som er koblet til den, flyttes ett nivå opp.",
     "last": "sist sett: {time}",
     "failed": "Svaret kunne ikke lagres. Prøv igjen."
+  },
+  "host": {
+    "title": "LuNetka kjenner ikke denne adressen",
+    "lead": "LuNetka ble åpnet under navnet {host}. For at fremmede nettsider ikke skal kunne lese kartet over nettverket ditt, vises kartet bare under kjente adresser: en IP-adresse, et lokalt navn eller et navn en administrator allerede har logget inn under.",
+    "login": "Er dette din egen adresse, for eksempel en omvendt proxy med ditt domene? Logg inn som administrator, så husker LuNetka navnet.",
+    "setup": "Det er ikke satt noe administratorpassord ennå, så navnet kan ikke bekreftes her. Åpne LuNetka med IP-adressen til maskinen (for eksempel http://192.168.1.10:8467) og fullfør oppsettet der.",
+    "variable": "Et navn kan også tillates på serveren med variabelen LUNETKA_ALLOWED_HOSTS."
+  },
+  "help": {
+    "what": "Hva er {term}?",
+    "switch_name": "en svitsj",
+    "ap_name": "et tilgangspunkt",
+    "snmp_name": "SNMP",
+    "tailscale_name": "Tailscale",
+    "switch": "En svitsj er en boks med flere nettverkskontakter som kobler enheter sammen med kabel. Den står vanligvis bak ruteren og gir den flere kontakter.",
+    "ap": "Et tilgangspunkt sender ut Wi-Fi og er koblet til ruteren med kabel. De fleste rutere har ett innebygd; et eget bringer Wi-Fi til en annen del av huset.",
+    "snmp": "SNMP er en måte å lese opplysninger fra nettverksenheter på, for eksempel administrerbare svitsjer og rutere. LuNetka bare leser med den: porthastigheter, trafikk og hvilken enhet som er koblet til hvor.",
+    "tailscale": "Tailscale er et privat nettverk (VPN) som kobler sammen enhetene dine uansett hvor de er. Bruker du det ikke, lar du dette stå tomt."
   }
 }

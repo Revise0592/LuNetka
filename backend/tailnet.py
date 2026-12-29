@@ -14,9 +14,11 @@ in a site and in the Tailscale group. The user confirms those in Settings.
 """
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import re
 
+from . import pollers
 from .pollers import TailscaleCache
 from .schema import Config, Node
 
@@ -89,6 +91,34 @@ def overlay(cfg: Config, ts: TailscaleCache) -> dict[str, dict]:
         key, how = ident
         dev = ts.device(key)
         out[n.id] = {**ts.lookup(key), "ip": _ipv4(dev) if dev else key, "via": via, "how": how}
+    return out
+
+
+async def overlay_live(cfg: Config, ts: TailscaleCache, ctx: pollers.PollContext | None = None) -> dict[str, dict]:
+    """`overlay` for the poll loop. Where Tailscale's status cannot be read (Home
+    Assistant: the Tailscale app shares no socket), a device known by its Tailscale
+    IPv4 is pinged instead, as its own Tailscale check would be
+    (`pollers.tailnet_ping`: only when this machine is in a tailnet itself, and once
+    per IP in a poll cycle). The answer is then `tailscale_ping` / `tailscale_ping_down`
+    instead of "unknown"; a device known only by name, or with no ping possible, keeps
+    what `overlay` says. Where the status is readable nothing is pinged."""
+    out = overlay(cfg, ts)
+    if ts.available:
+        return out
+    group = tailnet_group(cfg)
+    via = tailnet_node(cfg)
+    todo = []
+    for n in cfg.nodes:
+        if n.id in group:
+            continue
+        # the same identity as `identity`: the explicit one first, else the address
+        ip = pollers._tailnet_ip(n.tailscale) if n.tailscale else pollers._tailnet_ip(n.address)
+        if ip:
+            todo.append((n, ip))
+    answers = await asyncio.gather(*(pollers.tailnet_ping(ip, ctx) for _, ip in todo))
+    for (n, ip), res in zip(todo, answers):
+        if res:
+            out[n.id] = {**res, "ip": ip, "via": via, "how": "explicit" if n.tailscale else "address"}
     return out
 
 

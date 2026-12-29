@@ -62,6 +62,9 @@ container, so LuNetka cannot read the tailnet status:
   and shows it online or offline. Whether the connection is direct or
   relayed stays unknown, and so does a device entered by its name only:
   give it its Tailscale IP.
+- The **Tailscale line on the map** of a device placed in a site (its
+  *Tailscale* field, or an address that is a `100.x.y.z` one) is found the
+  same way: by a ping of that address.
 - **Remote sites:** turn on **Accept routes** in the Tailscale app (and keep
   *userspace networking* off). LuNetka then pings and scans the subnets other
   sites offer, as if they were at home. See "Remote sites over Tailscale" in

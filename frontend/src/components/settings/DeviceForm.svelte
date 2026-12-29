@@ -1,5 +1,6 @@
 <script>
   import { t } from '../../lib/i18n.svelte.js';
+  import Help from '../Help.svelte';
   import { DEVICE_TYPES } from '../../lib/wizard.js';
   import { MAX_LAN_PORTS, MAX_WAN_PORTS, PORT_TYPES, cleanPorts, socketChoices, uplinkChoices } from '../../lib/sockets.js';
   import { cleanMonitor, defaultParent, descendants, isAlwaysOn, isDynamicIp, mayLeave, monitorProblem, NO_CHECK_TYPES, siteOf } from '../../lib/editing.js';
@@ -94,7 +95,7 @@
 <div class="box form" onkeydown={keys}>
   <div class="grid2">
     <label class="field"><span>{t('common.name')}</span><input class="input" bind:value={node.name} /></label>
-    <label class="field"><span>{t('wizard.site.type')}</span>
+    <label class="field"><span>{t('wizard.site.type')}{#if node.type === 'switch' || node.type === 'ap'}<Help term={node.type} />{/if}</span>
       <select class="input" bind:value={node.type}>
         {#each ALL_TYPES as ty (ty)}<option value={ty}>{t(`node_type.${ty}`)}</option>{/each}
       </select></label>
@@ -219,11 +220,11 @@
     <input class="input mono" bind:value={node.mac} placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off" spellcheck="false"
       aria-invalid={tried && cleanMacInput(node.mac) === null} />
     <small>{t('settings.mac_hint')}</small></label>
-  <label class="field"><span>{t('settings.tailscale')}</span>
+  <label class="field"><span>{t('settings.tailscale')}<Help term="tailscale" /></span>
     <input class="input" bind:value={node.tailscale} placeholder="100.x.y.z" />
     <small>{t('settings.tailscale_hint')}</small></label>
   <div class="opt">
-    <label class="check"><input type="checkbox" bind:checked={node.snmp} disabled={!node.address} />{t('settings.snmp')}</label>
+    <div class="withhelp"><label class="check"><input type="checkbox" bind:checked={node.snmp} disabled={!node.address} />{t('settings.snmp')}</label><Help term="snmp" /></div>
     <p class="hint">{t('settings.snmp_hint')}</p>
   </div>
   <div class="opt">

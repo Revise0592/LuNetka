@@ -275,8 +275,13 @@ nespuštěno. Seřazeno podle závažnosti.
 81. **Kontrola konfigurace pouští nesmysly** (S, potvrzeno přijetí): spoj navíc sám
     na sebe a duplicitní spoje, prázdný název, `socket` u zařízení bez rodiče,
     `socket: true`, stejné id u lokality a zařízení.
-82. **Chybí kontrola hlavičky Host** (M, podezření). Přes DNS rebinding může cizí
-    stránka číst mapu, a u instance bez hesla si heslo nastavit.
+82. ~~**Chybí kontrola hlavičky Host**~~ **Hotovo 29. 12. 2026** (podezření potvrzeno
+    čtením kódu: stránka pod cizím jménem četla mapu a u instance bez hesla si heslo
+    nastavila). `backend/hosts.py`: bez omezení odpovídá jen na IP adresy, místní jména
+    (`localhost`, jméno bez tečky, `*.local`, `*.lan`, `*.ts.net` a podobná), boční panel
+    Home Assistantu, jména z `LUNETKA_ALLOWED_HOSTS` a jména, pod kterými se už přihlásil
+    správce (`data/hosts.json`); jinde jen přihlášení a `/api/healthz`, zbytek 403
+    `unknown_host`.
 83. **Chyby 500 místo kódu** (S, potvrzeno): špatná URL u testu UniFi, model jako
     objekt v `PUT secrets`, hluboce vnořený YAML při importu.
 84. **Jeden vadný mDNS paket zahodí všechna jména z hledání** (S, potvrzeno).
@@ -388,16 +393,21 @@ Co bylo vidět při průchodu na zkušební kopii (8 nalezených zařízení):
      s popisem i číslem (viz bod 112, vždy viditelné); MAC, zdroje názvu a důvod
      odhadu za „podrobnosti“. Bez vnitřního posuvníku. Filtry „Jisté ·
      K ověření · Telefony a notebooky · Neodpovídá“.
-109. **Tabulka pro správce** (správce, M). Přepínač na řaditelné sloupce (IP, MAC,
-     výrobce, rodič, jistota) a výběr více řádků pro hromadné nastavení typu nebo
-     rodiče. Třicet telefonů dnes znamená třicet kliknutí.
+109. ~~**Tabulka pro správce**~~ **Hotovo 29. 12. 2026** (správce, M). V seznamu nalezených
+     zařízení v Nastavení je přepínač Seznam / Tabulka (výchozí je seznam, volba se pamatuje
+     v prohlížeči): řaditelné sloupce název, typ, IP, MAC, výrobce, připojeno k, jistota;
+     otevřené služby s čísly portů jsou vidět vždy. Typ nebo rodič jde nastavit všem
+     zaškrtnutým najednou, Shift + kliknutí zaškrtne řádky mezi. V průvodci tabulka není.
 110. **Po přidání říct, co se stalo, a nabídnout další krok** (oba, S). Místo
      „Přidáno N zařízení“: „12 zařízení přidáno do lokality Domov (zatím neuloženo) ·
      Uložit a zobrazit na mapě“; nové řádky mají do uložení značku „nové“.
 111. **Hledání začíná tlačítkem, ne podsítí** (nováček, S). „Prohledat síť, kde běží
      LuNetka (192.168.1.x)“ a pojmenované volby; pole s rozsahem za „jiná síť…“.
      „Připojit k“ až pod výsledky jako „Zařízení bez známého místa zařadit pod…“.
-112. **Obyčejná slova a malá nápověda** (nováček, S). „rodič“ → „připojeno k“,
+112. ~~**Obyčejná slova a malá nápověda**~~ **Hotovo 29. 12. 2026** (slova 28. 12., nápověda
+     29. 12.: otazník u switche, přístupového bodu, SNMP a Tailscale, otevírá se kliknutím,
+     ne najetím myší; tip o SNMP a UniFi Controlleru v průvodci není). Původní zadání:
+     (nováček, S). „rodič“ → „připojeno k“,
      „Nahoře (bez rodiče)“ → „Nahoře na mapě“, „vrchol stromu“ → „nic nad ním“,
      „Rozsah sítě“ → „Která síť“. Otevřené porty slovy **a s číslem vedle**:
      „sdílí soubory (445) · webové rozhraní (80, 443)“ místo „Otevřené služby: 445, 80,
@@ -413,14 +423,18 @@ Co bylo vidět při průchodu na zkušební kopii (8 nalezených zařízení):
 114. **Chyby, které ukážou na věc** (oba, S–M). Pod výběrem kontroly „Bez IP adresy
      se zařízení jen nakreslí“ (bod 97); chyba uložení jmenuje zařízení a pole
      a otevře jeho formulář.
-115. **Karty Nastavení podle záměru** (oba, S). Zařízení (spoje navíc jako sbalený
-     oddíl dole), Upozornění, Propojení (HA, TrueNAS, UniFi, SNMP, AI, Prometheus),
-     Obecné, Přístup. Vše, k čemu se LuNetka připojuje, na jednom místě.
+115. ~~**Karty Nastavení podle záměru**~~ **Hotovo 29. 12. 2026** (oba, S). Zařízení (spoje
+     navíc jako sbalený oddíl dole), Upozornění, Integrace (HA, TrueNAS, UniFi, SNMP, AI,
+     Prometheus), Obecné, Přístup. Vše, k čemu se LuNetka připojuje, na jednom místě.
+     Karta se dál jmenuje „Integrace“, ne „Propojení“: na název odkazují texty ve 12 jazycích,
+     README, web a dokumentace aplikace pro HA; přejmenování je samostatné rozhodnutí.
 116. **Víc sítí v jednom hledání, zapamatované pro lokalitu** (správce, S–M). Seznam
      rozsahů oddělený čárkou, předvyplněný tím, co se v lokalitě hledalo naposledy.
-117. **Návrhy rodičů proti rozpracovanému stavu** (správce, S). Hledání dostane
-     neuložený návrh, takže switch přidaný před minutou už platí jako rodič;
-     odpadne ukládání mezi dvěma průchody a bod 93.
+117. ~~**Návrhy rodičů proti rozpracovanému stavu**~~ **Hotovo 29. 12. 2026** (správce, S).
+     Hledání v síti i seznamy klientů v Nastavení posílají neuložený návrh (`nodes`
+     v `POST /api/admin/discover/lan` a `/discover/clients`), takže switch přidaný před
+     minutou už platí jako rodič a jako „už na mapě“; nic se tím neukládá. Průvodce
+     návrh neposílá (mapu teprve skládá).
 118. **Klávesnice** (oba, S). Kroky průvodce a formulář zařízení jako skutečné
      formuláře: Enter je Další / Hotovo, Escape Zrušit; v seznamu nalezených Enter
      v názvu potvrdí řádek a skočí na další.

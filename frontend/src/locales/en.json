@@ -774,7 +774,17 @@
     },
     "select_none": "Select none",
     "include": "Add to the map",
-    "group_router": "Router: the network reaches the internet through it"
+    "group_router": "Router: the network reaches the internet through it",
+    "view": "View",
+    "view_list": "List",
+    "view_table": "Table",
+    "col_maker": "Maker",
+    "col_confidence": "Certainty",
+    "sort_by": "Sort by: {column}",
+    "bulk": "Set for the ticked ({count}):",
+    "bulk_type": "Type…",
+    "bulk_parent": "Connected to…",
+    "bulk_hint": "Shift + click ticks all rows in between. A click on a column name sorts."
   },
   "backup": {
     "title": "Backup & import",
@@ -1315,5 +1325,23 @@
     "sure": "Really remove it from the map? Devices connected to it move one level up.",
     "last": "last seen {time}",
     "failed": "The answer could not be saved. Try again."
+  },
+  "host": {
+    "title": "This address is new to LuNetka",
+    "lead": "LuNetka was opened under the name {host}. To keep foreign web pages from reading your network map, it shows the map only under addresses it knows: an IP address, a local name, or a name an administrator has logged in under.",
+    "login": "Is this your own address, for example a reverse proxy with your domain? Log in as the administrator and LuNetka will remember the name.",
+    "setup": "No administrator password is set yet, so the name cannot be confirmed here. Open LuNetka by the IP address of its machine (for example http://192.168.1.10:8467) and finish the setup there.",
+    "variable": "A name can also be allowed on the server with the LUNETKA_ALLOWED_HOSTS variable."
+  },
+  "help": {
+    "what": "What is {term}?",
+    "switch_name": "a switch",
+    "ap_name": "an access point",
+    "snmp_name": "SNMP",
+    "tailscale_name": "Tailscale",
+    "switch": "A switch is a box with several network sockets that connects devices by cable. It usually sits behind the router and adds more sockets to it.",
+    "ap": "An access point sends out Wi-Fi and is connected to the router by a cable. Most routers have one built in; a separate one brings Wi-Fi to another part of the house.",
+    "snmp": "SNMP is a way to read information from network devices such as managed switches and routers. LuNetka only reads with it: port speeds, traffic and which device is plugged in where.",
+    "tailscale": "Tailscale is a private network (VPN) that connects your devices wherever they are. If you do not use it, leave this empty."
   }
 }

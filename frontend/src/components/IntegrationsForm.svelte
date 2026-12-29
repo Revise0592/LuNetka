@@ -3,6 +3,7 @@
   // `secrets` shape: {home_assistant: {url, token}, truenas: {url, api_key, verify_tls}}
   // `stored` (optional): masked state from /api/admin/secrets ({token_set, api_key_set}).
   import { api } from '../lib/api.js';
+  import Help from './Help.svelte';
   import { t } from '../lib/i18n.svelte.js';
   import TestButton from './TestButton.svelte';
 
@@ -58,7 +59,7 @@
 
 {#if secrets.snmp}
   <div class="box">
-    <h3>SNMP</h3>
+    <h3>SNMP<Help term="snmp" /></h3>
     <p class="hint">{t('integrations.snmp_hint')}</p>
     <label class="field"><span>{t('integrations.snmp_community')}</span>
       <input class="input" type="password" bind:value={secrets.snmp.community} autocomplete="off"

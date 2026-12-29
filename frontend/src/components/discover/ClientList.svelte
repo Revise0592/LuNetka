@@ -1,13 +1,15 @@
 <script>
   // Devices the client lists know (SNMP switch tables, a UniFi controller, Home
   // Assistant), read in the background: a review without a scan.
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { api } from '../../lib/api.js';
   import { t } from '../../lib/i18n.svelte.js';
   import { statusText } from '../../lib/status.js';
   import FoundReview from './FoundReview.svelte';
 
-  let { known = new Set(), nodes = [], fallback = '', onadd, oncount, onaddress = null } = $props();
+  // draft: `nodes` is the unsaved Settings draft; the suggestions are made against it and
+  // made again after each batch is added (what was just added can be a parent)
+  let { known = new Set(), nodes = [], fallback = '', onadd, oncount, onaddress = null, draft = false } = $props();
 
   let data = $state(null);
   let busy = $state(false);
@@ -17,7 +19,7 @@
     busy = true;
     error = '';
     try {
-      data = await api.discoverClients(refresh);
+      data = await api.discoverClients(refresh, draft ? $state.snapshot(nodes) : null);
       oncount?.(data.new);
     } catch {
       error = t('app.api_error');
@@ -27,6 +29,13 @@
   }
 
   onMount(() => load(false));
+
+  async function added(items) {
+    onadd?.(items);
+    if (!draft) return;
+    await tick(); // the draft now has the new devices
+    load(false);
+  }
 
   const ok = (s) => ['clients_ok', 'clients_partial'].includes(s.reason);
   const when = (at) => (at ? new Date(at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
@@ -46,7 +55,7 @@
 {/if}
 {#if error}<p class="problems" role="alert">{error}</p>{/if}
 {#if data?.devices.length}
-  <FoundReview results={data.devices} {known} {nodes} {fallback} {onadd} {onaddress} />
+  <FoundReview results={data.devices} {known} {nodes} {fallback} onadd={added} {onaddress} />
 {:else if data?.sources.length && !busy}
   <p class="hint">{t('discover.clients_none')}</p>
 {/if}

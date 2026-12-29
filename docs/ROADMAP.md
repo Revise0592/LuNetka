@@ -155,7 +155,9 @@ Repo je veřejné, licence AGPL-3.0-or-later.
 - [ ] Tailscale v Home Assistantu: aplikace Tailscale nesdílí socket, takže
       stav tailnetu nejde přečíst. Hotovo: kontrola typu Tailscale pak
       zkouší ping na adresu `100.x` zařízení (online / offline; funguje,
-      když je `userspace_networking` vypnutý, což je výchozí stav). Zbývá:
+      když je `userspace_networking` vypnutý, což je výchozí stav). Stejně
+      se zjišťuje i čára Tailscale u zařízení v místě (pole „Tailscale“
+      nebo adresa `100.x`); jedna adresa se v jednom kole ptá jen jednou. Zbývá:
       údaj „přímo / relay“, seznam zařízení v průvodci a zařízení zadaná
       jen jménem. Na domácí zařízení z chalupy: TrueNAS nabídne
       `192.168.0.0/24` (Advertise Routes), schválit v administraci

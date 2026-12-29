@@ -774,7 +774,17 @@
     },
     "select_none": "Quitar selección",
     "include": "Añadir al mapa",
-    "group_router": "Router: la red sale a internet a través de él"
+    "group_router": "Router: la red sale a internet a través de él",
+    "view": "Vista",
+    "view_list": "Lista",
+    "view_table": "Tabla",
+    "col_maker": "Fabricante",
+    "col_confidence": "Certeza",
+    "sort_by": "Ordenar por: {column}",
+    "bulk": "Aplicar a los marcados ({count}):",
+    "bulk_type": "Tipo…",
+    "bulk_parent": "Conectado a…",
+    "bulk_hint": "Mayús + clic marca todas las filas intermedias. Un clic en el nombre de una columna ordena."
   },
   "backup": {
     "title": "Copia de seguridad e importación",
@@ -1315,5 +1325,23 @@
     "sure": "¿Quitarlo del mapa? Los dispositivos conectados a él suben un nivel.",
     "last": "visto por última vez: {time}",
     "failed": "No se pudo guardar la respuesta. Inténtelo de nuevo."
+  },
+  "host": {
+    "title": "LuNetka no conoce esta dirección",
+    "lead": "LuNetka se ha abierto con el nombre {host}. Para que las páginas web ajenas no puedan leer el mapa de su red, el mapa solo se muestra en direcciones conocidas: una dirección IP, un nombre local o un nombre con el que ya ha iniciado sesión un administrador.",
+    "login": "¿Es su propia dirección, por ejemplo un proxy inverso con su dominio? Inicie sesión como administrador y LuNetka recordará el nombre.",
+    "setup": "Todavía no hay contraseña de administrador, así que el nombre no se puede confirmar aquí. Abra LuNetka con la dirección IP de su equipo (por ejemplo http://192.168.1.10:8467) y termine allí la configuración.",
+    "variable": "Un nombre también se puede permitir en el servidor con la variable LUNETKA_ALLOWED_HOSTS."
+  },
+  "help": {
+    "what": "¿Qué es {term}?",
+    "switch_name": "un switch",
+    "ap_name": "un punto de acceso",
+    "snmp_name": "SNMP",
+    "tailscale_name": "Tailscale",
+    "switch": "Un switch es una caja con varias tomas de red que conecta dispositivos por cable. Normalmente está detrás del router y le añade más tomas.",
+    "ap": "Un punto de acceso emite la Wi-Fi y está conectado al router por cable. La mayoría de los routers llevan uno integrado; uno aparte lleva la Wi-Fi a otra parte de la casa.",
+    "snmp": "SNMP es una forma de leer datos de dispositivos de red, como switches gestionables y routers. LuNetka solo lee con él: velocidad de los puertos, tráfico y qué dispositivo está conectado dónde.",
+    "tailscale": "Tailscale es una red privada (VPN) que conecta sus dispositivos estén donde estén. Si no la usa, déjelo vacío."
   }
 }

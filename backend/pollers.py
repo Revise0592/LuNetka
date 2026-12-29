@@ -41,6 +41,8 @@ class PollContext:
     insecure_client: httpx.AsyncClient   # for monitors with verify_tls: false
     secrets: Secrets = field(default_factory=Secrets)
     tailscale: "TailscaleCache | None" = None
+    # pings of Tailscale IPs already started in this poll cycle (see `tailnet_ping`)
+    tailnet_pings: dict = field(default_factory=dict)
 
     def http(self, verify_tls: bool) -> httpx.AsyncClient:
         return self.client if verify_tls else self.insecure_client
@@ -460,26 +462,44 @@ def _routes_over_tailnet(ip: str) -> bool:
         return False
 
 
-async def _tailscale_by_ping(node: Node, m, unavailable: dict) -> dict:
+async def _tailnet_ping(ip: str) -> dict | None:
+    if not _routes_over_tailnet(ip):
+        return None
+    ok, lat, denied = await _icmp_ping_detail(ip, TAILNET_PING_TIMEOUT)
+    if denied:
+        return None
+    return result("online", "tailscale_ping", lat) if ok else result("down", "tailscale_ping_down")
+
+
+async def tailnet_ping(ip: str, ctx: PollContext | None = None) -> dict | None:
+    """Online or down by a ping of a Tailscale IP, for when Tailscale's status cannot
+    be read. None when a ping would say nothing: this machine is in no tailnet (it
+    would not send to `ip` from a Tailscale address), or it may not ping at all.
+    Within one poll cycle (`ctx`) an IP is pinged once: a device's own Tailscale
+    check and its Tailscale line on the map (`tailnet.overlay_live`) share the answer."""
+    if ctx is None:
+        return await _tailnet_ping(ip)
+    task = ctx.tailnet_pings.get(ip)
+    if task is None:
+        task = ctx.tailnet_pings[ip] = asyncio.ensure_future(_tailnet_ping(ip))
+    return dict(await task or {}) or None
+
+
+async def _tailscale_by_ping(node: Node, m, unavailable: dict, ctx: PollContext | None = None) -> dict:
     """Tailscale's status cannot be read here (the Home Assistant Tailscale app
     keeps its socket to itself), but the host may still be in the tailnet. Then a
     ping of the device's Tailscale IP tells online from offline; only "direct or
     relayed" stays unknown. Without a Tailscale IP to ping, or when this machine
     is in no tailnet, a silent ping would say nothing: the answer stays `unavailable`."""
     ip = next((a for a in map(_tailnet_ip, (m.target, node.tailscale, node.address)) if a), None)
-    if not ip or not _routes_over_tailnet(ip):
-        return unavailable
-    ok, lat, denied = await _icmp_ping_detail(ip, TAILNET_PING_TIMEOUT)
-    if denied:
-        return unavailable
-    return result("online", "tailscale_ping", lat) if ok else result("down", "tailscale_ping_down")
+    return (await tailnet_ping(ip, ctx) if ip else None) or unavailable
 
 
 async def poll_tailscale(node: Node, m, ctx: PollContext) -> dict:
     if ctx.tailscale is None:
-        return await _tailscale_by_ping(node, m, result("unknown", "tailscale_cli_missing"))
+        return await _tailscale_by_ping(node, m, result("unknown", "tailscale_cli_missing"), ctx)
     if not ctx.tailscale.available:
-        return await _tailscale_by_ping(node, m, ctx.tailscale.lookup(""))
+        return await _tailscale_by_ping(node, m, ctx.tailscale.lookup(""), ctx)
     return ctx.tailscale.lookup(m.target or node.tailscale or node.address)
 
 

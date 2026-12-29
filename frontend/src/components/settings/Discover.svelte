@@ -114,14 +114,14 @@
     {#if mapped}
       <p class="warn">{t('discover.network_mapped', { router: mapped.name, site: siteName(mapped.id) })}</p>
     {/if}
-    <LanScan bind:jobId {known} onadd={addSiteTree} onaddress={updateAddress} onscanned={scanned} nodes={draft.nodes}
+    <LanScan bind:jobId {known} onadd={addSiteTree} onaddress={updateAddress} onscanned={scanned} nodes={draft.nodes} draft
       addLabel={mapped ? 'discover.add_confirmed' : 'discover.add_as_site'} addedKey="discover.added_unsaved" />
   {:else if source === 'clients'}
     {@render connectTo()}
-    <ClientList {known} nodes={draft.nodes} fallback={`node:${parent}`} onadd={addLan} onaddress={updateAddress} oncount={(n) => (clientsNew = n)} />
+    <ClientList {known} nodes={draft.nodes} draft fallback={`node:${parent}`} onadd={addLan} onaddress={updateAddress} oncount={(n) => (clientsNew = n)} />
   {:else if source === 'lan'}
     <!-- the "connect to" choice comes with the results; changing it keeps them -->
-    <LanScan bind:jobId seeds={gateway ? [gateway, ...routers] : routers} {gateway} {known} {prefer} autostart={scanNow} nodes={draft.nodes}
+    <LanScan bind:jobId seeds={gateway ? [gateway, ...routers] : routers} {gateway} {known} {prefer} autostart={scanNow} nodes={draft.nodes} draft
       fallback={`node:${parent}`} onadd={addLan} onaddress={updateAddress} addedKey="discover.added_unsaved">
       {@render connectTo()}
     </LanScan>

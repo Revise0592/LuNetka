@@ -346,3 +346,49 @@ def test_new_clients_reach_the_change_log(tmp_path):
         asyncio.run(rt.read_clients())
         rt.history.flush()
         assert [e["kind"] for e in rt.history.changes()["entries"]] == ["client_new"]
+
+
+def test_suggestions_against_the_unsaved_draft(tmp_path, monkeypatch):
+    """Settings sends its unsaved nodes: a switch added a minute ago is "on the map" and a
+    parent; without them the saved map decides. Nothing is saved by asking."""
+    from backend.main import draft_nodes
+
+    from .test_admin_api import H, make, setup_admin
+    saved = cfg().model_dump(mode="json", exclude_none=True)
+    with make(tmp_path, saved) as cl:
+        setup_admin(cl)
+        rt = cl.app.state.runtime
+        rt.clients.walker = walker_for({"192.168.1.2": load_walk("switch.walk"),
+                                        "192.168.1.1": load_walk("router_arp.walk")})
+        before = {d["ip"]: d for d in cl.get("/api/admin/discover/clients?refresh=true").json()["devices"]}
+        assert before["192.168.1.60"]["in_config"] is False
+        parent = next(n["id"] for n in saved["nodes"] if n.get("address") == "192.168.1.1")
+        draft = saved["nodes"] + [{"id": "new-box", "name": "New box", "type": "server", "parent": parent,
+                                   "address": "192.168.1.60"}]
+        out = cl.post("/api/admin/discover/clients", json={"nodes": draft}, headers=H).json()
+        after = {d["ip"]: d for d in out["devices"]}
+        assert after["192.168.1.60"]["in_config"] is True
+        assert out["new"] == sum(not d["in_config"] for d in before.values()) - 1
+        # the saved map is untouched, and a request without nodes still means the saved map
+        assert all(n.id != "new-box" for n in rt.loaded.config.nodes)
+        again = cl.post("/api/admin/discover/clients", json={}, headers=H).json()
+        assert {d["ip"]: d["in_config"] for d in again["devices"]}["192.168.1.60"] is False
+        # a scan keeps the draft for its suggestions
+        jobs = []
+
+        async def no_scan(job, **_):
+            jobs.append(job)
+            job.state = "done"
+        monkeypatch.setattr("backend.discovery.run_lan_scan", no_scan)
+        assert cl.post("/api/admin/discover/lan", json={"subnet": "192.168.1.0/30", "nodes": draft},
+                       headers=H).status_code == 200
+        assert cl.post("/api/admin/discover/lan", json={"subnet": "192.168.1.0/30"}, headers=H).status_code == 200
+        assert "new-box" in {n["id"] for n in jobs[0].nodes} and "new-box" not in {n["id"] for n in jobs[1].nodes}
+    # what is taken from a draft
+    assert draft_nodes(None) is None and draft_nodes("x") is None and draft_nodes([]) == []
+    nodes = draft_nodes([{"id": "a", "name": "A", "mac": "AA-BB-CC-00-11-22", "address": "10.0.0.5"},
+                         {"id": "a", "name": "twice"}, {"id": ""}, "junk", {"name": "no id"},
+                         {"id": "b", "name": "", "mac": "aa:bb", "address": " 10.0.0.6 ", "parent": "a", "x": {"y": 1}}])
+    assert [n["id"] for n in nodes] == ["a", "b"]
+    assert nodes[0]["mac"] == "aa:bb:cc:00:11:22"
+    assert nodes[1] == {"id": "b", "name": "b", "address": "10.0.0.6", "parent": "a"}   # half filled in: no MAC yet

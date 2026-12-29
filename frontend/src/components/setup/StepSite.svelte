@@ -1,5 +1,6 @@
 <script>
   import { t } from '../../lib/i18n.svelte.js';
+  import Help from '../Help.svelte';
   import { DEVICE_TYPES, INTERNET_KINDS, newDevice } from '../../lib/wizard.js';
   import TestButton from '../TestButton.svelte';
   import LanScan from '../discover/LanScan.svelte';
@@ -53,7 +54,7 @@
 {#if scanFirst}
   <h3>{t('wizard.scan.title')}</h3>
   <p class="hint">{t(autostart ? 'wizard.scan.lead' : 'wizard.scan.lead_other')}</p>
-  <div class="box"><LanScan bind:jobId={scanJob} seeds={[site.router.address]} gateway={site.router.address.trim()} known={byHand} onpick={pickFound} {picked}
+  <div class="box"><LanScan bind:jobId={scanJob} seeds={[site.router.address]} gateway={site.router.address.trim()} known={byHand} onpick={pickFound} {picked} tip={false}
     {autostart} preconfirm /></div>
 {/if}
 
@@ -89,7 +90,7 @@
 <TestButton node={ping(site.router.address, site.router.name)} disabled={!site.router.address.trim()} />
 
 <h3>{t('wizard.site.more')}</h3>
-<label class="check"><input type="checkbox" bind:checked={site.switch.enabled} />{t('wizard.site.has_switch')}</label>
+<div class="withhelp"><label class="check"><input type="checkbox" bind:checked={site.switch.enabled} />{t('wizard.site.has_switch')}</label><Help term="switch" /></div>
 {#if site.switch.enabled}
   <div class="grid2 indent">
     <label class="field"><span>{t('common.name')}</span>
@@ -98,7 +99,7 @@
       <input class="input" bind:value={site.switch.address} placeholder="192.168.1.2" /></label>
   </div>
 {/if}
-<label class="check"><input type="checkbox" bind:checked={site.ap.enabled} />{t('wizard.site.has_ap')}</label>
+<div class="withhelp"><label class="check"><input type="checkbox" bind:checked={site.ap.enabled} />{t('wizard.site.has_ap')}</label><Help term="ap" /></div>
 {#if site.ap.enabled}
   <div class="grid2 indent">
     <label class="field"><span>{t('common.name')}</span>
@@ -115,7 +116,7 @@
   {scanning ? t('discover.hide') : `🔍 ${t('discover.find')}`}</button>
 {/if}
 {#if scanning && !scanFirst}
-  <div class="box"><LanScan bind:jobId={scanJob} seeds={[site.router.address]} gateway={site.router.address.trim()} {known} onadd={addFound} addedKey="wizard.scan.used" /></div>
+  <div class="box"><LanScan bind:jobId={scanJob} seeds={[site.router.address]} gateway={site.router.address.trim()} {known} onadd={addFound} addedKey="wizard.scan.used" tip={false} /></div>
 {/if}
 {#each site.devices as d, i (d.key)}
   <div class="box device">

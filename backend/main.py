@@ -61,6 +61,9 @@ Environment:
                   off, nothing is polled, discovered, alerted or written to DATA_DIR
     LUNETKA_DEMO_AI_KEY  with LUNETKA_DEMO: an Anthropic API key that turns the AI
                   assistant on for every visitor (its tools only see demo data)
+    LUNETKA_ALLOWED_HOSTS  extra names the server answers to (comma separated,
+                  `*.example.com`, `*` = no check); see backend/hosts.py. Addresses,
+                  local names and names an admin has logged in under need no entry
     LUNETKA_INSTALL  truenas | docker | macos | homeassistant | manual: where the
                   "Forgot password?" page says the server log is (set by the image, the
                   TrueNAS app, the Home Assistant app and the Mac launcher; unset →
@@ -92,7 +95,7 @@ from pydantic import ValidationError
 
 import yaml
 
-from . import absence, addresses, alerts, assistant, clients, hassio, metrics, discovery, linkspeed, macs, netlog, outages, parents, pollers, portscan, presence, proposals, reboots, review, tailnet, weekly
+from . import absence, addresses, alerts, assistant, clients, hassio, hosts, metrics, discovery, linkspeed, macs, netlog, outages, parents, pollers, portscan, presence, proposals, reboots, review, tailnet, weekly
 from .demo import DemoRuntime
 from .auth import (COOKIE, MIN_PASSWORD, RESET_FILE, SESSION_SECONDS, SHORT_SESSION_SECONDS, Auth,
                    LoginThrottle, format_code)
@@ -100,7 +103,7 @@ from .history import RANGES, History
 from .layout import build_view, public_config
 from .migrate import migrate
 from .speedtest import SpeedTestError, SpeedTests, download_mbit
-from .schema import ALERT_CHANNELS, AlertSettings, Config, ConfigError, Issue, parse_config
+from .schema import ALERT_CHANNELS, AlertSettings, Config, ConfigError, Issue, Node, parse_config
 from .store import LoadResult, Secrets, Store, dump_config
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -128,6 +131,10 @@ def default_store() -> Store:
     data_dir = Path(os.environ.get("DATA_DIR", ROOT / "data"))
     legacy = Path(os.environ.get("CONFIG_PATH", ROOT / "config.yaml"))
     return Store(data_dir, legacy)
+
+
+async def _no_overlay() -> dict:
+    return {}
 
 
 def _clients() -> tuple[httpx.AsyncClient, httpx.AsyncClient]:
@@ -214,12 +221,14 @@ class Runtime:
             await self.tailscale.refresh()
             ctx.tailscale = self.tailscale
         ctx.secrets = self.store.load_secrets()
-        results = await asyncio.gather(*(pollers.poll_node(n, ctx) for n in cfg.nodes))
-        status = {n.id: r for n, r in zip(cfg.nodes, results)}
+        ctx.tailnet_pings = {}   # a Tailscale IP is pinged once in a cycle
         # the Tailscale layer: VPN state of physical devices that are in the tailnet
-        if use_ts:
-            for node_id, vpn in tailnet.overlay(cfg, self.tailscale).items():
-                status[node_id]["tailscale"] = vpn
+        # (alongside the checks: without a readable status it pings, like a Tailscale check)
+        layer = tailnet.overlay_live(cfg, self.tailscale, ctx) if use_ts else _no_overlay()
+        *results, overlay = await asyncio.gather(*(pollers.poll_node(n, ctx) for n in cfg.nodes), layer)
+        status = {n.id: r for n, r in zip(cfg.nodes, results)}
+        for node_id, vpn in overlay.items():
+            status[node_id]["tailscale"] = vpn
         # hardware addresses, right after the pings: did the device itself answer, or did DHCP
         # give its address to another one?
         try:
@@ -302,9 +311,10 @@ class Runtime:
         self.note_clients()
         return self.clients.sightings(), self.clients.status(cfg, s)
 
-    def client_devices(self) -> list[dict]:
-        """Every device the client lists know, with a suggested parent and `in_config`."""
-        nodes = self.node_dicts()
+    def client_devices(self, draft: list[dict] | None = None) -> list[dict]:
+        """Every device the client lists know, with a suggested parent and `in_config`.
+        `draft`: the editor's unsaved nodes (`draft_nodes`) instead of the saved map."""
+        nodes = self.node_dicts(draft)
         devices = parents.suggest([], nodes, self.clients.sightings())
         ips = {n.get("address") for n in nodes if n.get("address")}
         macs_ = {n.get("mac") for n in nodes if n.get("mac")}
@@ -350,9 +360,17 @@ class Runtime:
                 log.exception("client list refresh failed")
             await asyncio.sleep(clients.REFRESH_SECONDS)
 
-    def node_dicts(self) -> list[dict]:
+    def node_dicts(self, draft: list[dict] | None = None) -> list[dict]:
+        """The map's nodes for the device search. `draft`: the editor's unsaved nodes
+        (`draft_nodes`) instead of the saved ones; a device LuNetka follows (DHCP) is
+        at its current address either way, unless the draft gave it another one."""
         cfg = self.current_config()
-        return [n.model_dump(mode="json", exclude_none=True) for n in cfg.nodes] if cfg else []
+        if draft is None:
+            return [n.model_dump(mode="json", exclude_none=True) for n in cfg.nodes] if cfg else []
+        saved = {n.id: n.address for n in self.loaded.config.nodes} if self.loaded.config else {}
+        now = {n.id: n.address for n in cfg.nodes} if cfg else {}
+        return [{**d, "address": now[d["id"]]} if d["id"] in now and now[d["id"]] and d.get("address") == saved.get(d["id"])
+                else d for d in draft]
 
     async def check_node(self, node: dict) -> dict:
         """Run a single node's monitor once, outside the loop (the UI's Test button)."""
@@ -529,6 +547,33 @@ async def test_unifi(u: clients.UnifiSettings) -> dict:
     return pollers.result("online", "clients_ok", lat, integration="unifi", count=count)
 
 
+MAX_DRAFT_NODES = 2000
+
+
+def draft_nodes(raw: Any) -> list[dict] | None:
+    """The map's nodes as the Settings editor has them right now, unsaved (`nodes` of a
+    search request), for the parent suggestions: a switch added a minute ago already
+    counts as a parent. None: nothing usable was sent, so the saved map is used.
+    A node is taken as the schema reads it (the MAC in one spelling); one that is
+    half filled in keeps the fields a suggestion needs, as text. Never saved."""
+    if not isinstance(raw, list):
+        return None
+    out: list[dict] = []
+    seen: set[str] = set()
+    for d in raw[:MAX_DRAFT_NODES]:
+        if not isinstance(d, dict) or not isinstance(d.get("id"), str) or not d["id"] or d["id"] in seen:
+            continue
+        try:
+            node = Node.model_validate(d).model_dump(mode="json", exclude_none=True)
+        except Exception:  # work in progress: a missing name, a MAC being typed
+            node = {k: d[k].strip() for k in ("id", "name", "type", "parent", "site", "address")
+                    if isinstance(d.get(k), str) and d[k].strip()}
+            node.setdefault("name", node["id"])
+        seen.add(node["id"])
+        out.append(node)
+    return out
+
+
 def _issues_response(issues: list[Issue], status: int = 422) -> JSONResponse:
     return JSONResponse({"issues": issues}, status_code=status)
 
@@ -660,6 +705,25 @@ def create_app(store: Store | None = None, start_polling: bool = True,
         async def ingress_only(request: Request, call_next):
             if not hassio.allowed_without_lan(request.client.host if request.client else None):
                 return JSONResponse({"error": "lan_access_disabled"}, status_code=403)
+            return await call_next(request)
+
+    # The Host header (backend/hosts.py): a name that a stranger can point at this
+    # machine (DNS rebinding) gets only the login, until an admin has used it. A public
+    # demo has nothing to protect; the Supervisor's Ingress carries Home Assistant's name.
+    host_check = hosts.HostCheck(store.data_dir)
+    app.state.hosts = host_check
+    if not demo_only:
+        @app.middleware("http")
+        async def known_host(request: Request, call_next):
+            ok, name = host_check.allowed(request.headers.get("host"))
+            if not ok and hassio.active() and (request.client.host if request.client else None) == hassio.INGRESS_PEER:
+                ok = True
+            if not ok and name and auth.verify_token(request.cookies.get(COOKIE)):
+                host_check.trust(name)   # only an admin has a session under this name
+                ok = True
+            request.state.known_host = ok
+            if not ok and hosts.guarded(request.url.path):
+                return JSONResponse({"error": "unknown_host", "host": name or ""}, status_code=403)
             return await call_next(request)
 
     # ------------------------------------------------------------ helpers
@@ -904,6 +968,9 @@ def create_app(store: Store | None = None, start_polling: bool = True,
                "assistant": assistant_settings(store.load_secrets()).ready, "demo": False,
                # where the server log is (the "Forgot password?" page explains how to read it)
                "install": install_kind()}
+        if not getattr(request.state, "known_host", True):
+            # an unknown name (backend/hosts.py): the frontend explains it and offers the login
+            out.update(host_ok=False, host=hosts.host_name(request.headers.get("host")) or "")
         if via_ha:  # no LuNetka session to show or end: Home Assistant owns it
             out["ingress"] = True
         elif expires is not None:
@@ -1110,7 +1177,9 @@ def create_app(store: Store | None = None, start_polling: bool = True,
         if any(j.state == "running" for j in scans.values()):
             return _issues_response([Issue("scan_running")], 409)
         gateway = data.get("gateway") or None
-        job = discovery.ScanJob(subnet=str(net), gateway=gateway, nodes=runtime.node_dicts())
+        # `nodes`: the editor's unsaved map, so what was added a minute ago can be a parent
+        job = discovery.ScanJob(subnet=str(net), gateway=gateway,
+                                nodes=runtime.node_dicts(draft_nodes(data.get("nodes"))))
         job.warning = next(iter(reach_view(net)["issues"]), None)
         # keep only the latest few jobs
         for old in sorted(scans.values(), key=lambda j: j.started)[:-4]:
@@ -1136,11 +1205,20 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     async def admin_discover_clients(refresh: bool = False):
         """Devices the client lists know (SNMP, UniFi controller, Home Assistant), with a
         suggested parent each, without a scan; `new` counts those not on the map."""
+        return await client_list(refresh, None)
+
+    @app.post("/api/admin/discover/clients", dependencies=[Depends(admin)])
+    async def admin_discover_clients_draft(data: dict = Body(...)):
+        """The same against the editor's unsaved map (`nodes`): parents and "on the map"
+        follow the work in progress. Reads only; nothing is saved."""
+        return await client_list(data.get("refresh") is True, draft_nodes(data.get("nodes")))
+
+    async def client_list(refresh: bool, draft: list[dict] | None) -> dict:
         cfg, s = runtime.loaded.config, store.load_secrets()
         if refresh:
             await runtime.clients.refresh(cfg, s)
             runtime.note_clients()
-        devices = runtime.client_devices()
+        devices = runtime.client_devices(draft)
         for d in devices:
             # no search ran here: "did not answer the search" would be wrong
             d["seen_only"], d["answers_ping"] = False, None

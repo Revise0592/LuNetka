@@ -774,7 +774,17 @@
     },
     "select_none": "Tout désélectionner",
     "include": "Ajouter à la carte",
-    "group_router": "Routeur : le réseau accède à internet par lui"
+    "group_router": "Routeur : le réseau accède à internet par lui",
+    "view": "Affichage",
+    "view_list": "Liste",
+    "view_table": "Tableau",
+    "col_maker": "Fabricant",
+    "col_confidence": "Certitude",
+    "sort_by": "Trier par : {column}",
+    "bulk": "Appliquer aux lignes cochées ({count}) :",
+    "bulk_type": "Type…",
+    "bulk_parent": "Connecté à…",
+    "bulk_hint": "Maj + clic coche toutes les lignes intermédiaires. Un clic sur le nom d'une colonne trie."
   },
   "backup": {
     "title": "Sauvegarde et import",
@@ -1315,5 +1325,23 @@
     "sure": "Vraiment le retirer de la carte ? Les appareils qui y sont connectés remontent d’un niveau.",
     "last": "vu pour la dernière fois : {time}",
     "failed": "La réponse n’a pas pu être enregistrée. Réessayez."
+  },
+  "host": {
+    "title": "LuNetka ne connaît pas cette adresse",
+    "lead": "LuNetka a été ouvert sous le nom {host}. Pour empêcher des pages web étrangères de lire la carte de votre réseau, la carte ne s'affiche que sous des adresses connues : une adresse IP, un nom local ou un nom sous lequel un administrateur s'est déjà connecté.",
+    "login": "Est-ce votre propre adresse, par exemple un proxy inverse avec votre domaine ? Connectez-vous en tant qu'administrateur et LuNetka retiendra le nom.",
+    "setup": "Aucun mot de passe administrateur n'est encore défini, le nom ne peut donc pas être confirmé ici. Ouvrez LuNetka par l'adresse IP de sa machine (par exemple http://192.168.1.10:8467) et terminez-y la configuration.",
+    "variable": "Un nom peut aussi être autorisé sur le serveur avec la variable LUNETKA_ALLOWED_HOSTS."
+  },
+  "help": {
+    "what": "Qu'est-ce que c'est : {term} ?",
+    "switch_name": "un switch",
+    "ap_name": "un point d'accès",
+    "snmp_name": "SNMP",
+    "tailscale_name": "Tailscale",
+    "switch": "Un switch est un boîtier avec plusieurs prises réseau qui relie des appareils par câble. Il est en général branché derrière le routeur et lui ajoute des prises.",
+    "ap": "Un point d'accès émet le Wi-Fi et est relié au routeur par un câble. La plupart des routeurs en ont un intégré ; un point d'accès séparé amène le Wi-Fi dans une autre partie de la maison.",
+    "snmp": "SNMP est un moyen de lire des informations dans les appareils réseau, comme les switches administrables et les routeurs. LuNetka s'en sert uniquement en lecture : vitesse des ports, trafic et quel appareil est branché où.",
+    "tailscale": "Tailscale est un réseau privé (VPN) qui relie vos appareils où qu'ils soient. Si vous ne l'utilisez pas, laissez ceci vide."
   }
 }

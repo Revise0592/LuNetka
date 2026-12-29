@@ -774,7 +774,17 @@
     },
     "select_none": "Zrušit výběr",
     "include": "Přidat na mapu",
-    "group_router": "Router: přes něj jde síť do internetu"
+    "group_router": "Router: přes něj jde síť do internetu",
+    "view": "Zobrazení",
+    "view_list": "Seznam",
+    "view_table": "Tabulka",
+    "col_maker": "Výrobce",
+    "col_confidence": "Jistota",
+    "sort_by": "Seřadit podle: {column}",
+    "bulk": "Nastavit zaškrtnutým ({count}):",
+    "bulk_type": "Typ…",
+    "bulk_parent": "Připojeno k…",
+    "bulk_hint": "Shift + kliknutí zaškrtne všechny řádky mezi. Kliknutím na název sloupce se řadí."
   },
   "backup": {
     "title": "Záloha a import",
@@ -1315,5 +1325,23 @@
     "sure": "Opravdu odebrat z mapy? Zařízení připojená za ním se přesunou o úroveň výš.",
     "last": "naposledy {time}",
     "failed": "Odpověď se nepodařilo uložit. Zkuste to znovu."
+  },
+  "host": {
+    "title": "Tuhle adresu LuNetka nezná",
+    "lead": "LuNetka byla otevřena pod jménem {host}. Aby mapu vaší sítě nemohly číst cizí webové stránky, zobrazuje se jen pod adresami, které LuNetka zná: IP adresa, místní jméno nebo jméno, pod kterým se už přihlásil správce.",
+    "login": "Je to vaše vlastní adresa, třeba reverzní proxy s vaší doménou? Přihlaste se jako správce a LuNetka si jméno zapamatuje.",
+    "setup": "Heslo správce zatím není nastavené, takže jméno tady potvrdit nejde. Otevřete mapu přes IP adresu počítače, na kterém LuNetka běží (například http://192.168.1.10:8467), a nastavení dokončete tam.",
+    "variable": "Jméno lze povolit i na serveru proměnnou LUNETKA_ALLOWED_HOSTS."
+  },
+  "help": {
+    "what": "Co je {term}?",
+    "switch_name": "switch",
+    "ap_name": "přístupový bod",
+    "snmp_name": "SNMP",
+    "tailscale_name": "Tailscale",
+    "switch": "Switch je krabička s několika síťovými zásuvkami, která propojuje zařízení kabelem. Obvykle je zapojený za routerem a přidává mu další zásuvky.",
+    "ap": "Přístupový bod vysílá Wi-Fi a s routerem je spojený kabelem. Většina routerů ho má v sobě; samostatný přivádí Wi-Fi do další části domu.",
+    "snmp": "SNMP je způsob, jak číst údaje ze síťových zařízení, třeba ze spravovaných switchů a routerů. LuNetka jím jen čte: rychlosti portů, provoz a to, které zařízení je kde zapojené.",
+    "tailscale": "Tailscale je soukromá síť (VPN), která propojuje vaše zařízení, ať jsou kdekoli. Pokud ji nepoužíváte, nechte to prázdné."
   }
 }

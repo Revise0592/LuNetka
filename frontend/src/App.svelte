@@ -30,7 +30,7 @@
 
   initLanguage(null); // browser / saved language until the config is known
 
-  let phase = $state('loading'); // loading | api_error | ready (data loaded)
+  let phase = $state('loading'); // loading | api_error | host (unknown Host name) | ready (data loaded)
   let data = $state(null); // /api/config
   let auth = $state(null); // /api/auth
   let prefill = $state(null); // a check to fill into the device editor (from the port scan)
@@ -406,6 +406,11 @@
   async function load() {
     try {
       const a = await api.auth();
+      if (a.host_ok === false) { // opened under a name the server does not know (backend/hosts.py)
+        auth = a;
+        phase = 'host';
+        return;
+      }
       setDemo(!!demoFrom || !!a.demo);
       data = await api.config();
       auth = a;
@@ -572,6 +577,16 @@
     <p>{t('app.api_error')}</p>
     <button class="btn" type="button" onclick={load}>{t('app.retry')}</button>
   </div>
+{:else if screen === 'host'}
+  <div class="center ha-panel">
+    <h2>{t('host.title')}</h2>
+    <p>{t('host.lead', { host: auth.host })}</p>
+    <p>{t(auth.password_set ? 'host.login' : 'host.setup')}</p>
+    <p class="muted">{t('host.variable')}</p>
+  </div>
+  {#if auth.password_set}
+    <Login min={auth.min_password} install={auth.install} ondone={load} oncancel={null} />
+  {/if}
 {:else if screen === 'wizard'}
   <Wizard {auth} ondone={afterSetup} ondemo={() => enterDemo('wizard')} />
 {:else if screen === 'login'}

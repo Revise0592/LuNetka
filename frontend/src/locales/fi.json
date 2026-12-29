@@ -774,7 +774,17 @@
     },
     "select_none": "Poista valinnat",
     "include": "Lisää kartalle",
-    "group_router": "Reititin: verkko kulkee sen kautta internetiin"
+    "group_router": "Reititin: verkko kulkee sen kautta internetiin",
+    "view": "Näkymä",
+    "view_list": "Luettelo",
+    "view_table": "Taulukko",
+    "col_maker": "Valmistaja",
+    "col_confidence": "Varmuus",
+    "sort_by": "Lajittele: {column}",
+    "bulk": "Aseta valituille ({count}):",
+    "bulk_type": "Tyyppi…",
+    "bulk_parent": "Kytketty laitteeseen…",
+    "bulk_hint": "Vaihto + napsautus valitsee kaikki rivit väliltä. Sarakkeen nimen napsautus lajittelee."
   },
   "backup": {
     "title": "Varmuuskopio ja tuonti",
@@ -1315,5 +1325,23 @@
     "sure": "Poistetaanko varmasti kartalta? Siihen liitetyt laitteet siirtyvät tasoa ylemmäs.",
     "last": "nähty viimeksi: {time}",
     "failed": "Vastausta ei voitu tallentaa. Yritä uudelleen."
+  },
+  "host": {
+    "title": "LuNetka ei tunne tätä osoitetta",
+    "lead": "LuNetka avattiin nimellä {host}. Jotta vieraat verkkosivut eivät voi lukea verkkosi karttaa, kartta näytetään vain tunnetuissa osoitteissa: IP-osoite, paikallinen nimi tai nimi, jolla ylläpitäjä on jo kirjautunut.",
+    "login": "Onko tämä oma osoitteesi, esimerkiksi käänteinen välityspalvelin omalla verkkotunnuksellasi? Kirjaudu ylläpitäjänä, niin LuNetka muistaa nimen.",
+    "setup": "Ylläpitäjän salasanaa ei ole vielä asetettu, joten nimeä ei voi vahvistaa täällä. Avaa LuNetka koneen IP-osoitteella (esimerkiksi http://192.168.1.10:8467) ja tee asetukset loppuun siellä.",
+    "variable": "Nimen voi sallia myös palvelimella muuttujalla LUNETKA_ALLOWED_HOSTS."
+  },
+  "help": {
+    "what": "Mikä on {term}?",
+    "switch_name": "kytkin",
+    "ap_name": "tukiasema",
+    "snmp_name": "SNMP",
+    "tailscale_name": "Tailscale",
+    "switch": "Kytkin on laite, jossa on useita verkkoliitäntöjä ja joka yhdistää laitteet kaapelilla. Se on yleensä reitittimen takana ja antaa sille lisää liitäntöjä.",
+    "ap": "Tukiasema lähettää Wi-Fi-verkkoa ja on yhdistetty reitittimeen kaapelilla. Useimmissa reitittimissä on sellainen sisäänrakennettuna; erillinen tuo Wi-Fin talon toiseen osaan.",
+    "snmp": "SNMP on tapa lukea tietoja verkkolaitteista, kuten hallittavista kytkimistä ja reitittimistä. LuNetka vain lukee sillä: porttien nopeudet, liikenteen ja sen, mikä laite on kytketty mihin.",
+    "tailscale": "Tailscale on yksityinen verkko (VPN), joka yhdistää laitteesi missä tahansa ne ovatkin. Jos et käytä sitä, jätä tämä tyhjäksi."
   }
 }

@@ -1,5 +1,6 @@
 <script>
   import { untrack } from 'svelte';
+  import Help from '../Help.svelte';
   import { api, ApiError } from '../../lib/api.js';
   import { i18n, LANGUAGES, setLanguage, t } from '../../lib/i18n.svelte.js';
   import { issueText } from '../../lib/status.js';
@@ -257,7 +258,7 @@
   {:else if step.id === 'extras'}
     <h2>{t('wizard.extras.title')}</h2>
     <p class="lead">{t('wizard.extras.lead')}</p>
-    <h3>{t('wizard.tailscale.title')}</h3>
+    <h3>{t('wizard.tailscale.title')}<Help term="tailscale" /></h3>
     <p class="hint">{t('wizard.tailscale.lead')}</p>
     <StepTailscale bind:tailscale={answers.tailscale} bind:sites={answers.sites} />
     <details class="more">

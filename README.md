@@ -75,6 +75,7 @@ screenshot shows the built-in demo network (see [Demo](#demo)).
   - `tailscale` — reads tailscaled's status (its socket or the CLI): online + direct-vs-relay;
     where the status cannot be read but the host is in the tailnet (Home Assistant), it
     pings the device's Tailscale IP instead: online or offline, without direct-vs-relay
+    (the same goes for the Tailscale line of a device placed in a site)
   - `home_assistant` — any HA entity's state via the REST API
   - `truenas` — TrueNAS CE / SCALE system API reachability + version
   - `unifi` — Ubiquiti APs, switches and gateways over the UniFi discovery
@@ -536,6 +537,26 @@ the path itself. (Without `--set-path` LuNetka is served at the root.)
 put a reverse-proxy app (Nginx Proxy Manager, Caddy, Traefik) or Tailscale
 Serve in front of LuNetka, as above.
 
+**Your own domain and the Host check.** LuNetka answers only under names a
+stranger cannot point at it (see [Security](#security)). A domain of yours is
+not one of them, so the first time you open LuNetka through the proxy it shows
+"This address is new to LuNetka" with the login form: **log in once as the
+administrator** and the name is remembered (in `data/hosts.json`) for everyone,
+including visitors who only look at the map. If you were logged in under that
+name before updating, nothing shows at all. To allow names ahead of time, set
+`LUNETKA_ALLOWED_HOSTS` (comma separated, `*.example.com` for all subdomains,
+`*` to turn the check off):
+
+```yaml
+environment:
+  LUNETKA_ALLOWED_HOSTS: "home.example.com"
+```
+
+A fresh install has no password to log in with, so run the first setup under
+the machine's IP address, or set the variable first. A proxy that passes its
+own upstream address as `Host` (Nginx without `proxy_set_header Host`) needs
+none of this.
+
 Notes: the login cookie is `HttpOnly`, `SameSite=Strict` and uses path `/`,
 so two LuNetka instances under different subpaths of the same host share one
 login cookie name (log in to one at a time, or give each its own host name).
@@ -547,7 +568,7 @@ default only `127.0.0.1`, which covers Tailscale Serve on the same machine).
 ### Prometheus metrics
 
 LuNetka can serve `/metrics` in the Prometheus text format. It is **off**
-until you turn it on in *Settings → General → Prometheus metrics*; while off,
+until you turn it on in *Settings → Integrations → Prometheus metrics*; while off,
 `/metrics` answers 404. You can set a **bearer token** there (or let LuNetka
 generate one): it is stored in `secrets.yaml` and never shown again, so copy
 it into Prometheus when you save it. Without a token `/metrics` is as public
@@ -757,6 +778,15 @@ perfect for the internet uplink, dumb switches, APs, etc.
 - Passwords are stored as scrypt hashes (`data/auth.yaml`, mode 600); sessions
   are HttpOnly, SameSite=Strict cookies, and every change also needs an
   `X-LuNetka` header (CSRF protection). Failed logins are rate-limited.
+- **The `Host` header is checked** against DNS rebinding (a foreign web page
+  that reaches LuNetka in your LAN under a forged DNS name, reads the map and,
+  before a password exists, sets one). Answered as always: any IP address,
+  `localhost`, names without a dot (`truenas`), `*.local`, `*.lan`,
+  `*.home.arpa`, `*.internal`, `*.ts.net` and similar local suffixes, the Home
+  Assistant sidebar, names in `LUNETKA_ALLOWED_HOSTS`, and names under which an
+  administrator has logged in. Under any other name only the login page and
+  `/api/healthz` answer; the rest is refused with `403 unknown_host`. See
+  [Behind a reverse proxy](#behind-a-reverse-proxy-also-under-a-subpath).
 - A forgotten password is reset with a one-time code that only the server's own
   log (and its data folder) shows, so only someone who can reach the server can
   use it; see [Forgot the admin password?](#forgot-the-admin-password).

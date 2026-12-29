@@ -455,3 +455,64 @@ export function siteBatch(items, siteId, nodes, labels, { mapped = null, sitePar
   if (siteParent) return confirmedNodes(items, ids, siteParent, nodes);
   return scanSiteNodes(items, siteId, ids, labels);
 }
+
+// ---- the found devices as a table (the administrator's view of FoundReview)
+
+export const TABLE_COLUMNS = ['name', 'type', 'ip', 'mac', 'maker', 'parent', 'confidence'];
+
+const ipNumber = (ip) => String(ip ?? '').split('.').reduce((a, b) => a * 256 + (Number(b) || 0), 0);
+export const makerText = (r) => [r.manufacturer, r.model].filter(Boolean).join(' ');
+
+/** What a row is sorted by in a column: a number for the address and the confidence
+ * (strong first; a parent picked by hand after the guesses), text for the rest
+ * ('' = nothing to show, always sorted last). `typeLabel(type)` is the translated type. */
+export function sortValue(row, column, { rows = [], nodes = [], typeLabel = (x) => x } = {}) {
+  if (column === 'ip') return ipNumber(row.ip);
+  if (column === 'confidence') {
+    const s = activeSuggestion(row);
+    return s ? CONFIDENCE.indexOf(s.confidence) : row.parentKey ? CONFIDENCE.length : CONFIDENCE.length + 1;
+  }
+  if (column === 'type') return typeLabel(row.type) || '';
+  if (column === 'maker') return makerText(row);
+  if (column === 'parent') return row.parentKey ? parentName(row.parentKey, rows, nodes) : '';
+  return String(row[column] ?? '');
+}
+
+/** A sorted copy of the rows; `dir` 1 ascending, -1 descending. Rows with nothing in the
+ * column stay at the end either way; equal rows keep their order by address. */
+export function sortRows(rows, column, dir = 1, ctx = {}) {
+  const context = { rows, ...ctx };
+  const keyed = rows.map((r) => ({ r, v: sortValue(r, column, context) }));
+  const cmp = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b
+    : String(a).localeCompare(String(b), ctx.locale, { numeric: true, sensitivity: 'base' }));
+  keyed.sort((a, b) => {
+    const [ea, eb] = [a.v === '', b.v === ''];
+    if (ea !== eb) return ea ? 1 : -1;
+    return dir * cmp(a.v, b.v) || ipNumber(a.r.ip) - ipNumber(b.r.ip);
+  });
+  return keyed.map((x) => x.r);
+}
+
+/** The next sort after a click on a column header: the same column turns around. */
+export const nextSort = (sort, column) => (sort.column === column ? { column, dir: -sort.dir } : { column, dir: 1 });
+
+/** Shift + click in a list of checkboxes: the addresses from the row clicked before to
+ * this one, in the order shown ([] when there is no earlier row in the list). */
+export function rangeBetween(order, from, to) {
+  const [a, b] = [order.indexOf(from), order.indexOf(to)];
+  return a < 0 || b < 0 ? [] : order.slice(Math.min(a, b), Math.max(a, b) + 1);
+}
+
+/** Set the type or the parent of several rows at once (changes them in place). A row is
+ * never made its own parent; a parent set here is the user's choice, so a later change
+ * of "connect to" leaves it alone. Returns how many rows changed. */
+export function bulkSet(rows, { type = '', parentKey: key = '' } = {}) {
+  let n = 0;
+  for (const r of rows) {
+    let hit = false;
+    if (type && r.type !== type) { r.type = type; hit = true; }
+    if (key && key !== `ip:${r.ip}` && r.parentKey !== key) { r.parentKey = key; r.fallbackParent = false; hit = true; }
+    if (hit) n += 1;
+  }
+  return n;
+}

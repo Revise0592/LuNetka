@@ -774,7 +774,17 @@
     },
     "select_none": "Auswahl aufheben",
     "include": "Zur Karte hinzufügen",
-    "group_router": "Router: über ihn geht das Netz ins Internet"
+    "group_router": "Router: über ihn geht das Netz ins Internet",
+    "view": "Ansicht",
+    "view_list": "Liste",
+    "view_table": "Tabelle",
+    "col_maker": "Hersteller",
+    "col_confidence": "Sicherheit",
+    "sort_by": "Sortieren nach: {column}",
+    "bulk": "Für die markierten ({count}) setzen:",
+    "bulk_type": "Typ…",
+    "bulk_parent": "Verbunden mit…",
+    "bulk_hint": "Umschalt + Klick markiert alle Zeilen dazwischen. Ein Klick auf einen Spaltennamen sortiert."
   },
   "backup": {
     "title": "Sicherung & Import",
@@ -1315,5 +1325,23 @@
     "sure": "Wirklich von der Karte entfernen? Daran angeschlossene Geräte rücken eine Ebene nach oben.",
     "last": "zuletzt gesehen: {time}",
     "failed": "Die Antwort konnte nicht gespeichert werden. Versuchen Sie es erneut."
+  },
+  "host": {
+    "title": "Diese Adresse kennt LuNetka noch nicht",
+    "lead": "LuNetka wurde unter dem Namen {host} geöffnet. Damit fremde Webseiten Ihre Netzwerkkarte nicht lesen können, wird die Karte nur unter bekannten Adressen gezeigt: einer IP-Adresse, einem lokalen Namen oder einem Namen, unter dem sich schon ein Administrator angemeldet hat.",
+    "login": "Ist das Ihre eigene Adresse, zum Beispiel ein Reverse Proxy mit Ihrer Domain? Melden Sie sich als Administrator an, dann merkt sich LuNetka den Namen.",
+    "setup": "Es ist noch kein Administratorpasswort gesetzt, daher kann der Name hier nicht bestätigt werden. Öffnen Sie LuNetka über die IP-Adresse des Rechners (zum Beispiel http://192.168.1.10:8467) und schließen Sie die Einrichtung dort ab.",
+    "variable": "Ein Name lässt sich auch auf dem Server mit der Variable LUNETKA_ALLOWED_HOSTS erlauben."
+  },
+  "help": {
+    "what": "Was ist {term}?",
+    "switch_name": "ein Switch",
+    "ap_name": "ein Access Point",
+    "snmp_name": "SNMP",
+    "tailscale_name": "Tailscale",
+    "switch": "Ein Switch ist ein Kästchen mit mehreren Netzwerkbuchsen, das Geräte per Kabel verbindet. Meist hängt er hinter dem Router und gibt ihm zusätzliche Buchsen.",
+    "ap": "Ein Access Point sendet WLAN aus und ist per Kabel mit dem Router verbunden. Die meisten Router haben einen eingebaut; ein eigener bringt WLAN in einen weiteren Teil des Hauses.",
+    "snmp": "SNMP ist ein Weg, Angaben aus Netzwerkgeräten wie verwalteten Switches und Routern zu lesen. LuNetka liest damit nur: Portgeschwindigkeiten, Datenverkehr und welches Gerät wo angeschlossen ist.",
+    "tailscale": "Tailscale ist ein privates Netz (VPN), das Ihre Geräte verbindet, egal wo sie sind. Wenn Sie es nicht nutzen, lassen Sie das hier leer."
   }
 }

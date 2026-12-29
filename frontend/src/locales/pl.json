@@ -774,7 +774,17 @@
     },
     "select_none": "Odznacz wszystko",
     "include": "Dodaj do mapy",
-    "group_router": "Router: przez niego sieć łączy się z internetem"
+    "group_router": "Router: przez niego sieć łączy się z internetem",
+    "view": "Widok",
+    "view_list": "Lista",
+    "view_table": "Tabela",
+    "col_maker": "Producent",
+    "col_confidence": "Pewność",
+    "sort_by": "Sortuj według: {column}",
+    "bulk": "Ustaw dla zaznaczonych ({count}):",
+    "bulk_type": "Typ…",
+    "bulk_parent": "Podłączone do…",
+    "bulk_hint": "Shift + kliknięcie zaznacza wszystkie wiersze pomiędzy. Kliknięcie nazwy kolumny sortuje."
   },
   "backup": {
     "title": "Kopia zapasowa i import",
@@ -1315,5 +1325,23 @@
     "sure": "Na pewno usunąć z mapy? Podłączone do niego urządzenia przejdą o poziom wyżej.",
     "last": "ostatnio widziane: {time}",
     "failed": "Nie udało się zapisać odpowiedzi. Spróbuj ponownie."
+  },
+  "host": {
+    "title": "LuNetka nie zna tego adresu",
+    "lead": "LuNetka została otwarta pod nazwą {host}. Aby obce strony internetowe nie mogły odczytać mapy sieci, mapa jest pokazywana tylko pod znanymi adresami: adres IP, nazwa lokalna albo nazwa, pod którą zalogował się już administrator.",
+    "login": "Czy to Twój własny adres, na przykład reverse proxy z Twoją domeną? Zaloguj się jako administrator, a LuNetka zapamięta nazwę.",
+    "setup": "Hasło administratora nie jest jeszcze ustawione, więc nazwy nie można tu potwierdzić. Otwórz mapę pod adresem IP komputera, na którym działa LuNetka (na przykład http://192.168.1.10:8467), i dokończ tam konfigurację.",
+    "variable": "Nazwę można też dopuścić na serwerze zmienną LUNETKA_ALLOWED_HOSTS."
+  },
+  "help": {
+    "what": "Co to jest {term}?",
+    "switch_name": "switch",
+    "ap_name": "punkt dostępowy",
+    "snmp_name": "SNMP",
+    "tailscale_name": "Tailscale",
+    "switch": "Switch to pudełko z kilkoma gniazdami sieciowymi, które łączy urządzenia kablem. Zwykle stoi za routerem i dodaje mu gniazd.",
+    "ap": "Punkt dostępowy nadaje Wi-Fi i jest połączony z routerem kablem. Większość routerów ma go wbudowany; osobny doprowadza Wi-Fi do innej części domu.",
+    "snmp": "SNMP to sposób odczytywania informacji z urządzeń sieciowych, na przykład zarządzalnych switchy i routerów. LuNetka tylko nim czyta: prędkości portów, ruch i to, które urządzenie jest gdzie podłączone.",
+    "tailscale": "Tailscale to prywatna sieć (VPN), która łączy Twoje urządzenia, gdziekolwiek są. Jeśli jej nie używasz, zostaw to puste."
   }
 }

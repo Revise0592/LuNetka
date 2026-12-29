@@ -18,9 +18,12 @@
   // step, the search hidden and shown again) shows its results instead of searching again
   // preconfirm: found devices start ticked (the wizard); addedKey: i18n key of the "added" message
   // children: shown between the search and its results (the "connect to" choice)
+  // draft: `nodes` is an unsaved draft (Settings): the search gets it, so a device added a
+  // minute ago can already be suggested as a parent
+  // tip: the hint about SNMP / UniFi Controller / Home Assistant as sources (not in the wizard)
   let { seeds = [], gateway = '', known = new Set(), onadd, onscanned, autostart = false,
     addLabel = 'discover.add_confirmed', prefer = '', nodes = [], fallback = '', onaddress = null,
-    jobId = $bindable(), preconfirm = false, addedKey = 'discover.added', children = null, onpick = null, picked = null } = $props();
+    jobId = $bindable(), preconfirm = false, addedKey = 'discover.added', children = null, onpick = null, picked = null, tip = true, draft = false } = $props();
 
   let suggestions = $state([]);
   let containerNetwork = $state(false);
@@ -102,7 +105,7 @@
     error = '';
     results = [];
     try {
-      job = await api.scanLan(subnet.trim(), gateway);
+      job = await api.scanLan(subnet.trim(), gateway, draft ? $state.snapshot(nodes) : null);
       jobId = job.id;
       if (!gone) poll();
     } catch (e) {
@@ -201,7 +204,7 @@
         {#each job.sources as s (s.source)}
           <span class="src" class:bad={!['clients_ok', 'clients_partial'].includes(s.reason)}>{t(`discover.src_${s.source}`)}: {statusText({ ...s, params: { integration: s.source, ...s.params } })}</span>
         {/each}</p>
-    {:else if anyNew && !preconfirm}
+    {:else if anyNew && tip && !preconfirm}
       <p class="hint">{t('discover.sources_none')}</p>
     {/if}
     {@render children?.()}

@@ -93,8 +93,12 @@ export const api = {
   changePassword: (current, next) => request('POST', '/api/admin/password', { current, new: next }),
   subnets: (addresses = []) =>
     request('GET', `/api/admin/discover/subnets?${addresses.filter(Boolean).map((a) => `address=${encodeURIComponent(a)}`).join('&')}`),
-  discoverClients: (refresh = false) => request('GET', `/api/admin/discover/clients${refresh ? '?refresh=true' : ''}`),
-  scanLan: (subnet, gateway) => request('POST', '/api/admin/discover/lan', { subnet, gateway: gateway || null }),
+  // `nodes`: the editor's unsaved map (Settings), so parents are suggested against the work in progress
+  discoverClients: (refresh = false, nodes = null) => (nodes
+    ? request('POST', '/api/admin/discover/clients', { refresh, nodes })
+    : request('GET', `/api/admin/discover/clients${refresh ? '?refresh=true' : ''}`)),
+  scanLan: (subnet, gateway, nodes = null) =>
+    request('POST', '/api/admin/discover/lan', { subnet, gateway: gateway || null, ...(nodes ? { nodes } : {}) }),
   scanJob: (id) => request('GET', `/api/admin/discover/lan/${encodeURIComponent(id)}`),
   tailscaleDevices: () => request('GET', '/api/admin/discover/tailscale'),
   tailscaleMatches: () => request('GET', '/api/admin/tailscale/matches'),

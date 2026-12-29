@@ -94,6 +94,75 @@ def test_overlay_explicit_unknown_peer():
     assert ov["nas"]["reason"] == "peer_not_found" and ov["nas"]["ip"] == "nope"
 
 
+def no_status():
+    ts = pollers.TailscaleCache()
+    ts.error = ("tailscale_cli_missing", {})
+    return ts
+
+
+def pings(monkeypatch, answers, routed=True):
+    """Fake the ping of Tailscale IPs: {ip: (ok, latency, denied)}; returns the list of pinged IPs."""
+    sent = []
+
+    async def ping(ip, timeout):
+        sent.append(ip)
+        return answers.get(ip, (False, None, False))
+    monkeypatch.setattr(pollers, "_icmp_ping_detail", ping)
+    monkeypatch.setattr(pollers, "_routes_over_tailnet", lambda ip: routed)
+    return sent
+
+
+def test_overlay_live_readable_status_pings_nothing(monkeypatch):
+    sent = pings(monkeypatch, {})
+    cfg = config(nas={"tailscale": "100.70.10.10"})
+    assert asyncio.run(tailnet.overlay_live(cfg, ts_cache())) == tailnet.overlay(cfg, ts_cache())
+    assert sent == []
+
+
+def test_overlay_live_pings_where_the_status_cannot_be_read(monkeypatch):
+    sent = pings(monkeypatch, {"100.70.10.10": (True, 7.5, False), "100.70.20.2": (False, None, False)})
+    cfg = config(nas={"tailscale": "100.70.10.10"}, r={"tailscale": "router.tail.ts.net"})
+    ov = asyncio.run(tailnet.overlay_live(cfg, no_status()))
+    assert ov["nas"] == {"state": "online", "reason": "tailscale_ping", "params": {}, "latency_ms": 7.5,
+                         "ip": "100.70.10.10", "via": "tailnet", "how": "explicit"}
+    # known by its address only: no line without a status before, a pinged one now
+    assert (ov["ha"]["state"], ov["ha"]["reason"], ov["ha"]["how"]) == ("down", "tailscale_ping_down", "address")
+    # a MagicDNS name cannot be pinged safely: the old "unknown"; the Tailscale group is not overlaid
+    assert (ov["r"]["state"], ov["r"]["reason"]) == ("unknown", "tailscale_cli_missing")
+    assert set(ov) == {"nas", "ha", "r"} and sorted(sent) == ["100.70.10.10", "100.70.20.2"]
+
+
+@pytest.mark.parametrize("routed,answer", [(False, (True, 1.0, False)), (True, (False, None, True))])
+def test_overlay_live_keeps_unknown_without_a_tailnet_or_a_ping(monkeypatch, routed, answer):
+    """This machine is in no tailnet, or may not ping: a silent ping would say nothing."""
+    pings(monkeypatch, {"100.70.10.10": answer, "100.70.20.2": answer}, routed=routed)
+    ov = asyncio.run(tailnet.overlay_live(config(nas={"tailscale": "100.70.10.10"}), no_status()))
+    assert set(ov) == {"nas"} and (ov["nas"]["state"], ov["nas"]["reason"]) == ("unknown", "tailscale_cli_missing")
+
+
+def test_poll_cycle_pings_a_tailscale_ip_once(tmp_path, monkeypatch):
+    """The device's own Tailscale check, its copy in the Tailscale group and its line on
+    the map all ask about one IP: one ping in a cycle, and a fresh one in the next."""
+    sent = pings(monkeypatch, {"100.70.20.2": (True, 3.0, False), "100.70.30.5": (False, None, False)})
+    monkeypatch.setattr(pollers, "tailscale_candidates", lambda: [])
+    with make(tmp_path, config().model_dump(mode="json", exclude_none=True)) as c:
+        rt = c.app.state.runtime
+
+        async def no_arp():
+            return {}
+        rt.read_arp = no_arp
+        rt.addresses.enabled = False
+        ctx = pollers.PollContext(client=None, insecure_client=None)
+        asyncio.run(rt.poll_once(ctx))
+        assert sorted(sent) == ["100.70.20.2", "100.70.30.5"]
+        st = rt.status
+        assert st["ha"]["reason"] == "tailscale_ping" and st["ts-ha"]["reason"] == "tailscale_ping"
+        assert st["ha"]["tailscale"]["reason"] == "tailscale_ping" and st["ha"]["tailscale"]["latency_ms"] == 3.0
+        assert st["ts-phone"]["reason"] == "tailscale_ping_down" and "tailscale" not in st["ts-phone"]
+        asyncio.run(rt.poll_once(ctx))
+        assert len(sent) == 4
+
+
 def test_matches():
     m = {x["node"]: x for x in tailnet.matches(config(), ts_cache())}
     # sure match + the duplicate card in the Tailscale group

@@ -42,6 +42,9 @@ body {
 @media (max-width: 640px) { .grid2, .grid3 { grid-template-columns: 1fr; } .panel { padding: 20px; margin: 16px auto; } }
 .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; margin: 6px 0 12px; }
 .check input { width: 16px; height: 16px; accent-color: var(--accent); }
+/* a row with a "?" help button (components/Help.svelte) after its label */
+.withhelp { display: flex; align-items: center; }
+.withhelp > .help { margin-bottom: 6px; flex: none; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .choice {
   border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 20px;

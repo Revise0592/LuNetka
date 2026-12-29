@@ -31,7 +31,11 @@
 
   // Locations are managed on their cards in the Devices tab (name, map position, delete):
   // a location is mostly its devices, so one place for both.
-  const TABS = ['devices', 'links', 'general', 'integrations', 'alerts', 'security'];
+  // Tabs by what the user came to do: the map's devices (with the extra links folded at
+  // the bottom), who gets told about an outage, everything LuNetka connects to (Home
+  // Assistant, TrueNAS, UniFi, SNMP, the AI assistant, Prometheus), the rest, and access.
+  const TABS = ['devices', 'alerts', 'integrations', 'general', 'security'];
+  let linksOpen = $state(false); // the "Extra links" section of the Devices tab
   let tab = $state('devices');
   let draft = $state(null);
   let dirty = $state(false);
@@ -761,21 +765,24 @@
       </div>
       <button class="btn secondary small add-site" type="button" onclick={addSite} disabled={!!editing}>+ {t('wizard.sites.add')}</button>
 
-    {:else if tab === 'links'}
-      <p class="hint">{t('settings.links_hint')}</p>
-      {#each draft.links as l, i (i)}
-        <div class="item">
-          <select class="input" bind:value={l.a} onchange={changed}>{#each draft.nodes as n (n.id)}<option value={n.id}>{n.name}</option>{/each}</select>
-          <span>↔</span>
-          <select class="input" bind:value={l.b} onchange={changed}>{#each draft.nodes as n (n.id)}<option value={n.id}>{n.name}</option>{/each}</select>
-          <select class="input" value={linkLook(l)} onchange={(e) => { Object.assign(l, lookFields(e.currentTarget.value)); changed(); }}>
-            {#each LINK_LOOKS as k (k)}<option value={k}>{t(`link.${k}`)}</option>{/each}
-          </select>
-          <input class="input" bind:value={l.label} oninput={changed} placeholder={t('settings.link_label')} />
-          <button class="btn link" type="button" aria-label={t('common.remove')} title={t('common.remove')} onclick={() => { draft.links.splice(i, 1); changed(); }}>×</button>
-        </div>
-      {/each}
-      <button class="btn secondary small" type="button" onclick={addLink} disabled={draft.nodes.length < 2}>+ {t('settings.add_link')}</button>
+
+      <details class="extra" bind:open={linksOpen}>
+        <summary><b>{t('settings.tabs.links')}</b><small>{draft.links.length}</small></summary>
+        <p class="hint">{t('settings.links_hint')}</p>
+        {#each draft.links as l, i (i)}
+          <div class="item">
+            <select class="input" bind:value={l.a} onchange={changed}>{#each draft.nodes as n (n.id)}<option value={n.id}>{n.name}</option>{/each}</select>
+            <span>↔</span>
+            <select class="input" bind:value={l.b} onchange={changed}>{#each draft.nodes as n (n.id)}<option value={n.id}>{n.name}</option>{/each}</select>
+            <select class="input" value={linkLook(l)} onchange={(e) => { Object.assign(l, lookFields(e.currentTarget.value)); changed(); }}>
+              {#each LINK_LOOKS as k (k)}<option value={k}>{t(`link.${k}`)}</option>{/each}
+            </select>
+            <input class="input" bind:value={l.label} oninput={changed} placeholder={t('settings.link_label')} />
+            <button class="btn link" type="button" aria-label={t('common.remove')} title={t('common.remove')} onclick={() => { draft.links.splice(i, 1); changed(); }}>×</button>
+          </div>
+        {/each}
+        <button class="btn secondary small" type="button" onclick={addLink} disabled={draft.nodes.length < 2}>+ {t('settings.add_link')}</button>
+      </details>
 
     {:else if tab === 'general'}
       <label class="field"><span>{t('wizard.welcome.name')}</span><input class="input" bind:value={draft.title} oninput={changed} /></label>
@@ -815,8 +822,6 @@
       {/if}
       {#if importMsg}<p class={importMsg === t('backup.applied') ? 'ok-msg' : 'problems'}>{importMsg}</p>{/if}
 
-      <MetricsForm bind:form={mx} {stored} shown={mxShown} onclear={clearStored} />
-
       {#if ondemo}
         <h3>{t('demo.title')}</h3>
         <p class="hint">{t('demo.settings_hint')}</p>
@@ -837,6 +842,7 @@
         </span>
       </div>
       <div id="ai-settings"><AssistantForm bind:form={ai} {stored} onclear={clearStored} /></div>
+      <MetricsForm bind:form={mx} {stored} shown={mxShown} onclear={clearStored} />
 
     {:else if tab === 'alerts'}
       <AlertsForm bind:draft bind:form={channels} {stored} onchange={changed} onclear={clearStored} />
@@ -919,6 +925,14 @@
   .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 14px 0 18px; flex-wrap: wrap; }
   .tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 8px 12px; cursor: pointer; font: inherit; }
   .tab.on { color: var(--text); border-bottom-color: var(--accent); }
+  /* "Extra links": a folded section under the locations */
+  .extra { margin-top: 16px; border-top: 1px solid var(--line); }
+  .extra summary { cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 11px 0; font-size: 13.5px; list-style: none; }
+  .extra summary::-webkit-details-marker { display: none; }
+  .extra summary::before { content: '›'; color: var(--muted); display: inline-block; width: 10px; transition: transform .15s; }
+  .extra[open] summary::before { transform: rotate(90deg); }
+  .extra summary small { color: var(--muted); font-size: 12px; }
+  .extra summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
   .item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .item .input { flex: 1; min-width: 0; }
   .item .pos { flex: 0 0 170px; }

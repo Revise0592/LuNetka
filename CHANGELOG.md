@@ -74,6 +74,7 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 | `frontend/src/components/Logo.svelte` | The LuNetka mark (same drawing as `frontend/public/favicon.svg`) |
 | `backend/presence.py` | Corrections for where LuNetka runs: this machine is online, ping over Tailscale as a fallback, a site this machine has left is "unknown"; remembers in `<DATA_DIR>/reached.json` from which networks each site was last reached |
 | `backend/tailnet.py` | Tailscale layer: which physical devices are in the tailnet (`overlay` → `status[id].tailscale`), pairing devices with tailnet devices (`pair`: Settings' `matches`, the wizard's `wizard_pairs`) |
+| `backend/hosts.py` | The `Host` header check against DNS rebinding: which names are answered (addresses, local names, `LUNETKA_ALLOWED_HOSTS`, names an admin has logged in under, kept in `<DATA_DIR>/hosts.json`); under any other name only the login |
 | `backend/demo/` | Demo mode: the fictional network (`config.yaml`, also the example config the README points to) and `DemoRuntime`, a deterministic simulation of statuses, links and history served under `/api/demo/*` or, with `LUNETKA_DEMO=1`, as the whole server |
 | `backend/main.py` | FastAPI app: public `/api/config`, `/api/status`, `/api/history/{id}`, `/api/healthz`, `/api/auth`; setup/login; `/api/admin/*`; poll loop (`Runtime`); serves the built frontend |
 | `frontend/src/App.svelte` | Screen routing: loading / wizard / login / settings / map / error |
@@ -100,7 +101,102 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 14:08: A Tailscale check falls back to a ping where the status cannot be read (this commit)
+## 2026-12-29 15:01: Host header check, the Tailscale line by ping, help popovers, a table of found devices, Settings tabs by intent (this commit)
+
+Six changes collected for 0.9.18 (no release yet). Items 82, 109, 112, 115 and 117 of
+`docs/NAPADY.md` are marked done there.
+
+**1. The Tailscale line on the map also by ping.** `tailnet.overlay_live` (called from
+`Runtime.poll_once` alongside the checks) fills the overlay like `overlay`, and where
+tailscaled's status cannot be read it pings a device known by its Tailscale IPv4
+(`node.tailscale`, else an address in `100.64.0.0/10`) and answers `tailscale_ping` /
+`tailscale_ping_down`. The code is the check's own: `pollers.tailnet_ping(ip, ctx)` now
+holds the guard (`_routes_over_tailnet`), the ping and a memo per poll cycle
+(`ctx.tailnet_pings`), so a device's check, its copy in the Tailscale group and its line
+share one ping. A device known only by name, a host in no tailnet or one that may not
+ping keep the old answer; with a readable status nothing is pinged. *Why:* the previous
+entry's limitation: in Home Assistant the line stayed "unknown" while the check worked.
+`review.py`, `presence.py`, `linkspeed.py` and the frontend only test for
+`tailscale_relay` / `tailscale_self` / the state, so the new reasons pass through.
+
+**2. Host header check** (`backend/hosts.py`, middleware `known_host` in `create_app`).
+The suspicion of item 82 was confirmed by reading the code: a page opened under a
+foreign name that is then pointed at LuNetka's LAN address (DNS rebinding) is same-origin
+with it, reads `/api/config` and `/api/status`, and on an instance without a password
+sets one (`X-LuNetka` is no obstacle to a same-origin script). Now answered as before:
+any IP address, `localhost`, a name without a dot, `*.local`, `*.lan`, `*.home`,
+`*.home.arpa`, `*.internal`, `*.intranet`, `*.private`, `*.corp`, `*.localdomain`,
+`*.ts.net`, the Supervisor's Ingress peer in the Home Assistant app, names in
+`LUNETKA_ALLOWED_HOSTS` (comma separated, `*.example.com`, `*` = no check) and names
+under which an admin holds a valid session. Under any other name only the frontend's
+files, `/api/healthz`, `/api/auth` (with `host_ok: false` and `host`) and the login /
+password-reset endpoints answer; the rest is 403 `unknown_host`. The frontend shows a
+page that explains it and offers the login (`host.*` strings, 12 locales).
+*The risk and the decision:* a reverse proxy with the user's own domain would have been
+locked out. Instead of a setting that has to be found first, a request with a valid
+session cookie proves its name (cookies are per name and a stranger cannot log in), and
+the name is remembered in `<DATA_DIR>/hosts.json` (30 names at most). An admin who is
+logged in under the domain notices nothing after the update; one who is not logs in
+once. Alternatives: a hard allowlist (breaks proxied installs), a check only while no
+password is set (leaves the map readable). A request without a Host header is answered
+(not a browser). A `LUNETKA_DEMO` server is not checked. The code is not
+`host_not_allowed` because `tests/test_i18n.py` takes every `"host_…"` string in
+`main.py` for a link-speed reason.
+
+**3. Help popovers** (rest of item 112). `components/Help.svelte`: a "?" button that opens
+two plain sentences on a click or tap (never on hover, the user's rule), closed by
+another click, a click elsewhere, Escape or scrolling; `lib/help.js` places the bubble
+inside the window. At "switch" and "access point" (the wizard, the device form's type),
+SNMP (the device form, Integrations) and Tailscale (the wizard, the device form). The
+wizard no longer shows the tip about SNMP and a UniFi Controller (`LanScan` prop `tip`).
+
+**4. Parent suggestions against the work in progress** (item 117). Settings sends its
+unsaved nodes with a search: `nodes` in `POST /api/admin/discover/lan` and in the new
+`POST /api/admin/discover/clients` (the GET stays). `draft_nodes()` in `main.py` reads
+each node as the schema does and keeps the plain fields of a half-filled one;
+`Runtime.node_dicts(draft)` keeps followed (DHCP) addresses. A switch added a minute
+ago is a parent and counts as "on the map" without saving in between; the client list
+asks again after each batch. Nothing is saved by asking. The wizard sends no draft.
+
+**5. A table for the administrator** (item 109) in `FoundReview.svelte`, Settings only:
+a List / Table switch (the list stays the default, the choice is kept in localStorage).
+Columns sorted by a click on the header (name, type, IP as a number, MAC, maker,
+connected to, certainty), open services with their port numbers always visible, the
+tick and the name stay in place when the table scrolls sideways. Type or parent can be
+set for all ticked rows at once, and Shift + click ticks a range. The helpers
+(`sortRows`, `nextSort`, `rangeBetween`, `bulkSet`) are at the end of `lib/discover.js`.
+Sorting happens on a header click, not while typing, so a row being renamed stays put.
+
+**6. Settings tabs by intent** (item 115): Devices, Alerts, Integrations, General,
+Access. The extra links are a folded section at the bottom of Devices; Prometheus
+metrics moved from General to Integrations, so everything LuNetka connects to is in one
+place. The tab keeps the name "Integrations" ("Integrace"), not "Propojení" as the idea
+said: texts in 12 locales, the README, the website and the Home Assistant docs name it.
+
+**Verified:** pytest 875 passed (5 new in `test_tailnet.py`, 59 in the new
+`test_hosts.py`, 1 in `test_clients.py`), `npm test` 288 (new `help.test.js`,
+`found-table.test.js`), `check:i18n` clean in 12 locales, build OK. By hand: the overlay
+from a Mac in the tailnet with the status forced unavailable (a live address online, an
+unused one down, a name unknown); a forged Host with `curl` against a scratch copy
+(403 for the map and for setting a password, the name learned after a login); both
+forms of the unknown-name page in headless Chrome with
+`--host-resolver-rules="MAP map.example.com 127.0.0.1"`. In the in-app browser on a
+scratch copy with a device search replaced by a fixed fictional list (nothing sent to
+the network): the help buttons, the second search suggesting an unsaved switch as the
+parent, the table (sorting, Shift + click, bulk type), the tabs on a desktop and at
+phone width.
+
+**Limitations:** nothing was tried inside Home Assistant or behind a real reverse proxy.
+The very first setup under the user's own domain is refused (no password to prove the
+name with): use the IP address or `LUNETKA_ALLOWED_HOSTS`. Until an admin has logged in
+under a new name, visitors there do not see the map. There is no Settings page for the
+allowed names. The overlay ping is IPv4 only; a device that blocks ICMP shows as down.
+The table is wider than the Settings panel and scrolls sideways; it was not tried on a
+phone, and bulk "connected to" was tested only in `found-table.test.js`. The help texts
+and the new strings were read in Czech and English only.
+
+
+## 2026-12-29 14:08: A Tailscale check falls back to a ping where the status cannot be read (`775638c`)
 
 **What:** when tailscaled's status is not readable (no CLI, or the CLI fails),
 `poll_tailscale` in `backend/pollers.py` pings the device's Tailscale IPv4

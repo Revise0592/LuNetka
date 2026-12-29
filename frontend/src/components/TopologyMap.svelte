@@ -8,7 +8,7 @@
   import { arcOffsets, edgeAnchors, flowSeconds, isActive, labelPoint, placeLabel, placeOnWay } from '../lib/flow.js';
   import { linkLook } from '../lib/links.js';
   import { litPath } from '../lib/path.js';
-  import { withLinkLabels } from '../lib/linkspeed.js';
+  import { cardTraffic, siteTraffic, trafficParts, trafficText, withLinkLabels } from '../lib/linkspeed.js';
   import { pathD, pieces, routeAround, routeLength } from '../lib/route.js';
   import { extraEnds, portPlans, socketBlocks, socketEnds, spreadJacks } from '../lib/sockets.js';
   import { canPull, edgePan, hasWifi, keepPlaces, linkTargets, nearest, pluggable, targetsFor } from '../lib/wiring.js';
@@ -1003,6 +1003,9 @@
     {/if}
     <div class="thead">
       <h2 class="tlabel">{site.name}</h2>
+      {#if siteTraffic(site.levels.flat(), nodes, status)}
+        <span class="ttraffic">{t('link.traffic')} <b>{trafficText(siteTraffic(site.levels.flat(), nodes, status))}</b></span>
+      {/if}
       {#if canEdit && onsite}
         <span class="tacts">
           <button type="button" class="tact" onclick={() => onsite('add', site.id)}
@@ -1051,6 +1054,7 @@
             {#if n.dhcp}<span class="role" title={t('drawer.dhcp')}>DHCP</span>{/if}
             {#if n.meta}<span class="meta">{n.meta}</span>{/if}
             <span class="live">{statusText(s)}</span>
+            {#if cardTraffic(n, status)}<span class="tfc">{#each trafficParts(cardTraffic(n, status)) as part (part[0])}<span>{part}</span>{/each}</span>{/if}
             {#if s?.tailscale && n.monitor?.type !== 'tailscale' && s.reason !== 'this_host'}
               <span class="vpn"><span class="vdot {s.tailscale.state}"></span>Tailscale · {statusText(s.tailscale)}</span>
             {/if}
@@ -1239,6 +1243,8 @@
   .tree.bottom { border-style: dashed; border-color: rgba(179, 107, 255, 0.34); background: rgba(179, 107, 255, 0.03); min-width: min(720px, 100%); }
   .thead { display: flex; align-items: center; gap: 8px; margin: 0 0 -14px; }
   .tlabel { font-size: 12.5px; font-weight: 700; margin: 0; }
+  .ttraffic { font-size: 10.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ttraffic b { font-weight: 600; color: var(--text); }
   .tacts { display: inline-flex; gap: 2px; opacity: 0.45; transition: opacity 0.15s; }
   .tree:hover .tacts, .tacts:focus-within { opacity: 1; }
   .tact {
@@ -1283,6 +1289,8 @@
   .nm { font-size: 12.5px; font-weight: 620; line-height: 1.25; }
   .meta { font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
   .live { font-size: 10px; margin-top: 3px; color: var(--muted); min-height: 12px; }
+  .tfc { font-size: 10px; margin-top: 2px; color: var(--text); display: flex; flex-wrap: wrap; gap: 0 8px; font-variant-numeric: tabular-nums; }
+  .tfc span { white-space: nowrap; }
   .vpn { font-size: 10px; margin-top: 2px; color: var(--ts); display: flex; align-items: baseline; gap: 4px; line-height: 1.3; }
   .vdot { width: 6px; height: 6px; border-radius: 50%; background: var(--grey); flex: none; transform: translateY(-1px); }
   .vdot.online { background: var(--green); } .vdot.down { background: var(--red); } .vdot.unknown { background: var(--amber); }

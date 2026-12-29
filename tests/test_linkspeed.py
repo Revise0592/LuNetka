@@ -203,6 +203,25 @@ def test_igd_read_over_soap():
     assert res["notes"][0]["reason"] == "upnp_rate_unreliable"
 
 
+def test_upnp_traffic_is_dropped_when_the_router_stops_answering(tmp_path):
+    """The map shows the value as "traffic now": a failed read must not leave the old one."""
+    cfg = parse_config({"version": 2, "sites": [{"id": "s", "name": "S"}], "nodes": [
+        {"id": "net", "type": "internet", "name": "Net", "site": "s"},
+        {"id": "r", "type": "router", "name": "R", "parent": "net", "address": "192.168.0.1"}]})
+    m = ls.LinkSpeed(tmp_path)
+    m.igd = ls.Igd(ip="192.168.0.1", control="http://192.168.0.1:1900/ctl")
+    m._set_traffic("upnp", {"r": {"rx_mbit": 5.0, "tx_mbit": 1.0, "source": "upnp", "at": 1.0}})
+    assert m.view("r")["traffic"]["rx_mbit"] == 5.0
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda req: httpx.Response(500))) as c:
+            await m._refresh_igd(cfg, c)
+
+    asyncio.run(go())
+    assert m.igd is None and m.diag["upnp"]["reason"] == "upnp_error"
+    assert "traffic" not in (m.view("r") or {})
+
+
 def test_router_node():
     cfg = parse_config({"version": 2, "sites": [{"id": "s", "name": "S"}], "nodes": [
         {"id": "net", "type": "internet", "name": "Net", "site": "s"},

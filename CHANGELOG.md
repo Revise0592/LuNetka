@@ -101,7 +101,39 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 15:26: The AI assistant has its own Settings tab; the Czech tab is "Integrace" again (this commit)
+## 2026-12-29 17:50: Internet traffic on the router's card and at the location's name (this commit)
+
+The traffic LuNetka already computed from a router's byte counters (UPnP IGD, or the
+switch port a router hangs on over SNMP) was visible only after a click on the line
+and in the speed of the flow animation. Now it is on the map itself:
+
+- **The router's card** has a line `↓ 160 kbit/s` `↑ 130 kbit/s` under its state
+  (`cardTraffic` in `lib/linkspeed.js`: a router's uplink, and any device whose value
+  comes from the WAN counters). It breaks between the two halves on a narrow card.
+- **The location's name** is followed by "Traffic now ↓ … · ↑ …" (`siteTraffic`): the
+  sum over the location's exit routers, a router with no other router above it.
+  A router behind another one (double NAT) counts only on its own card.
+- Where there are no counters nothing is shown, no zero and no "unknown". With two
+  exit routers of which one has no counters the location shows nothing: half a number
+  would claim what is not true.
+- `_refresh_igd` drops the UPnP traffic when the router stops answering. Until now the
+  last value stayed in memory until the router was found again, which did not matter
+  in a detail with its age but would on a line called "now".
+
+*Why:* the user's wish, with the wording "Provoz teď ↓ 160 kbit/s · ↑ 130 kbit/s" at
+the location's name. No new strings: `link.traffic` exists in all 12 locales. The
+value is an average between two reads (one poll cycle), which "now" is close enough to.
+
+**Verified:** pytest 876 (new: the dropped value), `npm test` 292 (4 new in
+`linkspeed.test.js`), `check:i18n` clean, build OK. In the in-app browser on the demo
+network, desktop and phone width: the line on the router's card, the value at "Home",
+nothing at the locations without counters. **Not verified:** a real router; only the
+demo's simulated counters. **Limitations:** UPnP is read from one router in LuNetka's
+own network, so a remote location shows traffic only when its router hangs on an SNMP
+switch port. The line on a device's card cannot be turned off.
+
+
+## 2026-12-29 15:26: The AI assistant has its own Settings tab; the Czech tab is "Integrace" again (`a0414b7`)
 
 The Settings tabs are now Devices, Alerts, Integrations, **AI assistant**, General,
 Access. `AssistantForm` moved from the bottom of Integrations to the new tab

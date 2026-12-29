@@ -895,6 +895,7 @@ class LinkSpeed:
             except Exception:
                 self.diag["upnp"] = {"reason": "upnp_error", "params": {"router": self.igd.ip}}
                 self.igd = None  # search again later
+                self._set_traffic("upnp", {})  # the map shows it as "now": an old value must go
                 return
             self.diag["upnp"] = {"reason": "ok", "params": {"router": self.igd.ip, "node": node}}
             self._set_notes("upnp", {node: res["notes"]} if node and res["notes"] else {})

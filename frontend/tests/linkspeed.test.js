@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ago, flowMbit, formatMbit, linkLabel, linkParts, withLinkLabels } from '../src/lib/linkspeed.js';
+import { ago, cardTraffic, flowMbit, formatMbit, linkLabel, linkParts, siteTraffic, trafficText, withLinkLabels } from '../src/lib/linkspeed.js';
 import { flowSeconds } from '../src/lib/flow.js';
 import { mbit, uploadSize } from '../src/lib/speedtest.js';
 
@@ -79,4 +79,43 @@ test('flow follows real traffic where counters exist', () => {
   assert.equal(flowSeconds({ kind: 'cable', traffic: 5000 }), 0.35);
   const out = withLinkLabels([{ a: 'r', b: 'pc' }], { pc: { link: { traffic: { rx_mbit: 40, tx_mbit: 3 } } } }, () => true, t);
   assert.equal(out[0].traffic, 40);
+});
+
+test('trafficText: download first, zero is written out', () => {
+  assert.equal(trafficText({ rx_mbit: 0.16, tx_mbit: 0.13 }), '↓ 160 kbit/s · ↑ 130 kbit/s');
+  assert.equal(trafficText({ rx_mbit: 42.5, tx_mbit: 0 }), '↓ 42.5 Mbit/s · ↑ 0 kbit/s');
+  assert.equal(trafficText(null), '');
+});
+
+const tr = (rx, tx, source = 'upnp') => ({ link: { traffic: { rx_mbit: rx, tx_mbit: tx, source } } });
+const net = {
+  wan: { id: 'wan', type: 'internet' },
+  modem: { id: 'modem', type: 'modem5g', parent: 'wan' },
+  r1: { id: 'r1', type: 'router', parent: 'modem' },
+  r2: { id: 'r2', type: 'router', parent: 'r1' },
+  sw: { id: 'sw', type: 'switch', parent: 'r1' },
+  pc: { id: 'pc', type: 'pc', parent: 'sw' },
+};
+
+test('cardTraffic: a router shows its uplink, other devices only the WAN counters', () => {
+  const status = { r1: tr(5, 1), pc: tr(2, 1, 'snmp'), r2: tr(1, 1, 'snmp'), modem: tr(3, 2) };
+  assert.equal(cardTraffic(net.r1, status).rx_mbit, 5);
+  assert.equal(cardTraffic(net.r2, status).rx_mbit, 1);
+  assert.equal(cardTraffic(net.modem, status).rx_mbit, 3);
+  assert.equal(cardTraffic(net.pc, status), null);
+  assert.equal(cardTraffic(net.sw, status), null);
+});
+
+test('siteTraffic: only the exit router counts, not a router behind it', () => {
+  const ids = Object.keys(net);
+  assert.deepEqual(siteTraffic(ids, net, { r1: tr(5, 1), r2: tr(9, 9) }), { rx_mbit: 5, tx_mbit: 1 });
+  assert.equal(siteTraffic(ids, net, { r2: tr(9, 9) }), null);
+  assert.equal(siteTraffic(['sw', 'pc'], net, { r1: tr(5, 1) }), null);
+});
+
+test('siteTraffic: two exit routers are summed, and one without counters gives nothing', () => {
+  const two = { ...net, r3: { id: 'r3', type: 'router', parent: 'wan' } };
+  const ids = Object.keys(two);
+  assert.deepEqual(siteTraffic(ids, two, { r1: tr(5, 1), r3: tr(2, 3) }), { rx_mbit: 7, tx_mbit: 4 });
+  assert.equal(siteTraffic(ids, two, { r1: tr(5, 1) }), null);
 });

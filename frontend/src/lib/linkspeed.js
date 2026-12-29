@@ -65,6 +65,54 @@ export function withLinkLabels(edges, status, isTree, t) {
   });
 }
 
+/** "↓ 160 kbit/s · ↑ 130 kbit/s" for a traffic value ({rx_mbit, tx_mbit}); rx is
+ *  towards the device, so for a router's uplink it is the download from the internet. */
+export function trafficText(traffic) {
+  return trafficParts(traffic).join(' · ');
+}
+
+/** The two halves of trafficText, for a narrow place that may break between them. */
+export function trafficParts(traffic) {
+  if (!traffic) return [];
+  const one = (v) => `${formatMbit(v) || '0 kbit'}/s`;
+  return [`↓ ${one(traffic.rx_mbit)}`, `↑ ${one(traffic.tx_mbit)}`];
+}
+
+/** The traffic a device's card shows: a router's uplink (its WAN, or the switch
+ *  port it hangs on), and any device whose value comes from the router's own
+ *  WAN counters (UPnP). Other devices keep theirs in the link's detail only. */
+export function cardTraffic(node, status) {
+  const tr = status?.[node?.id]?.link?.traffic;
+  if (!tr || !node) return null;
+  return node.type === 'router' || tr.source === 'upnp' ? tr : null;
+}
+
+/** The internet traffic of one location: the sum over its exit routers (a router
+ *  with no other router above it), or null when the location has none or any of
+ *  them has no counters, since half a number would claim what is not true.
+ *  `ids` are the location's node ids, `nodes` every node by id. */
+export function siteTraffic(ids, nodes, status) {
+  const mine = new Set(ids);
+  const behindRouter = (id) => {
+    const seen = new Set();
+    for (let p = nodes[id]?.parent; p && nodes[p] && !seen.has(p); p = nodes[p].parent) {
+      seen.add(p);
+      if (nodes[p].type === 'router') return true;
+    }
+    return false;
+  };
+  const exits = [...mine].filter((id) => nodes[id]?.type === 'router' && !behindRouter(id));
+  if (!exits.length) return null;
+  let rx = 0, tx = 0;
+  for (const id of exits) {
+    const tr = status?.[id]?.link?.traffic;
+    if (!tr) return null;
+    rx += tr.rx_mbit || 0;
+    tx += tr.tx_mbit || 0;
+  }
+  return { rx_mbit: rx, tx_mbit: tx };
+}
+
 /** "3 min ago" in the current language (Intl, so no translations needed). */
 export function ago(at, locale, now = Date.now()) {
   if (!at) return '';

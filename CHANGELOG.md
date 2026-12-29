@@ -101,7 +101,38 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 18:34: Idea 141: a UPnP address typed by hand for a router in another location (this commit)
+## 2026-12-29 18:51: The device list asks for its history charts in one request per screen (this commit)
+
+**What:** new `GET /api/history?id=a&id=b&range=…` (and `/api/demo/history`):
+the answer of `/api/history/{node_id}` for several nodes, `{range, nodes: {id: …}}`,
+at most `HISTORY_BATCH_MAX` = 100 ids, unknown ids left out. In the frontend
+`batcher()` in `lib/devices.js` replaces `queue()`: rows of `#/devices` that ask
+within 25 ms share one request (per range, at most 40 ids); a row that scrolled
+away by then asks nothing. `DeviceRow` loads 600 px ahead instead of 300.
+
+**Why:** the user reported that the availability and latency charts load slowly
+with many devices and asked to check the SQLite indexes. The indexes are right:
+`samples` and `hourly` are `WITHOUT ROWID` tables keyed `(node, ts|hour)`, exactly
+what every chart query filters on; another index would change nothing. Measured
+on a synthetic file (200 nodes, 4 M samples, 105 MB): about 1 ms per node,
+200 single requests in 0.33 s, no long task in the browser. What grows with the
+number of devices is the count of round trips (one per row, four at a time), which
+costs on a slow path (Tailscale relay, Home Assistant ingress, a busy server).
+One request per screen removes that. A whole-page request for every node was
+not chosen: rows off screen would be loaded and refreshed each minute for nothing.
+
+**Verified:** pytest 880 passed, `npm test` 293 passed, `check:i18n` clean, build
+OK. In a browser on a scratch copy with 200 fictional devices: first screen 1
+request (15 rows) instead of 11; scrolling the whole list 4 requests instead of
+70; no console errors.
+
+**Limitations:** the slowness was not measured on the user's own server, so the
+cause is inferred from the request count; if it stays slow there, the next thing
+to measure is the server itself (the event loop during a poll cycle, the disk).
+The node detail (`NodeHistory`) still asks for its one node alone.
+
+
+## 2026-12-29 18:34: Idea 141: a UPnP address typed by hand for a router in another location (`183df70`)
 
 **What.** `docs/NAPADY.md` item 141. No code.
 

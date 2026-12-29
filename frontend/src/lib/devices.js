@@ -62,37 +62,49 @@ export function linkedNode(hash) {
 }
 
 /**
- * At most `limit` tasks at a time: run(fn) calls fn() when a slot is free and
- * resolves or rejects with its result. Rows that scroll into view queue their
- * history request here, so a long list does not fire a hundred requests at once.
+ * Many small requests as few big ones. load(id, range, wanted) waits `delay` ms
+ * for the other rows that ask in the same moment (a screen of rows scrolling into
+ * view, the minute refresh of every visible row), then calls fetchMany(ids, range)
+ * once per range and per `max` ids; it resolves with that id's part of the answer
+ * ({nodes: {id: …}}), with null when `wanted()` is false by then (the row scrolled
+ * away) and rejects when the request fails or has nothing for the id.
  */
-export function queue(limit = 4) {
-  let active = 0;
-  const waiting = [];
-  const next = () => {
-    if (active >= limit || !waiting.length) return;
-    const { fn, resolve, reject } = waiting.shift();
-    active++;
-    Promise.resolve()
-      .then(fn)
-      .then(resolve, reject)
-      .finally(() => {
-        active--;
-        next();
-      });
+export function batcher(fetchMany, { delay = 25, max = 40 } = {}) {
+  let pending = [];
+  let timer = null;
+  const flush = () => {
+    timer = null;
+    const asked = pending;
+    pending = [];
+    const byRange = new Map();
+    for (const p of asked) {
+      if (!p.wanted()) p.resolve(null);
+      else byRange.set(p.range, [...(byRange.get(p.range) || []), p]);
+    }
+    for (const [range, list] of byRange) {
+      const ids = [...new Set(list.map((p) => p.id))];
+      for (let i = 0; i < ids.length; i += max) {
+        const part = new Set(ids.slice(i, i + max));
+        const mine = list.filter((p) => part.has(p.id));
+        Promise.resolve()
+          .then(() => fetchMany([...part], range))
+          .then(
+            (res) => mine.forEach((p) => {
+              const d = res?.nodes?.[p.id];
+              if (d) p.resolve(d);
+              else p.reject(new Error('no history'));
+            }),
+            (e) => mine.forEach((p) => p.reject(e)),
+          );
+      }
+    }
   };
   return {
-    run(fn) {
+    load(id, range, wanted = () => true) {
       return new Promise((resolve, reject) => {
-        waiting.push({ fn, resolve, reject });
-        next();
+        pending.push({ id, range, wanted, resolve, reject });
+        timer ??= setTimeout(flush, delay);
       });
-    },
-    get active() {
-      return active;
-    },
-    get waiting() {
-      return waiting.length;
     },
   };
 }

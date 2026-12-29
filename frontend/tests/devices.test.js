@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deviceGroups, linkedNode, nodeLink, queue, readRange, writeRange, RANGE_KEY } from '../src/lib/devices.js';
+import { batcher, deviceGroups, linkedNode, nodeLink, readRange, writeRange, RANGE_KEY } from '../src/lib/devices.js';
 
 const nodes = [
   { id: 'inet', type: 'internet', name: 'Internet', site: 'home' },
@@ -59,25 +59,24 @@ test('the range is remembered, anything unknown is 24h', () => {
   assert.equal(readRange({ getItem: () => { throw new Error('private'); } }), '24h');
 });
 
-test('queue runs at most `limit` tasks at once, in order, and passes results and errors on', async () => {
-  const q = queue(2);
-  let running = 0;
-  let peak = 0;
-  const order = [];
-  const task = (i, fail = false) => async () => {
-    running++;
-    peak = Math.max(peak, running);
-    order.push(i);
-    await new Promise((r) => setTimeout(r, 5));
-    running--;
-    if (fail) throw new Error(`no ${i}`);
-    return i * 10;
-  };
-  const results = await Promise.allSettled([0, 1, 2, 3, 4].map((i) => q.run(task(i, i === 3))));
-  assert.equal(peak, 2);
-  assert.deepEqual(order, [0, 1, 2, 3, 4]);
-  assert.deepEqual(results.map((r) => r.status), ['fulfilled', 'fulfilled', 'fulfilled', 'rejected', 'fulfilled']);
-  assert.equal(results[4].value, 40);
-  assert.equal(q.active, 0);
-  assert.equal(q.waiting, 0);
+test('batcher joins the rows that ask together into one request per range', async () => {
+  const calls = [];
+  const b = batcher(async (ids, range) => {
+    calls.push([range, ids]);
+    if (range === '30d') throw new Error('down');
+    return { nodes: Object.fromEntries(ids.filter((i) => i !== 'gone').map((i) => [i, { node: i, range }])) };
+  }, { delay: 5, max: 3 });
+  const results = await Promise.allSettled([
+    b.load('a', '24h'), b.load('b', '24h'), b.load('a', '24h'), b.load('c', '24h'), b.load('d', '24h'),
+    b.load('away', '24h', () => false), b.load('gone', '7d'), b.load('x', '30d'),
+  ]);
+  assert.deepEqual(calls, [['24h', ['a', 'b', 'c']], ['24h', ['d']], ['7d', ['gone']], ['30d', ['x']]]);
+  assert.deepEqual(results.map((r) => r.status),
+    ['fulfilled', 'fulfilled', 'fulfilled', 'fulfilled', 'fulfilled', 'fulfilled', 'rejected', 'rejected']);
+  assert.deepEqual(results[1].value, { node: 'b', range: '24h' });
+  assert.equal(results[2].value, results[0].value);
+  assert.equal(results[5].value, null); // scrolled away before the request left
+  // a later moment is a new request
+  assert.deepEqual(await b.load('a', '24h'), { node: 'a', range: '24h' });
+  assert.equal(calls.length, 5);
 });

@@ -120,4 +120,12 @@ def test_api_history_after_poll(tmp_path):
         assert c.get("/api/history/router?range=30d").json()["bucket_s"] == 6 * 3600
         assert c.get("/api/history/router?range=1y").status_code == 400
         assert c.get("/api/history/ghost").status_code == 404
+        # several nodes in one answer; unknown ids are left out, a repeated id counts once
+        many = c.get("/api/history", params={"id": ["router", "net", "ghost", "router"], "range": "24h"}).json()
+        assert many["range"] == "24h" and list(many["nodes"]) == ["router", "net"]
+        assert many["nodes"]["router"] == {**body, "uptime": many["nodes"]["router"]["uptime"]}
+        assert many["nodes"]["net"]["points"] == []
+        assert c.get("/api/history").json() == {"range": "24h", "nodes": {}}
+        assert c.get("/api/history", params={"id": ["router"], "range": "1y"}).status_code == 400
+        assert c.get("/api/history", params={"id": ["router"] * 101}).status_code == 400
     assert (tmp_path / "history.sqlite").exists()

@@ -2,8 +2,7 @@
   // One row of the device list (#/devices): state, icon and name (a link to the map
   // with the device's detail open), its history chart over the page's range, the
   // availability over that range and the latency now. The history loads only while
-  // the row is on screen (or near it), through the page's request queue (`run`).
-  import { api } from '../lib/api.js';
+  // the row is on screen (or near it), in one request with the rows around it (`load`).
   import { t, locale } from '../lib/i18n.svelte.js';
   import { formatPct } from '../lib/history.js';
   import { NODE_ICONS } from '../lib/icons.js';
@@ -12,7 +11,7 @@
   import { statusText } from '../lib/status.js';
   import HistoryChart from './HistoryChart.svelte';
 
-  let { node, status = null, range, href, run } = $props();
+  let { node, status = null, range, href, load: ask } = $props();
 
   const REFRESH_MS = 60_000;
   const CHART_H = 26;
@@ -25,7 +24,7 @@
 
   $effect(() => {
     if (typeof IntersectionObserver === 'undefined') return void (visible = true);
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting), { rootMargin: '300px 0px' });
+    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting), { rootMargin: '600px 0px' });
     io.observe(el);
     return () => io.disconnect();
   });
@@ -41,7 +40,7 @@
       failed = false;
     }
     // a row that scrolled away before its turn asks nothing
-    const load = () => run(() => (alive ? api.history(id, r) : null)).then(
+    const load = () => ask(id, r, () => alive).then(
       (d) => { if (alive && d) { data = d; failed = false; loaded = { key, at: Date.now() }; } },
       () => { if (alive && !data) failed = true; },
     );

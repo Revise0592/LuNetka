@@ -73,6 +73,9 @@ export const api = {
   status: () => request('GET', demoPath('/api/status', demo)),
   history: (id, range) =>
     request('GET', demoPath(`/api/history/${encodeURIComponent(id)}?range=${encodeURIComponent(range)}`, demo)),
+  // several nodes in one answer: {range, nodes: {id: the same as history()}}
+  historyMany: (ids, range) =>
+    request('GET', demoPath(`/api/history?range=${encodeURIComponent(range)}${ids.map((i) => `&id=${encodeURIComponent(i)}`).join('')}`, demo)),
   auth: () => request('GET', '/api/auth'),
   setupPassword: (password) => request('POST', '/api/setup/password', { password }),
   login: (password, remember = true) => request('POST', '/api/login', { password, remember }),

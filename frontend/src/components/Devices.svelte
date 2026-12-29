@@ -7,7 +7,8 @@
   import { t } from '../lib/i18n.svelte.js';
   import { RANGES } from '../lib/history.js';
   import { stateCounts } from '../lib/sites.js';
-  import { deviceGroups, nodeLink, queue, readRange, writeRange } from '../lib/devices.js';
+  import { api } from '../lib/api.js';
+  import { batcher, deviceGroups, nodeLink, readRange, writeRange } from '../lib/devices.js';
   import DeviceRow from './DeviceRow.svelte';
 
   // nodes: config nodes (array); sites: config sites; status: /api/status
@@ -16,7 +17,8 @@
   const storage = typeof localStorage === 'undefined' ? null : localStorage;
   let range = $state(readRange(storage));
   let query = $state('');
-  const requests = queue(4); // history requests in flight at once, for the whole page
+  // the rows that come into view together share one history request
+  const histories = batcher((ids, r) => api.historyMany(ids, r));
 
   function pick(r) {
     range = r;
@@ -65,7 +67,7 @@
       {#if g.rows.length}
         <ul>
           {#each g.rows as n (n.id)}
-            <DeviceRow node={n} status={status[n.id]} {range} href={nodeLink(n.id)} run={requests.run} />
+            <DeviceRow node={n} status={status[n.id]} {range} href={nodeLink(n.id)} load={histories.load} />
           {/each}
         </ul>
       {/if}

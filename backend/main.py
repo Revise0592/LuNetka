@@ -7,6 +7,7 @@ built frontend (frontend/dist).
 Public (read-only, for the map):
     GET  /api/config  /api/status  /api/healthz  /api/auth
     GET  /api/history/{node_id}?range=24h|7d|30d
+    GET  /api/history?id=a&id=b&range=…       (several nodes in one answer)
 Demo (public, read-only; the fictional network of backend/demo, simulated, never saved):
     GET  /api/demo/config  /api/demo/status  /api/demo/review  /api/demo/changes
     GET  /api/demo/outages[/{node_id}]  /api/demo/summaries[/{id}]   (pre-written text, no API call)
@@ -105,6 +106,8 @@ from .migrate import migrate
 from .speedtest import SpeedTestError, SpeedTests, download_mbit
 from .schema import ALERT_CHANNELS, AlertSettings, Config, ConfigError, Issue, Node, parse_config
 from .store import LoadResult, Secrets, Store, dump_config
+
+HISTORY_BATCH_MAX = 100  # nodes in one /api/history answer; the device list asks for fewer
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIST = ROOT / "frontend" / "dist"
@@ -789,6 +792,18 @@ def create_app(store: Store | None = None, start_polling: bool = True,
             raise HTTPException(400, "unknown range")
         return {"node": node_id, **rt.history.query(node_id, range)}
 
+    def history_many(rt, ids: list[str], range: str) -> dict:
+        """Several nodes at once, for the device list: one request per screen of rows
+        instead of one per row. Ids that are not on the map are left out."""
+        cfg = rt.loaded.config
+        if range not in RANGES:
+            raise HTTPException(400, "unknown range")
+        if len(ids) > HISTORY_BATCH_MAX:
+            raise HTTPException(400, "too many nodes")
+        known = {n.id for n in cfg.nodes} if cfg else set()
+        return {"range": range,
+                "nodes": {i: {"node": i, **rt.history.query(i, range)} for i in dict.fromkeys(ids) if i in known}}
+
     @app.get("/api/config")
     def api_config():
         return config_view(runtime)
@@ -801,6 +816,11 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     def api_history(node_id: str, range: str = "24h"):
         """State and latency series of one node plus availability for 24h / 7d / 30d."""
         return history_view(runtime, node_id, range)
+
+    @app.get("/api/history")
+    def api_history_many(id: list[str] = Query(default=[]), range: str = "24h"):
+        """The same as /api/history/{node_id} for several nodes: ?id=a&id=b."""
+        return history_many(runtime, id, range)
 
     # ------------------------------------------------------------ demo (always public, read-only)
     # The in-app "View demo": the same views over the demo runtime. Nothing here reads
@@ -816,6 +836,10 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     @app.get("/api/demo/history/{node_id}")
     def demo_history(node_id: str, range: str = "24h"):
         return history_view(demo_rt, node_id, range)
+
+    @app.get("/api/demo/history")
+    def demo_history_many(id: list[str] = Query(default=[]), range: str = "24h"):
+        return history_many(demo_rt, id, range)
 
     @app.get("/api/demo/changes")
     def demo_changes(after: int | None = None, before: int | None = None, limit: int = Query(200, ge=1, le=1000)):

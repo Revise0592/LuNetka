@@ -101,7 +101,30 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 21:48: Home Assistant app 0.9.20 (this commit)
+## 2026-12-29 21:59: The Mac download is 0.9.20 (this commit)
+
+**What.** `MAC_DMG` in `tools/website/build.py` points to build 222; the 12 pages are built
+again (they also lost the "experimental" badge in `987997b`, which goes online with this
+upload).
+
+**Why.** The last part of release 0.9.20, after the image and the Home Assistant app, as
+agreed. The macOS build waited about five minutes for a runner and passed 13 minutes
+after the tag.
+
+**Verified.** The `.dmg` is the `lunetka-macos-stable` artifact of the tag's workflow:
+version 0.9.20, build 222, commit `e4ab0db`; its SHA-256 matches `update.json` and
+`hdiutil verify` passes. `check.py` of the website: 12 pages OK. The app linter on the
+`home-assistant` branch passed after the sync. **On the user's Home Assistant OS** the app
+updated to 0.9.20 at 21:49 (the old container still ended with exit code 1 under the old
+profile); the restart at 21:51 under the new profile ended with "Finished server
+process", no exit code error in the Supervisor log, no tini message, and no
+`apparmor="DENIED"` line in the host log. The stop fix of `fe0487d` is confirmed there.
+
+**Known limitations.** The Mac app was not installed or started this time. The website
+changes when the user uploads it. The speed test in the Home Assistant panel was not
+looked at after the update.
+
+## 2026-12-29 21:48: Home Assistant app 0.9.20 (`f493a1b`)
 
 **What.** `homeassistant/lunetka/`: version 0.9.20 and its changelog; the version list in
 `docs/home-assistant-app.md`. `tools/ha_branch_sync.sh` then publishes it to the

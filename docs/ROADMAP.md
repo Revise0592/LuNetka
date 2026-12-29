@@ -342,7 +342,9 @@ automatika jen doplní, co chybí.
 - [x] **Internetová přípojka přes UPnP IGD:** rychlost WAN a čítače bajtů
       routeru → aktuální provoz. Ověřeno na Archer AX10: odpovídá a čítače
       fungují, ale rychlost WAN hlásí výchozích 8/4 Mbit (MiniUPnPd), takže se
-      jako kapacita nepoužije.
+      jako kapacita nepoužije. Od 29. 12. 2026 se čte každý router z konfigurace,
+      který odpoví (i ve vzdálené lokalitě přes směrovanou síť), a provoz je vidět
+      na kartě routeru a u názvu lokality. Zbývá ověřit na skutečné vzdálené lokalitě.
 - [x] **„Změřit spojení“ v prohlížeči:** pár sekund stahování a odesílání mezi
       prohlížečem a serverem LuNetka, výsledek se uloží k zařízení podle adresy
       prohlížeče (měří celou cestu, tedy nejpomalejší spoj)

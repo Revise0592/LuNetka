@@ -119,3 +119,15 @@ test('siteTraffic: two exit routers are summed, and one without counters gives n
   assert.deepEqual(siteTraffic(ids, two, { r1: tr(5, 1), r3: tr(2, 3) }), { rx_mbit: 7, tx_mbit: 4 });
   assert.equal(siteTraffic(ids, two, { r1: tr(5, 1) }), null);
 });
+
+test('siteTraffic: an LTE modem that is the router itself is the exit', () => {
+  const cabin = {
+    lte: { id: 'lte', type: 'internet' },
+    m: { id: 'm', type: 'modem5g', parent: 'lte' },
+    pi: { id: 'pi', type: 'pi', parent: 'm' },
+  };
+  assert.deepEqual(siteTraffic(Object.keys(cabin), cabin, { m: tr(4, 1) }), { rx_mbit: 4, tx_mbit: 1 });
+  assert.equal(siteTraffic(Object.keys(cabin), cabin, {}), null);
+  // with a router behind the modem (the first network above) the router is the exit, not the modem
+  assert.deepEqual(siteTraffic(Object.keys(net), net, { r1: tr(5, 1), modem: tr(9, 9) }), { rx_mbit: 5, tx_mbit: 1 });
+});

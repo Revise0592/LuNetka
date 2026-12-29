@@ -450,14 +450,18 @@ class Igd:
         return out
 
 
-async def find_igd(client: httpx.AsyncClient, routers: list[str], search=_igd_search) -> tuple[Igd | None, str]:
-    """(router, "") or (None, reason) — upnp_not_found | upnp_no_wan_service."""
-    answers = await asyncio.to_thread(search, routers)
+async def find_igds(client: httpx.AsyncClient, routers: list[str], search=None) -> tuple[dict[str, Igd], str]:
+    """({ip: router}, "") for every router that answered and shares its internet
+    link, or ({}, reason) — upnp_not_found | upnp_no_wan_service. The routers of
+    the config come first, then whatever else answered the multicast search."""
+    answers = await asyncio.to_thread(search or _igd_search, routers)
     if not answers:
-        return None, "upnp_not_found"
-    # prefer a router from the config
+        return {}, "upnp_not_found"
     answers.sort(key=lambda a: a[0] not in routers)
+    found: dict[str, Igd] = {}
     for ip, h in answers:
+        if ip in found:
+            continue
         loc = h.get("location", "")
         u = urlparse(loc)
         if u.scheme != "http" or u.hostname != ip:
@@ -469,22 +473,45 @@ async def find_igd(client: httpx.AsyncClient, routers: list[str], search=_igd_se
             continue
         control = parse_igd_description(xml, loc)
         if control and urlparse(control).hostname == ip:
-            return Igd(ip=ip, control=control), ""
-    return None, "upnp_no_wan_service"
+            found[ip] = Igd(ip=ip, control=control)
+    return found, "" if found else "upnp_no_wan_service"
+
+
+async def find_igd(client: httpx.AsyncClient, routers: list[str], search=None) -> tuple[Igd | None, str]:
+    """The first router of find_igds: (router, "") or (None, reason)."""
+    found, reason = await find_igds(client, routers, search)
+    return (next(iter(found.values())), "") if found else (None, reason)
+
+
+def node_with_address(cfg: Config, ip: str) -> str | None:
+    """The node below something (so it has an uplink) with exactly this address."""
+    for n in cfg.nodes:
+        if n.address and n.address.strip() == ip and n.parent:
+            return n.id
+    return None
+
+
+def exit_routers(cfg: Config) -> list[str]:
+    """One device per internet line: a router right below an internet / 5G modem
+    node, and a 5G / LTE modem below an internet node that has no router of its
+    own below it (it is the router then)."""
+    types = {n.id: n.type for n in cfg.nodes}
+    routers = [n for n in cfg.nodes
+               if n.type == "router" and n.parent and types.get(n.parent) in ("internet", "modem5g")]
+    fed = {n.parent for n in routers}
+    return [n.id for n in cfg.nodes
+            if n in routers or (n.type == "modem5g" and n.parent and types.get(n.parent) == "internet"
+                                and n.id not in fed)]
 
 
 def router_node(cfg: Config, ip: str | None) -> str | None:
     """Whose uplink is the internet line: the node with the router's address, else
     the first router hanging below an internet / 5G modem node."""
-    if ip:
-        for n in cfg.nodes:
-            if n.address and n.address.strip() == ip and n.parent:
-                return n.id
-    types = {n.id: n.type for n in cfg.nodes}
-    for n in cfg.nodes:
-        if n.type == "router" and n.parent and types.get(n.parent) in ("internet", "modem5g"):
-            return n.id
-    return None
+    node = node_with_address(cfg, ip) if ip else None
+    if node:
+        return node
+    exits = exit_routers(cfg)
+    return exits[0] if exits else None
 
 
 # ================================================================ ping-slope estimate
@@ -728,8 +755,9 @@ class LinkSpeed:
         self.traffic: dict[str, dict[str, dict]] = {}   # node → source → value (memory only)
         self.notes: dict[str, list[dict]] = {}
         self.diag: dict[str, dict] = {}      # source → {reason, params} for /api/healthz
-        self.igd: Igd | None = None
+        self.igds: dict[str, Igd] = {}       # router ip → UPnP router (several locations, several routers)
         self._igd_search_at = 0.0
+        self._igd_reason = ""                # why the last search found nothing
         self._host_at = 0.0
         self._truenas_at = 0.0
         self._snmp_names: dict[str, tuple[float, dict[int, str], dict[int, str]]] = {}
@@ -874,40 +902,76 @@ class LinkSpeed:
             log.exception("host link refresh failed")
 
     async def _refresh_igd(self, cfg: Config, client: httpx.AsyncClient) -> None:
+        """Internet lines over UPnP: every router of the config that answers (also one
+        in another location, reached over a routed network) and, as before, a router
+        found by the multicast search that the config does not know by address."""
         try:
             now = time.time()
-            if self.igd is None:
-                if now - self._igd_search_at < IGD_DISCOVER_INTERVAL:
-                    return
+            routers = [n.address.strip() for n in cfg.nodes
+                       if n.type in ("router", "modem5g") and n.parent and n.address
+                       and _is_ip(n.address.strip())]
+            missing = [ip for ip in routers if ip not in self.igds]
+            if (missing or not self.igds) and now - self._igd_search_at >= IGD_DISCOVER_INTERVAL:
                 self._igd_search_at = now
-                routers = [n.address.strip() for n in cfg.nodes
-                           if n.type == "router" and n.address and _is_ip(n.address.strip())]
-                self.igd, reason = await find_igd(client, routers)
-                if self.igd is None:
-                    self.diag["upnp"] = {"reason": reason, "params": {}}
-                    target = router_node(cfg, None)
-                    self._set_notes("upnp", {target: [{"source": "upnp", "reason": reason, "params": {}}]}
-                                    if target else {})
-                    return
-            node = router_node(cfg, self.igd.ip)
-            try:
-                res = await self.igd.read(client, now)
-            except Exception:
-                self.diag["upnp"] = {"reason": "upnp_error", "params": {"router": self.igd.ip}}
-                self.igd = None  # search again later
-                self._set_traffic("upnp", {})  # the map shows it as "now": an old value must go
-                return
-            self.diag["upnp"] = {"reason": "ok", "params": {"router": self.igd.ip, "node": node}}
-            self._set_notes("upnp", {node: res["notes"]} if node and res["notes"] else {})
-            self._set_traffic("upnp", {node: res["traffic"]} if node and "traffic" in res else {})
-            if not node:
-                return
-            keep = {node} if "negotiated" in res else set()
-            changed = self.store.drop_source("negotiated", "upnp_wan", keep)
-            if "negotiated" in res:
+                found, self._igd_reason = await find_igds(client, missing)
+                for ip, igd in found.items():
+                    self.igds.setdefault(ip, igd)
+            # which node each router is: its own by address; one the config does not know
+            # by address is the first exit router, unless that one answered by itself
+            nodes: dict[str, str] = {}
+            for ip in self.igds:
+                node = node_with_address(cfg, ip)
+                if node:
+                    nodes[ip] = node
+            fallback = router_node(cfg, None)
+            for ip in list(self.igds):
+                if ip in nodes:
+                    continue
+                if fallback and fallback not in nodes.values():
+                    nodes[ip] = fallback
+                else:
+                    del self.igds[ip]
+            notes: dict[str, list[dict]] = {}
+            traffic: dict[str, dict] = {}
+            negotiated: dict[str, dict] = {}
+            failed = []
+            for ip, igd in list(self.igds.items()):
+                try:
+                    res = await igd.read(client, now)
+                except Exception:
+                    failed.append(ip)
+                    del self.igds[ip]  # search again later; its traffic goes with it:
+                    continue           # the map shows it as "now", an old value must not stay
+                node = nodes[ip]
+                if res["notes"]:
+                    notes[node] = res["notes"]
+                if "traffic" in res:
+                    traffic[node] = res["traffic"]
+                if "negotiated" in res:
+                    negotiated[node] = res["negotiated"]
+            answered = {nodes[ip] for ip in self.igds}
+            # why an internet line has no numbers: said at each exit router that gave none
+            why = self._igd_reason or "upnp_not_found"
+            broken = {nodes[ip] for ip in failed}
+            for node in exit_routers(cfg):
+                if node not in answered:
+                    notes[node] = [{"source": "upnp", "reason": "upnp_error" if node in broken else why,
+                                    "params": {}}]
+            if self.igds:
+                first = next(iter(self.igds))
+                self.diag["upnp"] = {"reason": "ok", "params": {"router": first, "node": nodes[first],
+                                                                "routers": len(self.igds)}}
+            elif failed:
+                self.diag["upnp"] = {"reason": "upnp_error", "params": {"router": failed[0]}}
+            else:
+                self.diag["upnp"] = {"reason": why, "params": {}}
+            self._set_notes("upnp", notes)
+            self._set_traffic("upnp", traffic)
+            changed = self.store.drop_source("negotiated", "upnp_wan", set(negotiated))
+            for node, value in negotiated.items():
                 old = ((self.store.nodes.get(node) or {}).get("negotiated") or {}).get("upnp_wan") or {}
-                self.store.put(node, "negotiated", res["negotiated"], "upnp_wan")
-                changed = changed or old.get("mbit") != res["negotiated"]["mbit"]
+                self.store.put(node, "negotiated", value, "upnp_wan")
+                changed = changed or old.get("mbit") != value["mbit"]
             if changed:
                 self.store.save()
         except Exception:

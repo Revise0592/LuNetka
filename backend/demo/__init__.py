@@ -280,7 +280,8 @@ def _snmp(port: int, mbit: float, t: float) -> dict:
 SWITCH_PORTS = {"printer": (2, 100), "office-pc": (3, 1000), "homeassistant": (4, 1000),
                 "gaming-pc": (5, 1000), "tv": (7, 100)}
 # typical traffic (rx, tx Mbit/s) at the busiest hour
-TRAFFIC = {"router": (180, 40), "switch": (95, 22), "office-pc": (12, 4), "homeassistant": (1.5, 0.8),
+UPNP_ROUTERS = ("router", "lte-router")  # their own WAN counters, the rest are switch ports
+TRAFFIC = {"router": (180, 40), "lte-router": (5.5, 1.1), "switch": (95, 22), "office-pc": (12, 4), "homeassistant": (1.5, 0.8),
            "gaming-pc": (60, 6), "tv": (24, 0.6), "printer": (0.05, 0.02)}
 ESTIMATES = {"study-pc": 180, "garden-cam": 6, "porch-cam": 12, "lte-router": 74}
 
@@ -313,7 +314,7 @@ def link_view(model: Model, nid: str, t: float, refresh: int, online: bool) -> d
         rx, tx = TRAFFIC[nid]
         cycle = int(t // refresh)
         f = _daily(t)
-        src = "upnp" if nid == "router" else "snmp"
+        src = "upnp" if nid in UPNP_ROUTERS else "snmp"
         params = {"seconds": refresh} if src == "upnp" else {**out["negotiated"]["params"], "seconds": refresh}
         out["traffic"] = {"rx_mbit": round(rx * f * (0.4 + _u(nid, "rx", cycle)), 2),
                           "tx_mbit": round(tx * f * (0.4 + _u(nid, "tx", cycle)), 2),

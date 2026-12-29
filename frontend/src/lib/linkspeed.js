@@ -78,30 +78,37 @@ export function trafficParts(traffic) {
   return [`↓ ${one(traffic.rx_mbit)}`, `↑ ${one(traffic.tx_mbit)}`];
 }
 
-/** The traffic a device's card shows: a router's uplink (its WAN, or the switch
- *  port it hangs on), and any device whose value comes from the router's own
- *  WAN counters (UPnP). Other devices keep theirs in the link's detail only. */
+/** The traffic a device's card shows: a router's or an LTE / 5G modem's uplink
+ *  (its WAN, or the switch port it hangs on), and any device whose value comes
+ *  from a router's own WAN counters (UPnP). Other devices keep theirs in the
+ *  link's detail only. */
 export function cardTraffic(node, status) {
   const tr = status?.[node?.id]?.link?.traffic;
   if (!tr || !node) return null;
-  return node.type === 'router' || tr.source === 'upnp' ? tr : null;
+  return node.type === 'router' || node.type === 'modem5g' || tr.source === 'upnp' ? tr : null;
 }
 
-/** The internet traffic of one location: the sum over its exit routers (a router
- *  with no other router above it), or null when the location has none or any of
- *  them has no counters, since half a number would claim what is not true.
+/** The internet traffic of one location: the sum over its exit devices, or null
+ *  when the location has none or any of them has no counters, since half a number
+ *  would claim what is not true. An exit device is a router with no other router
+ *  above it, or an LTE / 5G modem that is the router itself (no router or modem
+ *  above it, no router right below it); the backend's exit_routers says the same.
  *  `ids` are the location's node ids, `nodes` every node by id. */
 export function siteTraffic(ids, nodes, status) {
-  const mine = new Set(ids);
-  const behindRouter = (id) => {
+  const above = (id, types) => {
     const seen = new Set();
     for (let p = nodes[id]?.parent; p && nodes[p] && !seen.has(p); p = nodes[p].parent) {
       seen.add(p);
-      if (nodes[p].type === 'router') return true;
+      if (types.includes(nodes[p].type)) return true;
     }
     return false;
   };
-  const exits = [...mine].filter((id) => nodes[id]?.type === 'router' && !behindRouter(id));
+  const fed = new Set(Object.values(nodes).filter((n) => n.type === 'router').map((n) => n.parent));
+  const exits = ids.filter((id) => {
+    const type = nodes[id]?.type;
+    if (type === 'router') return !above(id, ['router']);
+    return type === 'modem5g' && !above(id, ['router', 'modem5g']) && !fed.has(id);
+  });
   if (!exits.length) return null;
   let rx = 0, tx = 0;
   for (const id of exits) {

@@ -101,7 +101,46 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 17:50: Internet traffic on the router's card and at the location's name (this commit)
+## 2026-12-29 18:01: UPnP counters from every router that answers, also in another location (this commit)
+
+The previous entry showed traffic only where LuNetka had it, and it had it for one
+router: `LinkSpeed` kept a single `igd` and stopped searching once it was found. The
+user wants the numbers at every location where they can be had.
+
+- `LinkSpeed.igds` holds a router per IP. `_refresh_igd` asks every router and LTE / 5G
+  modem of the config that has an IP address (unicast M-SEARCH, so also across a routed
+  network such as a Tailscale subnet router) plus the multicast search, and reads the
+  counters of all that answered (`find_igds`; `find_igd` stays as its first result).
+  Those that did not answer are asked again every `IGD_DISCOVER_INTERVAL` (10 min).
+- A router found by multicast that the config has no address for is still the first
+  exit router, unless that one answered by itself.
+- `exit_routers(cfg)`: one device per internet line. New: an LTE / 5G modem below an
+  internet node with no router of its own below it is the exit (it is the router).
+  `siteTraffic` and `cardTraffic` in `lib/linkspeed.js` follow the same rule; without
+  it the demo's cabin, whose "LTE router" is a `modem5g`, showed the number on the card
+  but not at the location's name.
+- The note why there are no numbers (`upnp_not_found`, `upnp_no_wan_service`,
+  `upnp_error`) is put at each exit router that gave none, not only at the first one;
+  a router behind another router gets no note. `diag["upnp"]` gained `routers` (count).
+- The demo's LTE router has simulated UPnP counters, so both demo locations show
+  "Traffic now".
+
+*Cost, told to the user before the commit (an estimate from what the code sends, not a
+measurement):* three SOAP calls per router and poll cycle are about 10–15 MB a day at
+the default 30 s, which for a location behind LTE is 0.3–0.5 GB a month. Reading
+routers outside LuNetka's own network every 5 minutes instead was offered and
+declined: the default stays one read per cycle.
+
+**Verified:** pytest 880 (new: two routers in two locations get their own numbers, a
+router that does not answer says why, a router unknown by address, the exit of an LTE
+modem, the demo), `npm test` 293, `check:i18n` clean, build OK. In the in-app browser
+on the demo: the line on both routers' cards and "Traffic now" at Home and Cabin.
+**Not verified:** a real router in a remote location. Whether it answers a query that
+arrives over Tailscale depends on the router (some answer UPnP only to their own
+network) and on the subnet router translating the source address.
+
+
+## 2026-12-29 17:50: Internet traffic on the router's card and at the location's name (`7494fcb`)
 
 The traffic LuNetka already computed from a router's byte counters (UPnP IGD, or the
 switch port a router hangs on over SNMP) was visible only after a click on the line

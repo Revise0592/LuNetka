@@ -97,6 +97,7 @@ def test_poller_states_cover_the_showcase(no_network):
     assert st["nas"]["tailscale"]["reason"] == "tailscale_self"
     assert st["router"]["reason"] == "unifi_up" and {"firmware", "uptime", "model"} <= set(st["router"]["params"])
     assert st["router"]["link"]["negotiated"]["source"] == "upnp_wan" and "traffic" in st["router"]["link"]
+    assert st["lte-router"]["link"]["traffic"]["source"] == "upnp"  # the cabin's line has numbers too
     assert st["tv"]["link"]["negotiated"]["mbit"] == 100
     assert all(s["latency_ms"] is None or s["latency_ms"] > 0 for s in st.values())
     assert no_network == []

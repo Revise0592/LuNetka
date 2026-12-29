@@ -209,7 +209,8 @@ def test_upnp_traffic_is_dropped_when_the_router_stops_answering(tmp_path):
         {"id": "net", "type": "internet", "name": "Net", "site": "s"},
         {"id": "r", "type": "router", "name": "R", "parent": "net", "address": "192.168.0.1"}]})
     m = ls.LinkSpeed(tmp_path)
-    m.igd = ls.Igd(ip="192.168.0.1", control="http://192.168.0.1:1900/ctl")
+    m.igds = {"192.168.0.1": ls.Igd(ip="192.168.0.1", control="http://192.168.0.1:1900/ctl")}
+    m._igd_search_at = 1e12  # no new search in this test
     m._set_traffic("upnp", {"r": {"rx_mbit": 5.0, "tx_mbit": 1.0, "source": "upnp", "at": 1.0}})
     assert m.view("r")["traffic"]["rx_mbit"] == 5.0
 
@@ -218,8 +219,115 @@ def test_upnp_traffic_is_dropped_when_the_router_stops_answering(tmp_path):
             await m._refresh_igd(cfg, c)
 
     asyncio.run(go())
-    assert m.igd is None and m.diag["upnp"]["reason"] == "upnp_error"
-    assert "traffic" not in (m.view("r") or {})
+    assert not m.igds and m.diag["upnp"]["reason"] == "upnp_error"
+    view = m.view("r")
+    assert "traffic" not in view and view["notes"][0]["reason"] == "upnp_error"
+
+
+def two_sites():
+    return parse_config({"version": 2, "sites": [{"id": "home", "name": "Home"}, {"id": "cabin", "name": "Cabin"}],
+                         "nodes": [
+        {"id": "net", "type": "internet", "name": "Net", "site": "home"},
+        {"id": "r", "type": "router", "name": "R", "parent": "net", "address": "192.168.0.1"},
+        {"id": "ap", "type": "router", "name": "Second router", "parent": "r", "address": "192.168.0.2"},
+        {"id": "lte", "type": "internet", "name": "LTE", "site": "cabin"},
+        {"id": "cr", "type": "router", "name": "Cabin router", "parent": "lte", "address": "10.9.0.1"}]})
+
+
+def soap(counters):
+    """A router per IP whose byte counters come from `counters[ip]` = (received, sent)."""
+    def handler(req):
+        ip = req.url.host
+        if req.method == "GET":
+            return httpx.Response(200, text="<root><device><serviceList><service><serviceType>"
+                                  f"{ls.WAN_COMMON}</serviceType><controlURL>/ctl/CmnIfCfg</controlURL>"
+                                  "</service></serviceList></device></root>")
+        action = req.headers["SOAPAction"].strip('"').split("#")[1]
+        rx, tx = counters[ip]
+        return httpx.Response(200, text={
+            "GetCommonLinkProperties": fx("upnp_link_properties_archer_ax10.xml"),
+            "GetTotalBytesReceived": f"<NewTotalBytesReceived>{rx}</NewTotalBytesReceived>",
+            "GetTotalBytesSent": f"<NewTotalBytesSent>{tx}</NewTotalBytesSent>"}[action])
+    return handler
+
+
+def test_upnp_reads_every_router_that_answers(tmp_path, monkeypatch):
+    """A router in another location (reached over a routed network) gets its own numbers."""
+    cfg = two_sites()
+    asked = []
+
+    def search(unicast, wait=2.5):
+        asked.append(sorted(unicast))
+        return [(ip, {"location": f"http://{ip}:1900/rootDesc.xml", "st": ls.IGD_TYPES[0]})
+                for ip in ("192.168.0.1", "10.9.0.1")]
+
+    monkeypatch.setattr(ls, "_igd_search", search)
+    counters = {"192.168.0.1": (1000, 500), "10.9.0.1": (2000, 800)}
+    m = ls.LinkSpeed(tmp_path)
+    clock = [1000.0]
+    monkeypatch.setattr(ls.time, "time", lambda: clock[0])
+
+    async def cycle():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(soap(counters))) as c:
+            await m._refresh_igd(cfg, c)
+
+    asyncio.run(cycle())
+    assert asked == [["10.9.0.1", "192.168.0.1", "192.168.0.2"]]
+    assert sorted(m.igds) == ["10.9.0.1", "192.168.0.1"]
+    assert "traffic" not in (m.view("r") or {})  # one reading is not a rate yet
+    clock[0] += 10
+    counters.update({"192.168.0.1": (1000 + 1_250_000, 500 + 125_000), "10.9.0.1": (2000 + 250_000, 800)})
+    asyncio.run(cycle())
+    assert m.view("r")["traffic"]["rx_mbit"] == 1.0 and m.view("r")["traffic"]["tx_mbit"] == 0.1
+    assert m.view("cr")["traffic"]["rx_mbit"] == 0.2 and m.view("cr")["traffic"]["tx_mbit"] == 0.0
+    assert m.view("ap") is None  # a router behind a router is not an internet line: no note either
+    assert m.diag["upnp"] == {"reason": "ok", "params": {"router": "192.168.0.1", "node": "r", "routers": 2}}
+    assert len(asked) == 1  # the second router did not answer: asked again only after the interval
+
+
+def test_upnp_router_that_does_not_answer_says_why(tmp_path, monkeypatch):
+    cfg = two_sites()
+    monkeypatch.setattr(ls, "_igd_search", lambda unicast, wait=2.5: [
+        ("192.168.0.1", {"location": "http://192.168.0.1:1900/rootDesc.xml", "st": ls.IGD_TYPES[0]})])
+    m = ls.LinkSpeed(tmp_path)
+
+    async def cycle():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(soap({"192.168.0.1": (1, 1)}))) as c:
+            await m._refresh_igd(cfg, c)
+
+    asyncio.run(cycle())
+    asyncio.run(cycle())
+    assert [n["reason"] for n in m.view("cr")["notes"]] == ["upnp_not_found"]
+    assert all(n["reason"] != "upnp_not_found" for n in m.view("r").get("notes", []))
+
+
+def test_upnp_router_unknown_by_address_is_the_first_exit_router(tmp_path, monkeypatch):
+    """As before: the multicast search finds a router the config has no address for."""
+    cfg = parse_config({"version": 2, "sites": [{"id": "s", "name": "S"}], "nodes": [
+        {"id": "net", "type": "internet", "name": "Net", "site": "s"},
+        {"id": "r", "type": "router", "name": "R", "parent": "net"}]})
+    monkeypatch.setattr(ls, "_igd_search", lambda unicast, wait=2.5: [
+        ("192.168.7.1", {"location": "http://192.168.7.1:1900/rootDesc.xml", "st": ls.IGD_TYPES[0]})])
+    m = ls.LinkSpeed(tmp_path)
+
+    async def cycle():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(soap({"192.168.7.1": (1, 1)}))) as c:
+            await m._refresh_igd(cfg, c)
+
+    asyncio.run(cycle())
+    assert m.diag["upnp"]["params"]["node"] == "r" and "192.168.7.1" in m.igds
+
+
+def test_exit_routers_lte_modem_without_a_router_is_one():
+    cfg = parse_config({"version": 2, "sites": [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}], "nodes": [
+        {"id": "net", "type": "internet", "name": "Net", "site": "a"},
+        {"id": "modem", "type": "modem5g", "name": "Modem", "parent": "net"},
+        {"id": "r", "type": "router", "name": "R", "parent": "modem"},
+        {"id": "r2", "type": "router", "name": "R2", "parent": "r"},
+        {"id": "lte", "type": "internet", "name": "LTE", "site": "b"},
+        {"id": "box", "type": "modem5g", "name": "LTE router", "parent": "lte", "address": "10.9.0.1"}]})
+    assert ls.exit_routers(cfg) == ["r", "box"]
+    assert ls.router_node(cfg, None) == "r"
 
 
 def test_router_node():

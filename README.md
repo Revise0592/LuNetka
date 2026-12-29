@@ -99,7 +99,8 @@ screenshot shows the built-in demo network (see [Demo](#demo)).
   also usable as a link from elsewhere).
 - **Link speed** — a link shows its capacity and measured throughput
   ("1 Gbit · measured 940 Mbit") without typing it: the negotiated rate of the
-  LuNetka machine's own NIC / Wi-Fi, the router's WAN traffic over UPnP IGD, a
+  LuNetka machine's own NIC / Wi-Fi, the WAN traffic of every router that answers
+  over UPnP IGD (shown on the router's card and at the location's name), a
   "Measure connection" test from any browser, and a rough ping-based estimate
   as a fallback; optionally switch ports over SNMP (speed and traffic), the
   NAS NIC through the TrueNAS API, and iperf3 to devices running a server.

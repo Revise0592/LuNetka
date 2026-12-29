@@ -101,7 +101,31 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 22:48: Unraid: back to the separate template repository (this commit)
+## 2026-12-29 22:55: Unraid: the texts speak to home labs and name the AI assistant (this commit)
+
+**What.** The `<Overview>` of `deploy/unraid/templates/lunetka.xml`, the profile in
+`ca_profile.xml` and the line in `REPO_README.md` were reworded: "your network" and
+"home labs and self-hosters, from a single LAN to several sites" instead of "home
+network"; the overview now names link speeds, switch ports, open ports, Prometheus
+metrics and the optional AI assistant; the profile names the assistant and the user's
+two sites next to TrueNAS, Home Assistant and Tailscale.
+
+**Why.** The portal's Validate and Scan passed with no error or warning (the user's
+screenshot: one valid Docker app, profile read, pictures on approved hosts, image
+pullable), which also settles the open question about `WebUI` with `[PORT:8467]` and
+no `Port` entry. Seeing the preview, the user found the text too "home" for Unraid's
+audience and asked for the AI assistant in both texts. Because the assistant sends the
+topology to Anthropic, the old sentence "everything stays on your server" became
+"unless you turn the AI assistant on", and the text says it is off by default, needs
+your own key and can only read.
+
+**Verified.** Both files parse, `test_unraid_template` passes; pytest, `npm test`,
+`check:i18n` and the build pass. The user approved both texts as shown.
+
+**Known limitations.** The portal has not rescanned the new texts yet; the submission
+itself is the user's step. Not run on an Unraid server.
+
+## 2026-12-29 22:48: Unraid: back to the separate template repository (`330a410`)
 
 **What.** `tools/unraid_branch_sync.sh` is `tools/unraid_repo_sync.sh` again and fills
 `github.com/oskar-stierand/unraid-templates`; it no longer hides the error of a failed

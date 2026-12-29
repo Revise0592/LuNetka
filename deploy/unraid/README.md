@@ -69,8 +69,7 @@ exit code 0.
 
 ## Not verified yet
 
-- Nothing here ran on a real Unraid server or through the portal's validator.
-- Whether the validator accepts a `WebUI` with `[PORT:8467]` when no `Port`
-  entry exists (on the host network a port entry would do nothing).
+- Nothing here ran on a real Unraid server. (The portal's Validate and Scan
+  passed on 2026-12-29 with no error or warning.)
 - That an empty optional path (the Tailscale folder) is left out of the
   `docker run` command.

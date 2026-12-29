@@ -24,6 +24,9 @@ homeassistant_api: true
 ingress: true
 ingress_port: 8467
 panel_icon: mdi:lan
+# With the app's Watchdog switch on, the Supervisor asks this address and
+# restarts LuNetka when it stops answering or reports a stuck poll loop (503).
+watchdog: http://[HOST]:[PORT:8467]/api/healthz
 environment:
   LUNETKA_INSTALL: homeassistant
   # uvicorn must not take X-Forwarded-For from anyone: Ingress login trusts the

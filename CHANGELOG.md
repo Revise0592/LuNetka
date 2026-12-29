@@ -101,7 +101,56 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 18:51: The device list asks for its history charts in one request per screen (this commit)
+## 2026-12-29 21:02: Home Assistant app: a watchdog address and its own AppArmor profile (this commit)
+
+**What:** `homeassistant/lunetka/config.yaml` gets
+`watchdog: http://[HOST]:[PORT:8467]/api/healthz`, and the app folder a new
+`apparmor.txt`. The profile lets LuNetka read its image and the container's
+`/proc` and `/sys`, run the programs the image ships, and write only to `/data`,
+`/tmp` and `/dev/shm`; capabilities are the ones the entrypoint and ping use
+(`net_raw`, `setuid`, `setgid`, `chown`, `dac_override`, `dac_read_search`,
+`fowner`); the network is open. Python's attempts to write `__pycache__` next to
+the code are denied quietly. `DOCS.md` of the app names both; the roadmap has
+them ticked and a new open item to verify the profile on a real Home Assistant OS.
+
+**Why:** the user asked how to get LuNetka among the Home Assistant apps. The
+official repository (`home-assistant/apps`) only mirrors the project's own apps
+and the built-in Community Apps repository states it accepts no third-party
+apps, so the way stays LuNetka's own repository, made as good as the developer
+guides (`contributors.home-assistant.io/apps/`) ask. Compared with them, two
+things were missing. A watchdog URL: without it the Supervisor only notices a
+container that exited, not a server that hangs; `/api/healthz` already answers
+503 when the poll loop is stuck. An AppArmor profile: without one the app runs
+under Docker's default profile, which lets a container write and run any file it
+can reach; the Supervisor's `rating_security()` gives +1 for a profile, so the
+rating goes from 5 to 6 (5 base, +2 Ingress, −1 host network, −1 `NET_RAW`; the
+last two cannot go, scanning and ping need them). The example profile in the
+guide is written for the S6 base images, which LuNetka's image is not built on,
+so the profile is written from what the image does: no `file,` blanket rule as
+in the example, reads everywhere, writes in three places. Not done on purpose:
+`ingress_port: 0` (the guide suggests it for host-network apps; the fixed 8467
+is what "Access from the network" relies on) and image signing (the Supervisor
+does not check it and it does not change the rating).
+
+**Verified:** in a Colima VM (Ubuntu, kernel 6.8, AppArmor on) the profile
+parses and loads; the released image 0.9.18 ran under it with the host network
+and `NET_RAW`: start as root, hand-over of a root-owned `/data` and the drop to
+uid 568, first password, LAN scan, port scan, config export, secrets write,
+ping / HTTP / UniFi / Tailscale checks, history written to SQLite (WAL), the
+Docker healthcheck, a clean stop with exit code 0. The audit log held no
+`apparmor="DENIED"` line (before the `__pycache__` rule: only those writes).
+pytest 880 passed; `npm test`, `check:i18n` and the build pass.
+
+**Limits:** not run on Home Assistant OS itself, whose kernel and AppArmor
+version may differ; the profile first loads there when the app updates. Not
+exercised under the profile: an iperf3 run, `iw` on a Wi-Fi host, calls to the
+Supervisor. The watchdog address for a host-network app (the gateway of the
+Supervisor's network is assumed) was not traced in the Supervisor's Docker code;
+such a request comes from 172.30.32.2, which LuNetka answers even with
+"Access from the network" off. The app linter runs only on GitHub.
+
+
+## 2026-12-29 18:51: The device list asks for its history charts in one request per screen (eb72df8)
 
 **What:** new `GET /api/history?id=a&id=b&range=…` (and `/api/demo/history`):
 the answer of `/api/history/{node_id}` for several nodes, `{range, nodes: {id: …}}`,

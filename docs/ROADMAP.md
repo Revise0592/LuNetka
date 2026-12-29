@@ -148,6 +148,17 @@ Repo je veřejné, licence AGPL-3.0-or-later.
       `83230b16_lunetka` sedí), image 0.9.9, hodnocení zabezpečení 5,
       panel v postranní liště s přihlášením účtem Home Assistantu, průvodce,
       nahrání zálohy sítě, ping; podle uživatele vše funguje
+- [x] Hlídací adresa a vlastní profil AppArmor (29. 12. 2026), podle návodů
+      pro vývojáře aplikací (`contributors.home-assistant.io/apps/`):
+      `watchdog` na `/api/healthz` (Supervisor restartuje zaseknutou
+      LuNetku, když má uživatel zapnutý přepínač Hlídání) a
+      `apparmor.txt` (čtení image, spouštění programů z něj, zápis jen do
+      `/data` a `/tmp`; hodnocení zabezpečení 5 → 6). Profil vyzkoušen
+      na Ubuntu s AppArmorem (Colima) s imagem 0.9.18: start, heslo, sken,
+      sken portů, kontroly, historie, vypnutí, žádná zablokovaná akce
+- [ ] Profil AppArmor ověřit na skutečném Home Assistant OS (po vydání:
+      start, sken, ping, test rychlosti iperf3; v logu hostitele hledat
+      `apparmor="DENIED"`)
 - [ ] Zbývá vyzkoušet: notifikace a entity Home Assistantu přes
       Supervisor, vypnutý „Přístup ze sítě“, aktualizace a obnova ze zálohy,
       druhá architektura (amd64 / Raspberry Pi); pak bez

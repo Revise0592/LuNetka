@@ -101,7 +101,28 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 18:17: The Mac download is 0.9.18 (this commit)
+## 2026-12-29 18:34: Idea 141: a UPnP address typed by hand for a router in another location (this commit)
+
+**What.** `docs/NAPADY.md` item 141. No code.
+
+**Why.** After 0.9.18 the user's instance on TrueNAS showed no traffic for the LTE
+router of the other location ("no router answered over UPnP"), though the router
+answers ping. Looked at from a Mac in the router's own network with LuNetka's code:
+the router (Portable SDK for UPnP, libupnp 1.6.19) shares its counters and answers
+the multicast search, but not an M-SEARCH sent to its own address, not even from its
+LAN. Across Tailscale only the unicast query is possible, so it is never found. Its
+description URL has a random-looking part and the usual paths return 404, so it cannot
+be guessed. This is the case the 0.9.18 entry listed as not verifiable beforehand.
+The user chose to write the manual address down as an idea rather than build it now.
+
+**Verified.** Two unicast queries without an answer and a multicast one with an
+answer, from the same network; `find_igds` and `Igd.read` gave traffic there. Nothing
+was changed on TrueNAS or on the router.
+
+**Known limitations.** Not known: whether the random part survives a router restart,
+and whether the SOAP calls (TCP 1900) get through from the other location.
+
+## 2026-12-29 18:17: The Mac download is 0.9.18 (`950c21d`)
 
 **What.** `MAC_DMG` in `tools/website/build.py` points to build 209; the 12 pages are built
 again.

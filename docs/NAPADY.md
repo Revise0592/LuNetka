@@ -496,3 +496,13 @@ Co bylo vidět při průchodu na zkušební kopii (8 nalezených zařízení):
      výslovné místo „vytáhnout sem“ a anténa „připojit přes Wi-Fi“ na každém routeru a AP.
 140. **Prázdná lokalita** (S). Velká tlačítka „Přidat první zařízení“ a „Najít
      zařízení“ místo šedého řádku; klik na druh čáry v legendě ji na mapě zvýrazní.
+141. **Ruční adresa UPnP u routeru ve vzdálené lokalitě** (M, nejistý výsledek).
+     Zjištěno 29. 12. 2026 na skutečném LTE routeru (Portable SDK for UPnP, libupnp
+     1.6.19): na hledání vysílané do místní sítě odpoví, na dotaz poslaný přímo na
+     jeho adresu ne, ani ze stejné sítě. LuNetka v jiné lokalitě (přes Tailscale) ho
+     proto nenajde a u lokality zůstane „přes UPnP neodpověděl žádný router“, přestože
+     čítače router dává. Adresu popisu uhodnout nejde: obsahuje náhodně vypadající část
+     a obvyklé cesty vrací 404. Řešení: pole „adresa popisu UPnP“ u routeru v Nastavení;
+     LuNetka běžící v síti routeru ji umí ukázat ke zkopírování. Před prací ověřit dvě
+     věci: jestli se náhodná část po restartu routeru nemění, a jestli se z druhé
+     lokality dostane samotné čtení (TCP port 1900 přes subnet router).

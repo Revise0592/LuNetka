@@ -101,7 +101,28 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 21:02: Home Assistant app: a watchdog address and its own AppArmor profile (this commit)
+## 2026-12-29 21:06: Version 0.9.19 (this commit, tag `v0.9.19`)
+
+**Why.** The user asked for the release ("Vydej verzi 0.9.19"): the AppArmor profile
+of the Home Assistant app can only be tried on a real Home Assistant OS once the app
+updates there.
+
+**What 0.9.19 contains since 0.9.18**
+- **The device list loads its charts faster**: the availability and latency charts of
+  `#/devices` come in one request per screen instead of one per row.
+- **Home Assistant app: watchdog.** With the app's Watchdog switch on, Home Assistant
+  restarts LuNetka when it stops answering or its checks get stuck.
+- **Home Assistant app: its own AppArmor profile.** LuNetka may read its image and run
+  the programs in it, and write only to its data folder and `/tmp`. The security
+  rating of the app rises from 5 to 6.
+
+**Verified.** pytest, npm test, check:i18n and the build with the new version.
+
+**Known limitations.** The AppArmor profile was tried on Ubuntu with AppArmor, not on
+Home Assistant OS: this release is its first run there. If the app does not start
+after the update, the host log names what was blocked (`apparmor="DENIED"`).
+
+## 2026-12-29 21:02: Home Assistant app: a watchdog address and its own AppArmor profile (`6c38ead`)
 
 **What:** `homeassistant/lunetka/config.yaml` gets
 `watchdog: http://[HOST]:[PORT:8467]/api/healthz`, and the app folder a new

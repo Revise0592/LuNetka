@@ -8,7 +8,7 @@ file per app under `templates/`; this folder is that repository's content.
 |---|---|
 | `templates/lunetka.xml` | the Docker template (`<Container version="2">`) |
 | `ca_profile.xml` | the maintainer's profile, required by CA |
-| `REPO_README.md` | the README of the `unraid` branch |
+| `REPO_README.md` | the README of the public template repository |
 
 Rules and field reference: <https://ca.unraid.net/submit/help> (the portal is
 the source of truth; forum guides from 2021 and older are outdated).
@@ -36,20 +36,26 @@ the source of truth; forum guides from 2021 and older are outdated).
 
 ## Publish
 
-Community Applications reads the `unraid` branch of this repository
-(<https://github.com/oskar-stierand/LuNetka/tree/unraid>), which has exactly
-the files CA wants in its root. Like the `home-assistant` branch, it is
-generated:
+Community Applications reads the public repository
+<https://github.com/oskar-stierand/unraid-templates> (CA recommends one
+repository used only for templates). It is generated from this folder:
 
-    tools/unraid_branch_sync.sh            # after a commit that changes deploy/unraid/
-    tools/unraid_branch_sync.sh --dry-run
+    tools/unraid_repo_sync.sh            # after a commit that changes deploy/unraid/
+    tools/unraid_repo_sync.sh --dry-run
 
 The script copies `ca_profile.xml`, `templates/`, `REPO_README.md` (as
 `README.md`) and the `LICENSE`. New releases of the image need nothing: the
 template uses `:latest`.
 
+The portal reads the default branch of a whole repository: an address with a
+branch (`.../LuNetka/tree/unraid`, tried on 2026-12-29) is cut down to the
+repository, so an `unraid` branch here, like `home-assistant`, does not work.
+It also asks for its GitHub App on the repository (Contents read, Issues
+write); with a dedicated repository that access stays off LuNetka itself.
+
 To get listed (once, by the maintainer): <https://ca.unraid.net/submit/new>,
-enter the branch address, run **Validate** and **Scan**, fix what they report
+install the GitHub App on
+`unraid-templates` only, enter the repository, run **Validate** and **Scan**, fix what they report
 here, sync, then submit for review.
 
 ## Verified
@@ -63,9 +69,6 @@ exit code 0.
 
 ## Not verified yet
 
-- Whether the portal accepts a branch address. Its help does not say, and it
-  recommends a repository used only for templates. If it refuses, the same
-  files go to a dedicated repository.
 - Nothing here ran on a real Unraid server or through the portal's validator.
 - Whether the validator accepts a `WebUI` with `[PORT:8467]` when no `Port`
   entry exists (on the host network a port entry would do nothing).

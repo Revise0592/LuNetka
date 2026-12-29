@@ -1,6 +1,6 @@
-# LuNetka for Unraid
+# Unraid templates by Oskar Stierand
 
-The `unraid` branch of the LuNetka repository: templates for [Unraid](https://unraid.net) Community Applications.
+Templates for [Unraid](https://unraid.net) Community Applications.
 
 | App | What it is |
 |---|---|
@@ -16,5 +16,5 @@ then Docker → **Add Container** → pick **LuNetka** under *Template*.
 
 Questions and bugs: <https://github.com/oskar-stierand/LuNetka/issues>.
 
-This branch is generated from `deploy/unraid/` on `main` by
-`tools/unraid_branch_sync.sh`; changes belong there.
+This repository is generated from `deploy/unraid/` of the LuNetka repository
+by `tools/unraid_repo_sync.sh`; changes belong there.

@@ -101,7 +101,31 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 22:39: Unraid: the templates live in an `unraid` branch, not a separate repository (this commit)
+## 2026-12-29 22:48: Unraid: back to the separate template repository (this commit)
+
+**What.** `tools/unraid_branch_sync.sh` is `tools/unraid_repo_sync.sh` again and fills
+`github.com/oskar-stierand/unraid-templates`; it no longer hides the error of a failed
+clone. The `unraid` branch was deleted from GitHub. `deploy/unraid/README.md` records
+why the branch does not work and that the portal wants its GitHub App; `REPO_README.md`
+and the roadmap item name the repository again.
+
+**Why.** The user tried the branch address on `ca.unraid.net/submit/new`: the portal
+cuts `.../LuNetka/tree/unraid` down to the repository, so it reads the default branch,
+where `ca_profile.xml` and `templates/` are not in the root. The alternative, those
+files in the root of `main`, would put unrelated files into the project's root and give
+the portal's GitHub App (Contents read, Issues write) access to LuNetka's own issues;
+with the dedicated repository that access stays there. The user chose to go back.
+
+**Verified.** `unraid-templates` had been deleted in the meantime, so it was created
+again (public) and filled: the four files answer from raw.githubusercontent.com and a
+second run reports no difference. Only `main` and `home-assistant` remain as branches.
+pytest, `npm test`, `check:i18n` and the build pass.
+
+**Known limitations.** Not submitted yet: installing the GitHub App, Validate, Scan and
+the submission are the user's steps, and the validator has not seen the template. The
+profile text is still the draft.
+
+## 2026-12-29 22:39: Unraid: the templates live in an `unraid` branch, not a separate repository (`216aaef`)
 
 **What.** `tools/unraid_repo_sync.sh` became `tools/unraid_branch_sync.sh` and now
 fills the `unraid` branch of this repository (an orphan branch with `ca_profile.xml`,

@@ -101,7 +101,29 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 21:12: Home Assistant app: the `watchdog` line removed again (this commit)
+## 2026-12-29 21:22: The Mac download is 0.9.19 (this commit)
+
+**What.** `MAC_DMG` in `tools/website/build.py` points to build 215; the 12 pages are built
+again.
+
+**Why.** The last part of release 0.9.19, after the image and the Home Assistant app, as
+agreed. The macOS build waited in GitHub's queue for a runner and passed about 14 minutes
+after the tag.
+
+**Verified.** The `.dmg` is the `lunetka-macos-stable` artifact of the tag's workflow:
+version 0.9.19, build 215, commit `cce6372`; its SHA-256 matches `update.json` and
+`hdiutil verify` passes. `check.py` of the website: 12 pages OK. The app linter on the
+`home-assistant` branch passes since `e024848`. On the user's Home Assistant the app
+updated to 0.9.19 with the AppArmor profile loaded (rating 6); the user ran the device
+scan and a port scan, and the host log has no `apparmor="DENIED"` line.
+
+**Known limitations.** The Mac app was not installed or started this time. The website
+changes when the user uploads it. Found while testing in Home Assistant, not fixed: the
+browser speed test in the sidebar panel measures but stores nothing, because the large
+upload does not pass through Ingress and every request comes from the Supervisor's
+address, so LuNetka cannot tell which device is measuring.
+
+## 2026-12-29 21:12: Home Assistant app: the `watchdog` line removed again (`e024848`)
 
 **What.** `homeassistant/lunetka/config.yaml` no longer has
 `watchdog: http://[HOST]:[PORT:8467]/api/healthz`; a comment says why. The

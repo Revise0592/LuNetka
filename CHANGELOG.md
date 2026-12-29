@@ -101,7 +101,32 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 22:21: Unraid: the public template repository and its sync script (this commit)
+## 2026-12-29 22:39: Unraid: the templates live in an `unraid` branch, not a separate repository (this commit)
+
+**What.** `tools/unraid_repo_sync.sh` became `tools/unraid_branch_sync.sh` and now
+fills the `unraid` branch of this repository (an orphan branch with `ca_profile.xml`,
+`templates/`, `README.md` from `deploy/unraid/REPO_README.md`, and the `LICENSE`),
+written after `tools/ha_branch_sync.sh`. The branch was created and pushed.
+`deploy/unraid/README.md`, `REPO_README.md` and the roadmap item name the branch.
+
+**Why.** The user decided, after seeing the dedicated repository, that a second
+repository makes no sense to them and wants the same arrangement as the
+`home-assistant` branch: everything in one repository. Known risk, told to the user
+before: the portal's help does not say whether a branch address is accepted and
+recommends a repository used only for templates; Validate on the portal will show. If
+it refuses, the same four files go back to a dedicated repository.
+
+**Verified.** The four files answer from raw.githubusercontent.com on the `unraid`
+branch and the template is identical to the source; a second run reports no
+difference; no worktree or helper branch is left behind. pytest 883 passed, `npm test`
+294, `check:i18n`, the build.
+
+**Known limitations.** `github.com/oskar-stierand/unraid-templates` still exists: the
+user asked to delete it, but the GitHub CLI token here lacks the `delete_repo` scope,
+so the user deletes it. Not submitted to Community Applications; the validator has not
+seen the template. The first commit on the branch says "with uncommitted changes".
+
+## 2026-12-29 22:21: Unraid: the public template repository and its sync script (`21ac202`)
 
 **What.** New `tools/unraid_repo_sync.sh` fills the public repository
 `github.com/oskar-stierand/unraid-templates` from `deploy/unraid/`: `ca_profile.xml`

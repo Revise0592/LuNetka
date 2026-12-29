@@ -150,8 +150,8 @@ Repo je veřejné, licence AGPL-3.0-or-later.
       nahrání zálohy sítě, ping; podle uživatele vše funguje
 - [x] Hlídací adresa a vlastní profil AppArmor (29. 12. 2026), podle návodů
       pro vývojáře aplikací (`contributors.home-assistant.io/apps/`):
-      `watchdog` na `/api/healthz` (Supervisor restartuje zaseknutou
-      LuNetku, když má uživatel zapnutý přepínač Hlídání) a
+      hlídání přes `HEALTHCHECK` image na `/api/healthz` (řádek `watchdog`
+      v konfiguraci linter aplikací odmítá jako zastaralý, proto zase pryč) a
       `apparmor.txt` (čtení image, spouštění programů z něj, zápis jen do
       `/data` a `/tmp`; hodnocení zabezpečení 5 → 6). Profil vyzkoušen
       na Ubuntu s AppArmorem (Colima) s imagem 0.9.18: start, heslo, sken,

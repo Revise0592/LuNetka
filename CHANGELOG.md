@@ -101,7 +101,30 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 21:10: Home Assistant app 0.9.19 (this commit)
+## 2026-12-29 21:12: Home Assistant app: the `watchdog` line removed again (this commit)
+
+**What.** `homeassistant/lunetka/config.yaml` no longer has
+`watchdog: http://[HOST]:[PORT:8467]/api/healthz`; a comment says why. The
+app's own changelog drops its "Watchdog" line (nothing new for users). The
+`home-assistant` branch is synced again, still as 0.9.19.
+
+**Why.** The app linter (`frenck/action-app-linter`) on the `home-assistant` branch
+failed right after 0.9.19 was published: "'watchdog', is obsolete. Use the native
+Docker HEALTHCHECK directive instead." The image has had that HEALTHCHECK on
+`/api/healthz` since long before, so the line added in `6c38ead` brought nothing; the
+developer guide still describes the key, which is why it was added. The linter only
+runs on that branch, after publishing, so the mistake was not seen earlier.
+
+**Verified.** The linter run on the `home-assistant` branch after the new sync (see
+the next entry if it failed).
+
+**Known limitations.** For a few minutes the published 0.9.19 app folder had the
+line; a Home Assistant that updated in that window keeps it until its store
+refreshes. It is harmless: the key is still accepted by the Supervisor. That the
+Watchdog switch acts on the container's health state was not tried on a real
+Home Assistant.
+
+## 2026-12-29 21:10: Home Assistant app 0.9.19 (`2efdddb`)
 
 **What.** `homeassistant/lunetka/`: version 0.9.19 and its changelog; the version list in
 `docs/home-assistant-app.md`. `tools/ha_branch_sync.sh` then publishes it to the

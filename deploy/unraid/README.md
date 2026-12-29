@@ -53,7 +53,9 @@ repository, so an `unraid` branch here, like `home-assistant`, does not work.
 It also asks for its GitHub App on the repository (Contents read, Issues
 write); with a dedicated repository that access stays off LuNetka itself.
 
-To get listed (once, by the maintainer): <https://ca.unraid.net/submit/new>,
+Submitted on 2026-12-29 as "oskar-stierand's Repository" and auto-approved
+(a Docker-only submission without duplicates). For another repository, the
+steps were: <https://ca.unraid.net/submit/new>,
 install the GitHub App on
 `unraid-templates` only, enter the repository, run **Validate** and **Scan**, fix what they report
 here, sync, then submit for review.

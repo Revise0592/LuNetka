@@ -101,7 +101,25 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 22:55: Unraid: the texts speak to home labs and name the AI assistant (this commit)
+## 2026-12-29 23:00: Unraid: submitted to Community Applications and auto-approved (this commit)
+
+**What.** Docs only: the roadmap item for Unraid is ticked and
+`deploy/unraid/README.md` records the submission.
+
+**Why.** The user submitted `github.com/oskar-stierand/unraid-templates` on
+`ca.unraid.net/submit` as "oskar-stierand's Repository". The portal's GitHub App had to
+be installed on that repository first (the repository had been created again, so an
+earlier installation did not cover it). The portal answered "Submission received and
+auto-approved", because the submission holds only a Docker app that duplicates nothing.
+
+**Verified.** The user's screenshots of the scan (no errors or warnings) and of the
+approval. pytest, `npm test`, `check:i18n` and the build pass.
+
+**Known limitations.** LuNetka appears in the catalog only after its next build, which
+has not been checked yet. Whether the portal rescanned the reworded texts before the
+submission is not known; the repository had them. Not run on an Unraid server.
+
+## 2026-12-29 22:55: Unraid: the texts speak to home labs and name the AI assistant (`efb5375`)
 
 **What.** The `<Overview>` of `deploy/unraid/templates/lunetka.xml`, the profile in
 `ca_profile.xml` and the line in `REPO_README.md` were reworded: "your network" and

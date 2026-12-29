@@ -19,6 +19,10 @@ profile lunetka flags=(attach_disconnected,mediate_deleted) {
   capability dac_override,
   capability dac_read_search,
   capability fowner,
+  # Home Assistant starts the container with an init process (tini) as PID 1.
+  # It runs as root and passes the stop signal on to the server, which runs as
+  # another user: without `kill` that fails and the app ends with exit code 1.
+  capability kill,
 
   # The network is the point of the app: ping, scans, SSDP, SNMP, HTTP.
   network,

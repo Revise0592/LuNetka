@@ -3,7 +3,7 @@
 # Docker and TrueNAS; the Supervisor pulls image:version. Change `image` and
 # `url` here when the project moves to the LuNetka organization.
 name: LuNetka
-version: "0.9.19"
+version: "0.9.20"
 slug: lunetka
 description: Live map of your home network with monitoring and outage alerts
 url: https://github.com/oskar-stierand/LuNetka
@@ -11,7 +11,6 @@ image: ghcr.io/oskar-stierand/lunetka
 arch:
   - aarch64
   - amd64
-stage: experimental
 # The host network: the LAN scan (ARP, ping sweep), UPnP/SSDP, UniFi and TP-Link
 # discovery and the NIC speed only work there. LuNetka listens on 8467.
 host_network: true

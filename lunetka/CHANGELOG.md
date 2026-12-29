@@ -4,6 +4,16 @@ The full history of LuNetka is in
 [CHANGELOG.md](https://github.com/oskar-stierand/LuNetka/blob/main/CHANGELOG.md)
 in the repository.
 
+## 0.9.20
+
+- Fixed: under 0.9.19 the app could not be stopped cleanly (every stop or
+  restart ended with exit code 1), because its AppArmor profile did not let the
+  init process pass the stop signal on.
+- The speed test opened from the sidebar measures the download and links to
+  LuNetka's own address (port 8467) for the full test; a result is stored only
+  there, where LuNetka can tell which device is measuring.
+- The app is no longer marked experimental.
+
 ## 0.9.19
 
 - The app has its own AppArmor profile: LuNetka may read its image and run the

@@ -101,7 +101,37 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 18:01: UPnP counters from every router that answers, also in another location (this commit)
+## 2026-12-29 18:05: Version 0.9.18 (this commit, tag `v0.9.18`)
+
+**Why.** The user asked for the release after trying the changes on scratch copies.
+
+**What 0.9.18 contains since 0.9.17**
+- **Traffic on the map**: a router's card and the location's name show the internet
+  traffic now ("↓ 160 kbit/s · ↑ 130 kbit/s"). The counters are read over UPnP from
+  every router and LTE / 5G modem that answers, also in another location.
+- **The Host header is checked** against DNS rebinding: addresses and local names work
+  as before, a domain of your own is learned once an admin logs in under it
+  (or set `LUNETKA_ALLOWED_HOSTS`).
+- **The Tailscale line on the map also works by ping** where the Tailscale status
+  cannot be read, as in the Home Assistant app.
+- **Settings**: tabs by intent (Devices, Alerts, Integrations, AI assistant, General,
+  Access); the AI assistant has a tab of its own, Prometheus is under Integrations,
+  extra links are folded under Devices.
+- **Found devices as a table** for administrators: sortable columns, type or parent for
+  all ticked rows at once.
+- **Small "?" help** at switch, access point, SNMP and Tailscale, opened by a click.
+- **Parent suggestions count unsaved devices**: a switch added a minute ago can be
+  suggested as the parent.
+
+**Verified.** pytest, npm test, check:i18n and the build with the new version.
+
+**Known limitations.** Nothing in this release was tried inside Home Assistant, behind
+a real reverse proxy or against a real router in a remote location. The very first
+setup under a domain of your own is refused: use the IP address or
+`LUNETKA_ALLOWED_HOSTS`. Reading a remote router's counters every cycle costs about
+10–15 MB a day over that location's line (an estimate).
+
+## 2026-12-29 18:01: UPnP counters from every router that answers, also in another location (`71a1ef5`)
 
 The previous entry showed traffic only where LuNetka had it, and it had it for one
 router: `LinkSpeed` kept a single `igd` and stopped searching once it was found. The

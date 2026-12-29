@@ -652,6 +652,8 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
       (data předána 568); zkušební katalogová aplikace pinguje i při
       `ping_group_range` = `1 0`, najde zařízení, čte UPnP a Tailscale,
       zapisuje jako 568
+- [x] Vydání 0.9.18 (29. 12. 2026): kontrola hlavičky Host, provoz u routerů a lokalit, čára Tailscale
+      i pingem, vlastní karta AI asistenta, tabulka nalezených zařízení, malá nápověda
 - [x] Vydání 0.9.17 (28. 12. 2026): opravy z druhé prohlídky kódu, jeden pruh s uložením
       v Nastavení, přehlednější hledání a kratší průvodce bez tlačítka „Použít na mapě“
 - [x] Vydání 0.9.16 (28. 12. 2026): port u každého zařízení na kabelu, počet portů

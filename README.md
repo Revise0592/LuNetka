@@ -345,7 +345,7 @@ not hurt to download a backup: *Settings → General → Download configuration*
 | Tag | What it is |
 |---|---|
 | `latest` | the newest release (`vX.Y.Z`) — the default, recommended |
-| `0.9.17` (any version) | exactly that release, never changes |
+| `0.9.18` (any version) | exactly that release, never changes |
 | `edge` | every change on `main`, built within minutes; for testing |
 
 **Docker Compose**
@@ -364,7 +364,7 @@ itself, some time after they come out here.
 TrueNAS never shows *Update* for a Custom App. **Without `pull_policy: always`**
 (an install made from an older copy of the YAML) Docker keeps the image it
 pulled at install and a restart changes nothing: add the line in *Edit*, or
-write a fixed version instead of `latest` (e.g. `:0.9.17`) and change it in
+write a fixed version instead of `latest` (e.g. `:0.9.18`) and change it in
 *Edit* to upgrade.
 
 **What changed.** Every release tag has a GitHub release with its notes
@@ -376,7 +376,7 @@ and state:
 
 ```bash
 curl http://<your-nas>:8467/api/healthz
-# {"ok":true,"version":"0.9.17","state":"ready","nodes":17,...}
+# {"ok":true,"version":"0.9.18","state":"ready","nodes":17,...}
 ```
 
 `version` is the release number, or `edge` for the `edge` image (`dev` when run

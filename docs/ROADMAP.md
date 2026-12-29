@@ -668,6 +668,8 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
       (data předána 568); zkušební katalogová aplikace pinguje i při
       `ping_group_range` = `1 0`, najde zařízení, čte UPnP a Tailscale,
       zapisuje jako 568
+- [x] Vydání 0.9.20 (29. 12. 2026): oprava zastavování aplikace Home Assistantu pod AppArmorem,
+      test rychlosti v panelu Home Assistantu, aplikace bez štítku „experimentální“
 - [x] Vydání 0.9.19 (29. 12. 2026): grafy v seznamu zařízení jedním požadavkem na obrazovku,
       aplikace Home Assistantu s hlídací adresou a vlastním profilem AppArmor
 - [x] Vydání 0.9.18 (29. 12. 2026): kontrola hlavičky Host, provoz u routerů a lokalit, čára Tailscale

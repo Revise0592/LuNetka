@@ -101,7 +101,27 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 21:39: Home Assistant app: no longer marked experimental (this commit)
+## 2026-12-29 21:44: Version 0.9.20 (this commit, tag `v0.9.20`)
+
+**Why.** The user asked for the release ("Vydej verzi 0.9.20"). It is a fix release for
+the Home Assistant app: 0.9.19 shipped an AppArmor profile under which the app could not
+be stopped cleanly, and a profile only reaches users with a new version of the app.
+
+**What 0.9.20 contains since 0.9.19**
+- **Home Assistant app: a clean stop.** Under 0.9.19 every stop or restart of the app
+  ended with exit code 1, because its init process was not allowed to pass the stop
+  signal on. Fixed in the AppArmor profile.
+- **Home Assistant app: the speed test in the sidebar panel** measures the download and
+  links to LuNetka's own address for the full test, instead of failing silently.
+- **Home Assistant app: no longer marked experimental.**
+
+**Verified.** pytest, npm test, check:i18n and the build with the new version.
+
+**Known limitations.** The fixed profile was tried on Ubuntu with AppArmor and an init
+process, not yet on Home Assistant OS. The speed test change was not seen in a real
+Home Assistant panel.
+
+## 2026-12-29 21:39: Home Assistant app: no longer marked experimental (`987997b`)
 
 **What.** `stage: experimental` is gone from `homeassistant/lunetka/config.yaml` (the
 default is stable), the sentence about it from `homeassistant/README.md`, and the

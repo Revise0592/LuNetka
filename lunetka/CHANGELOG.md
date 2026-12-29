@@ -4,6 +4,23 @@ The full history of LuNetka is in
 [CHANGELOG.md](https://github.com/oskar-stierand/LuNetka/blob/main/CHANGELOG.md)
 in the repository.
 
+## 0.9.18
+
+- The Tailscale line on the map now works in this app too: where the Tailscale
+  status cannot be read, the device's 100.x address is pinged.
+- Internet traffic on the map: a router's card and the location's name show
+  "↓ … · ↑ …" where the router shares its counters over UPnP (or hangs on an
+  SNMP switch port). Routers in other locations are asked as well.
+- Settings tabs by intent: Devices, Alerts, Integrations, AI assistant,
+  General, Access. The AI assistant has a tab of its own.
+- Found devices can be shown as a sortable table, with type or parent set for
+  all ticked rows at once.
+- Small "?" help at switch, access point, SNMP and Tailscale.
+- A device added a minute ago, not saved yet, can be suggested as a parent.
+- Opened directly on its port under a domain name of your own, LuNetka asks an
+  administrator to log in once under that name (protection against DNS
+  rebinding). The sidebar panel and IP addresses work as before.
+
 ## 0.9.17
 
 - Settings has one save bar at the bottom edge: it saves the configuration,

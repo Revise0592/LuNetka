@@ -56,10 +56,15 @@ check). The port stays in use, because the app runs on the host network.
 The Tailscale app for Home Assistant keeps its control socket inside its own
 container, so LuNetka cannot read the tailnet status:
 
-- **Tailscale checks** (online, direct or relayed) show "unknown". Choose
-  **Ping** instead for devices in your tailnet: with the Tailscale app's
-  default settings (*userspace networking* off) the Home Assistant host has a
-  `tailscale0` interface, so LuNetka can ping `100.x.y.z` addresses.
+- **Tailscale checks** work by ping: with the Tailscale app's default
+  settings (*userspace networking* off) the Home Assistant host has a
+  `tailscale0` interface, so LuNetka pings the device's `100.x.y.z` address
+  and shows it online or offline. Whether the connection is direct or
+  relayed stays unknown, and so does a device entered by its name only:
+  give it its Tailscale IP.
+- The **Tailscale line on the map** of a device placed in a site (its
+  *Tailscale* field, or an address that is a `100.x.y.z` one) is found the
+  same way: by a ping of that address.
 - **Remote sites:** turn on **Accept routes** in the Tailscale app (and keep
   *userspace networking* off). LuNetka then pings and scans the subnets other
   sites offer, as if they were at home. See "Remote sites over Tailscale" in

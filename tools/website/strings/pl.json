@@ -103,7 +103,6 @@
   "truenas_yaml": "Możesz też zainstalować ją jako Custom App z krótkiego pliku YAML: Apps → Discover Apps → ⋮ → Install via YAML.",
   "truenas_guide": "Instrukcja TrueNAS i YAML →",
   "btn_ha": "Aplikacja dla Home Assistant",
-  "experimental": "eksperymentalna",
   "ha_text": "Dla Home Assistant OS i instalacji Supervised. LuNetka otwiera się w panelu bocznym, loguje kontem Home Assistant i wysyła alerty jako powiadomienia Home Assistant, bez zakładania tokenu.",
   "ha_add": "Dodaj do Home Assistant",
   "ha_my_note": "Przycisk prowadzi przez My Home Assistant: za pierwszym razem pyta o adres Twojego Home Assistant i zapamiętuje go w przeglądarce.",

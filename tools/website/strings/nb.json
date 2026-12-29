@@ -103,7 +103,6 @@
   "truenas_yaml": "Eller installer som en Custom App fra en kort YAML-fil: Apps → Discover Apps → ⋮ → Install via YAML.",
   "truenas_guide": "TrueNAS-veiledning og YAML →",
   "btn_ha": "Home Assistant-app",
-  "experimental": "eksperimentell",
   "ha_text": "For Home Assistant OS og Supervised-installasjoner. LuNetka åpnes i sidepanelet, logger deg inn med Home Assistant-kontoen din og sender varsler som Home Assistant-varsler, uten token.",
   "ha_add": "Legg til i Home Assistant",
   "ha_my_note": "Knappen går via My Home Assistant: første gang spør den om adressen til Home Assistant og husker den i nettleseren.",

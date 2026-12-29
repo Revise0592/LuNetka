@@ -103,7 +103,6 @@
   "truenas_yaml": "Vagy telepítsd egyéni alkalmazásként egy rövid YAML-fájlból: Apps → Discover Apps → ⋮ → Install via YAML.",
   "truenas_guide": "TrueNAS-útmutató és YAML →",
   "btn_ha": "Home Assistant alkalmazás",
-  "experimental": "kísérleti",
   "ha_text": "Home Assistant OS és Supervised telepítésekhez. A LuNetka az oldalsávban nyílik meg, a Home Assistant fiókoddal jelentkeztet be, és a riasztásokat Home Assistant értesítésként küldi, token létrehozása nélkül.",
   "ha_add": "Hozzáadás a Home Assistanthez",
   "ha_my_note": "A gomb a My Home Assistanton keresztül visz: először megkérdezi a Home Assistantod címét, és megjegyzi a böngészőben.",

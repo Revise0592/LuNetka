@@ -165,8 +165,9 @@ Repo je veřejné, licence AGPL-3.0-or-later.
 - [x] Zkoušky v Home Assistantu (29. 12. 2026, uživatel): upozornění přes
       notifikační službu, entity přes Supervisor, vypnutý „Přístup ze sítě“
       (přímá adresa vrací 403, panel funguje), aktualizace 0.9.18 → 0.9.19
-- [ ] Zbývá vyzkoušet: obnova ze zálohy a druhá architektura
-      (amd64 / Raspberry Pi); pak bez `stage: experimental`
+- [x] Obnova ze zálohy a druhá architektura vyzkoušeny uživatelem
+      (29. 12. 2026); štítek „experimentální“ odebrán z aplikace
+      (`stage`), z jejího README i z webu (12 jazyků)
 - [ ] Tailscale v Home Assistantu: aplikace Tailscale nesdílí socket, takže
       stav tailnetu nejde přečíst. Hotovo: kontrola typu Tailscale pak
       zkouší ping na adresu `100.x` zařízení (online / offline; funguje,

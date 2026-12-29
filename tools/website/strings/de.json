@@ -103,7 +103,6 @@
   "truenas_yaml": "Oder als Custom App aus einer kurzen YAML-Datei installieren: Apps → Discover Apps → ⋮ → Install via YAML.",
   "truenas_guide": "TrueNAS-Anleitung und YAML →",
   "btn_ha": "Home-Assistant-App",
-  "experimental": "experimentell",
   "ha_text": "Für Home Assistant OS und Supervised-Installationen. LuNetka öffnet sich in der Seitenleiste, meldet dich mit deinem Home-Assistant-Konto an und schickt Warnungen als Home-Assistant-Benachrichtigungen, ganz ohne Token.",
   "ha_add": "Zu Home Assistant hinzufügen",
   "ha_my_note": "Die Schaltfläche führt über My Home Assistant: Beim ersten Mal fragt sie nach der Adresse deines Home Assistant und merkt sie sich im Browser.",

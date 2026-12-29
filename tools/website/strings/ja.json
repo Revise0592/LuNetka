@@ -103,7 +103,6 @@
   "truenas_yaml": "短い YAML ファイルからカスタムアプリとしてインストールすることもできます：Apps → Discover Apps → ⋮ → Install via YAML。",
   "truenas_guide": "TrueNAS ガイドと YAML →",
   "btn_ha": "Home Assistant アプリ",
-  "experimental": "試験版",
   "ha_text": "Home Assistant OS と Supervised 版向け。LuNetka はサイドバーで開き、Home Assistant のアカウントでそのままログインし、通知は Home Assistant の通知として届きます。トークンの作成は不要です。",
   "ha_add": "Home Assistant に追加",
   "ha_my_note": "ボタンは My Home Assistant を経由します。初回は Home Assistant のアドレスを尋ね、ブラウザーに記憶します。",

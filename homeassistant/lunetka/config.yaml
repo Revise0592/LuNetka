@@ -11,7 +11,6 @@ image: ghcr.io/oskar-stierand/lunetka
 arch:
   - aarch64
   - amd64
-stage: experimental
 # The host network: the LAN scan (ARP, ping sweep), UPnP/SSDP, UniFi and TP-Link
 # discovery and the NIC speed only work there. LuNetka listens on 8467.
 host_network: true

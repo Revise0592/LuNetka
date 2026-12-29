@@ -101,7 +101,30 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 21:37: Home Assistant app: the AppArmor profile lets the init process stop the server (this commit)
+## 2026-12-29 21:39: Home Assistant app: no longer marked experimental (this commit)
+
+**What.** `stage: experimental` is gone from `homeassistant/lunetka/config.yaml` (the
+default is stable), the sentence about it from `homeassistant/README.md`, and the
+"experimental" badge from the website: both places in `tools/website/page.html`, the
+`experimental` string in the 12 `tools/website/strings/*.json`, the 12 pages built again.
+`docs/home-assistant-app.md` says so and gives the security rating as 6 (with the
+AppArmor profile); the roadmap ticks the item.
+
+**Why.** The label was to stay until the app had been tried on a real Home Assistant:
+notifications and entities through the Supervisor, "Access from the network" off, an
+update, a restore from a backup and the second architecture. The user went through the
+list on 2026-12-29 and reported every test as passed; the logs were read for tests 1, 2
+and 4 (which found the stop bug fixed in `fe0487d`). The user uses the app daily and asked
+to remove the label. The "beta" badge of the Mac app stays.
+
+**Verified.** `check.py` of the website: 12 pages OK; pytest 882 passed, `npm test`,
+`check:i18n`, the build.
+
+**Known limitations.** Tests 3, 5, 6 and 7 rest on the user's word, not on logs read
+here. The `home-assistant` branch is not synced by this commit and the website changes
+when the user uploads it, so the label is still shown in both places.
+
+## 2026-12-29 21:37: Home Assistant app: the AppArmor profile lets the init process stop the server (`fe0487d`)
 
 **What.** `homeassistant/lunetka/apparmor.txt` gets `capability kill`. The roadmap records
 the tests the user ran in Home Assistant today (AppArmor on Home Assistant OS,

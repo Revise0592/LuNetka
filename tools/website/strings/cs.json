@@ -103,7 +103,6 @@
   "truenas_yaml": "Nebo ji nainstalujte jako Custom App z krátkého YAML: Apps → Discover Apps → ⋮ → Install via YAML.",
   "truenas_guide": "Návod a YAML pro TrueNAS (anglicky) →",
   "btn_ha": "Aplikace pro Home Assistant",
-  "experimental": "experimentální",
   "ha_text": "Pro Home Assistant OS a instalace se Supervisorem. LuNetka se otevře v postranním panelu, přihlásí vás účtem Home Assistantu a upozornění posílá jako jeho notifikace, bez zakládání tokenu.",
   "ha_add": "Přidat do Home Assistantu",
   "ha_my_note": "Tlačítko vede přes My Home Assistant: poprvé se zeptá na adresu vašeho Home Assistantu a zapamatuje si ji v prohlížeči.",

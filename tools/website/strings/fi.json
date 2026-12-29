@@ -103,7 +103,6 @@
   "truenas_yaml": "Tai asenna se mukautettuna sovelluksena lyhyestä YAML-tiedostosta: Apps → Discover Apps → ⋮ → Install via YAML.",
   "truenas_guide": "TrueNAS-ohje ja YAML →",
   "btn_ha": "Home Assistant -sovellus",
-  "experimental": "kokeellinen",
   "ha_text": "Home Assistant OS- ja Supervised-asennuksiin. LuNetka avautuu sivupalkkiin, kirjaa sinut sisään Home Assistant -tililläsi ja lähettää hälytykset Home Assistantin ilmoituksina ilman tunnusta (tokenia).",
   "ha_add": "Lisää Home Assistantiin",
   "ha_my_note": "Painike kulkee My Home Assistantin kautta: ensimmäisellä kerralla se kysyy Home Assistantisi osoitteen ja muistaa sen selaimessa.",

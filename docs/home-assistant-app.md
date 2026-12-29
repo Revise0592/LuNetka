@@ -69,8 +69,9 @@ copies this folder to the `home-assistant` branch and pushes it.
   `options.json` there. The image's entrypoint hands `/data` to uid 568 and
   drops to it, keeping `NET_RAW`.
 - **Security rating** (Supervisor): 5 + 2 (Ingress) − 1 (host network) − 1
-  (`NET_RAW`) = **5**.
-- `stage: experimental` until it ran on a real Home Assistant OS.
+  (`NET_RAW`) + 1 (its own AppArmor profile, `apparmor.txt`) = **6**.
+- `stage`: stable (the default) since 2026-12-29; `experimental` until the
+  tests on a real Home Assistant OS were done.
 
 ## Checks
 
@@ -110,8 +111,10 @@ copies this folder to the `home-assistant` branch and pushes it.
    Assistant entity check and notification, `lan_access` off, an update and
    a backup restore. Then remove `stage: experimental`. First run on
    2026-12-21 (the author's Home Assistant OS): the button, install, the
-   panel with the Home Assistant login, the wizard, a backup upload and ping
-   work; the rest is still to try.
+   panel with the Home Assistant login, the wizard, a backup upload and ping.
+   Done on 2026-12-29: the user reported all of it as passed, including a
+   backup restore and the second architecture, and `stage: experimental`
+   was removed.
 4. Optional: list `https://github.com/oskar-stierand/LuNetka#home-assistant` in the unofficial catalog
    [Gluxur/ha-community-apps](https://github.com/Gluxur/ha-community-apps)
    and post in the *Share your Projects* category of the Home Assistant

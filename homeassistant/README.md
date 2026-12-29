@@ -20,7 +20,6 @@ right) → **Repositories**, add
 **LuNetka** in the store.
 
 Requires Home Assistant OS or a Supervised install, amd64 or aarch64.
-The app is marked **experimental** until it has run on more installations.
 
 ## What you get
 

@@ -612,9 +612,12 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
       Mac aplikace ke stažení (`download/LuNetka.dmg`, zatím nepodepsaná)
 - [ ] **Unraid Community Applications:** šablona a profil správce jsou
       připravené v `deploy/unraid/` (síť hostitele, bez privilegií, PUID 99 /
-      PGID 100, volitelný socket Tailscale). Zbývá: vyzkoušet na skutečném
-      Unraidu, založit veřejný repozitář šablon a podat ho přes
-      `ca.unraid.net/submit` (Validate, Scan, review)
+      PGID 100, volitelný socket Tailscale). Veřejný repozitář
+      `oskar-stierand/unraid-templates` je založený a plní ho
+      `tools/unraid_repo_sync.sh`. Příkaz, který Unraid ze šablony sestaví,
+      prošel na Ubuntu (0.9.20). Zbývá: podat repozitář přes
+      `ca.unraid.net/submit` (Validate, Scan, review); na skutečném Unraidu
+      šablona neběžela
 - [ ] Doplnit na web odkazy na podporu (GitHub Sponsors, Ko-fi, Bitcoin,
       Lightning) v `tools/website/page.html` + `strings/*.json` (12 jazyků)
       a pak `tools/website/build.py` a `check.py`. **Blokuje:** skutečné

@@ -8,6 +8,7 @@ file per app under `templates/`; this folder is that repository's content.
 |---|---|
 | `templates/lunetka.xml` | the Docker template (`<Container version="2">`) |
 | `ca_profile.xml` | the maintainer's profile, required by CA |
+| `REPO_README.md` | the README of the public template repository |
 
 Rules and field reference: <https://ca.unraid.net/submit/help> (the portal is
 the source of truth; forum guides from 2021 and older are outdated).
@@ -35,13 +36,20 @@ the source of truth; forum guides from 2021 and older are outdated).
 
 ## Publish
 
-1. Create a public repository for the templates (CA recommends one repository
-   for all of a maintainer's apps), with this folder's files in its root and an
-   OSI-approved `LICENSE`.
-2. <https://ca.unraid.net/submit/new>: enter the repository, run **Validate**
-   and **Scan**, fix what they report here, then submit for review.
-3. Later changes to the template are picked up when CA reads the repository
-   again; new releases of the image need nothing (the template uses `:latest`).
+Community Applications reads the public repository
+<https://github.com/oskar-stierand/unraid-templates> (CA recommends one
+repository used only for templates). It is generated from this folder:
+
+    tools/unraid_repo_sync.sh            # after a commit that changes deploy/unraid/
+    tools/unraid_repo_sync.sh --dry-run
+
+The script copies `ca_profile.xml`, `templates/`, `REPO_README.md` (as
+`README.md`) and the `LICENSE`. New releases of the image need nothing: the
+template uses `:latest`.
+
+To get listed (once, by the maintainer): <https://ca.unraid.net/submit/new>,
+enter the repository, run **Validate** and **Scan**, fix what they report
+here, sync, then submit for review.
 
 ## Verified
 

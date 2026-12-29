@@ -101,7 +101,36 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 22:15: A template for Unraid's Community Applications (this commit)
+## 2026-12-29 22:21: Unraid: the public template repository and its sync script (this commit)
+
+**What.** New `tools/unraid_repo_sync.sh` fills the public repository
+`github.com/oskar-stierand/unraid-templates` from `deploy/unraid/`: `ca_profile.xml`
+and `templates/` as they are, the new `deploy/unraid/REPO_README.md` as `README.md`,
+and the `LICENSE`. `--dry-run` shows the difference and pushes nothing. The repository
+was created (public) and filled. `deploy/unraid/README.md` and the roadmap item say so.
+
+**Why.** Community Applications reads a repository with `ca_profile.xml`, `templates/`
+and an OSI-approved licence in its root, which the app's own repository cannot have.
+The user asked whether a separate branch would do, as for Home Assistant: the portal's
+help does not say whether a URL with a branch is accepted and recommends one repository
+"that you use only for templates", so the user chose the dedicated repository. As with
+the Home Assistant branch, the source stays here and the public copy is generated, so
+there is one place to change. The script copies from the working tree and names
+uncommitted changes in its commit message, because the first fill ran before this
+commit.
+
+**Verified.** The repository is public with `main` as its branch; the four files answer
+from raw.githubusercontent.com and the template there is identical to the one here; a
+second run reports no difference. pytest 883 passed, `npm test` 294, `check:i18n`, the
+build.
+
+**Known limitations.** Not submitted to Community Applications: that is done by the
+user on `ca.unraid.net/submit/new` (Validate, Scan, review), and the validator has not
+seen the template yet. GitHub had not detected the licence of the new repository right
+after the push. The profile text is still the draft. The first commit there says "with
+uncommitted changes".
+
+## 2026-12-29 22:15: A template for Unraid's Community Applications (`c04dae6`)
 
 **What.** New `deploy/unraid/`: `templates/lunetka.xml` (a `<Container version="2">`
 Docker template), `ca_profile.xml` (the maintainer's profile CA requires) and a README

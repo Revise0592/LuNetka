@@ -156,13 +156,17 @@ Repo je veřejné, licence AGPL-3.0-or-later.
       `/data` a `/tmp`; hodnocení zabezpečení 5 → 6). Profil vyzkoušen
       na Ubuntu s AppArmorem (Colima) s imagem 0.9.18: start, heslo, sken,
       sken portů, kontroly, historie, vypnutí, žádná zablokovaná akce
-- [ ] Profil AppArmor ověřit na skutečném Home Assistant OS (po vydání:
-      start, sken, ping, test rychlosti iperf3; v logu hostitele hledat
-      `apparmor="DENIED"`)
-- [ ] Zbývá vyzkoušet: notifikace a entity Home Assistantu přes
-      Supervisor, vypnutý „Přístup ze sítě“, aktualizace a obnova ze zálohy,
-      druhá architektura (amd64 / Raspberry Pi); pak bez
-      `stage: experimental`
+- [x] Profil AppArmor na skutečném Home Assistant OS (Chmelnice, 0.9.19,
+      29. 12. 2026): start, sken sítě, sken portů a kontroly běží. Nalezená
+      chyba: Home Assistant spouští kontejner s init procesem (tini), který
+      bez oprávnění `kill` nepředá signál k zastavení, takže aplikace při
+      každém zastavení končila kódem 1. Opraveno (`capability kill`),
+      ověřeno v Colimě s `--init`; iperf3 pod profilem nevyzkoušen
+- [x] Zkoušky v Home Assistantu (29. 12. 2026, uživatel): upozornění přes
+      notifikační službu, entity přes Supervisor, vypnutý „Přístup ze sítě“
+      (přímá adresa vrací 403, panel funguje), aktualizace 0.9.18 → 0.9.19
+- [ ] Zbývá vyzkoušet: obnova ze zálohy a druhá architektura
+      (amd64 / Raspberry Pi); pak bez `stage: experimental`
 - [ ] Tailscale v Home Assistantu: aplikace Tailscale nesdílí socket, takže
       stav tailnetu nejde přečíst. Hotovo: kontrola typu Tailscale pak
       zkouší ping na adresu `100.x` zařízení (online / offline; funguje,

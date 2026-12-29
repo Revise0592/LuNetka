@@ -101,7 +101,38 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 21:26: The speed test in the Home Assistant panel measures the download and says where the full test is (this commit)
+## 2026-12-29 21:37: Home Assistant app: the AppArmor profile lets the init process stop the server (this commit)
+
+**What.** `homeassistant/lunetka/apparmor.txt` gets `capability kill`. The roadmap records
+the tests the user ran in Home Assistant today (AppArmor on Home Assistant OS,
+notifications, entities, "Access from the network" off, the update) and what is left
+(restore from a backup, the second architecture).
+
+**Why.** A bug in the released 0.9.19, found in the logs while the user tested "Access
+from the network": every stop or restart of the app ended with "App LuNetka exited with
+non-zero exit code 1" in the Supervisor log and "[FATAL tini (1)] Unexpected error when
+forwarding signal: 'Operation not permitted'" in the app's. The Supervisor starts the
+container with Docker's init process (`init: true` is the default), so tini is PID 1
+and the server is its child. tini runs as root and the server as uid 568; a signal to a
+process of another user needs CAP_KILL, which the profile of `6c38ead` did not allow. So
+the server never got SIGTERM and was killed with the container. The profile had been
+tried without `--init`, the way LuNetka runs under Docker and TrueNAS, where the server
+is PID 1; that Home Assistant adds an init was not checked. Kept `init: true`: the guide
+says to turn it off only for images with their own init, and the fix is one capability
+that Docker's default set has anyway.
+
+**Verified.** In the Colima VM (Ubuntu, AppArmor) with `docker run --init` and the image
+0.9.19: under the old profile the same tini message, exit code 1 and
+`apparmor="DENIED" … capname="kill"` in the audit log; under the new one "Shutting down …
+Finished server process" and exit code 0. The whole exercise of the first test (password,
+LAN scan, port scan, export, checks, history, healthcheck, stop) repeated with `--init`:
+no denied action. pytest 882 passed.
+
+**Known limitations.** A profile is loaded when the app is installed or updated, so
+Home Assistant users keep the faulty one until the next version of the app. Not tried on
+Home Assistant OS yet. An iperf3 run under the profile is still untested.
+
+## 2026-12-29 21:26: The speed test in the Home Assistant panel measures the download and says where the full test is (`c83986b`)
 
 **What.** Opened through Ingress, `/api/speedtest/whoami`, `POST /api/speedtest` and
 `…/done` now answer `panel: true` and `direct_port` (LuNetka's own port, `null` with

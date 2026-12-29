@@ -1,0 +1,61 @@
+# LuNetka for Unraid (Community Applications)
+
+The source of LuNetka's Unraid template. Unraid's Community Applications (CA)
+reads a public repository that has `ca_profile.xml` in its root and one XML
+file per app under `templates/`; this folder is that repository's content.
+
+| File | What it is |
+|---|---|
+| `templates/lunetka.xml` | the Docker template (`<Container version="2">`) |
+| `ca_profile.xml` | the maintainer's profile, required by CA |
+
+Rules and field reference: <https://ca.unraid.net/submit/help> (the portal is
+the source of truth; forum guides from 2021 and older are outdated).
+
+## What the template sets
+
+- **Host network.** The LAN scan, UPnP and the NIC speed need it. There is no
+  port mapping: LuNetka listens on `LUNETKA_PORT` (8467) of the server.
+- **No extra capability and not privileged.** Docker's default set already has
+  `NET_RAW` (ping) and `SETUID`/`SETGID` (the entrypoint drops from root).
+- **`PUID` 99 / `PGID` 100** (Unraid's `nobody:users`), so the data in
+  `/mnt/user/appdata/lunetka` belongs to the usual appdata owner.
+- **`:latest`**, so Unraid's own "update available" check works.
+- **Tailscale** (optional, advanced): the folder of `tailscaled.sock`.
+
+## Try it on an Unraid server before submitting
+
+1. Copy `templates/lunetka.xml` to the flash drive:
+   `/boot/config/plugins/dockerMan/templates-user/my-LuNetka.xml`.
+2. Docker → **Add Container** → pick **LuNetka** under *Template*.
+3. Check: the form shows Data and Port (User ID, Group ID and the Tailscale
+   folder under *Advanced*); the container starts; the **WebUI** entry of its
+   icon opens `http://<server>:8467/`; the wizard finds devices; ping works;
+   `/mnt/user/appdata/lunetka` is owned by `nobody:users`.
+
+## Publish
+
+1. Create a public repository for the templates (CA recommends one repository
+   for all of a maintainer's apps), with this folder's files in its root and an
+   OSI-approved `LICENSE`.
+2. <https://ca.unraid.net/submit/new>: enter the repository, run **Validate**
+   and **Scan**, fix what they report here, then submit for review.
+3. Later changes to the template are picked up when CA reads the repository
+   again; new releases of the image need nothing (the template uses `:latest`).
+
+## Verified
+
+The `docker run` command Unraid builds from the template (host network, the
+data path, `LUNETKA_PORT`, `PUID` 99, `PGID` 100, Unraid's own variables and
+labels) was run on Ubuntu with the image 0.9.20 (2026-12-29): the server runs
+as 99:100 with only `NET_RAW`, the data files belong to 99:100, the first
+password and a LAN scan work, the healthcheck is healthy and a stop ends with
+exit code 0.
+
+## Not verified yet
+
+- Nothing here ran on a real Unraid server or through the portal's validator.
+- Whether the validator accepts a `WebUI` with `[PORT:8467]` when no `Port`
+  entry exists (on the host network a port entry would do nothing).
+- That an empty optional path (the Tailscale folder) is left out of the
+  `docker run` command.

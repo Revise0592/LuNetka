@@ -186,3 +186,35 @@ def test_home_assistant_add_buttons_match_the_branch():
     assert f'<code id="ha-repo">{repo}</code>' in page
     lint = (ROOT / "homeassistant/.github/workflows/lint.yaml").read_text()
     assert "frenck/action-app-linter@" in lint and "path: ./lunetka" in lint
+
+
+def test_unraid_template():
+    """deploy/unraid: the Community Applications template matches the image."""
+    import xml.etree.ElementTree as ET
+
+    root = ET.parse(ROOT / "deploy" / "unraid" / "templates" / "lunetka.xml").getroot()
+    assert root.tag == "Container" and root.get("version") == "2"
+    text = {child.tag: (child.text or "").strip() for child in root if child.tag != "Config"}
+    assert text["Repository"] == "ghcr.io/oskar-stierand/lunetka:latest"
+    assert text["Network"] == "host" and text["Privileged"] == "false"
+    assert text["WebUI"] == f"http://[IP]:[PORT:{DEFAULT_PORT}]/"
+    assert text["Support"] and text["Project"] and text["Overview"]
+    # only hosts Community Applications accepts for pictures
+    for tag in ("Icon", "Screenshot"):
+        for el in root.findall(tag):
+            assert el.text.startswith("https://raw.githubusercontent.com/oskar-stierand/LuNetka/main/")
+            assert (ROOT / el.text.split("/main/", 1)[1]).is_file(), el.text
+    allowed = {"Network:Management", "Tools:Utilities"}
+    assert set(text["Category"].split()) <= allowed
+    configs = root.findall("Config")
+    nine = {"Name", "Target", "Default", "Mode", "Description", "Type", "Display", "Required", "Mask"}
+    assert all(set(c.attrib) == nine for c in configs)   # the portal wants all nine on each entry
+    by_target = {c.get("Target"): c for c in configs}
+    assert by_target["/data"].get("Type") == "Path" and by_target["/data"].get("Required") == "true"
+    assert by_target["LUNETKA_PORT"].get("Default") == DEFAULT_PORT
+    assert (by_target["PUID"].get("Default"), by_target["PGID"].get("Default")) == ("99", "100")
+    # what the template relies on exists in the image
+    entry = (ROOT / "deploy" / "docker-entrypoint.sh").read_text()
+    assert "${PUID:-568}" in entry and "${PGID:-568}" in entry
+    profile = ET.parse(ROOT / "deploy" / "unraid" / "ca_profile.xml").getroot()
+    assert profile.tag == "CommunityApplications" and (profile.findtext("Profile") or "").strip()

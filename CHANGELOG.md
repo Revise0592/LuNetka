@@ -101,7 +101,44 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 21:59: The Mac download is 0.9.20 (this commit)
+## 2026-12-29 22:15: A template for Unraid's Community Applications (this commit)
+
+**What.** New `deploy/unraid/`: `templates/lunetka.xml` (a `<Container version="2">`
+Docker template), `ca_profile.xml` (the maintainer's profile CA requires) and a README
+with how to try and publish it. The template: host network, not privileged and no extra
+capability, `/data` in `/mnt/user/appdata/lunetka`, `LUNETKA_PORT` 8467, `PUID` 99 /
+`PGID` 100, an optional read-only path for tailscaled's socket, the image `:latest`,
+icon and three demo screenshots from raw.githubusercontent.com, Support = GitHub issues.
+`tests/test_packaging.py::test_unraid_template` checks it against the image and that the
+linked pictures exist. A roadmap item under publication.
+
+**Why.** The user asked where else LuNetka could be offered; of the catalogs, Unraid's
+has the largest self-hosting audience and asks the least: a template, not a packaged
+app. The rules were read from the portal that replaced the forum procedure
+(`ca.unraid.net/submit/help`, named by Unraid's docs as the source of truth): a public
+repository with `ca_profile.xml` in its root, templates under `templates/`, an
+OSI-approved licence, then Validate, Scan and a review. Choices: no `--cap-add`, because
+Docker's default set already has `NET_RAW`, `SETUID` and `SETGID` (the TrueNAS app adds
+them only because it drops everything); 99:100 because that is who owns appdata on
+Unraid and the entrypoint already honours `PUID`/`PGID`; a `Variable` for the port
+instead of a `Port` entry, which does nothing on the host network; `:latest` so that
+Unraid's own update check works. The files live here, next to the other packagings; the
+repository CA reads is a separate public one the user still has to create.
+
+**Verified.** Both XML files parse. The `docker run` command Unraid builds from the
+template was run in the Colima VM with the image 0.9.20: the server runs as 99:100 with
+only `NET_RAW` effective, the data files belong to 99:100, the first password and a LAN
+scan work, the healthcheck is healthy, a stop ends with exit code 0. The five picture
+links answer 200. pytest 883 passed, `npm test` 294, `check:i18n`, the build.
+
+**Known limitations.** Not run on an Unraid server and not through the portal's
+validator: the user has no Unraid and chose to skip that step. Unknown until then:
+whether the validator accepts a `WebUI` with `[PORT:8467]` without a `Port` entry, how
+the form renders, and whether an empty optional path is left out of the command. The
+profile text about the maintainer is a draft for the user to reword. Nothing is
+submitted or published by this commit.
+
+## 2026-12-29 21:59: The Mac download is 0.9.20 (`48c1ec0`)
 
 **What.** `MAC_DMG` in `tools/website/build.py` points to build 222; the 12 pages are built
 again (they also lost the "experimental" badge in `987997b`, which goes online with this

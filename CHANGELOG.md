@@ -101,7 +101,25 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 15:01: Host header check, the Tailscale line by ping, help popovers, a table of found devices, Settings tabs by intent (this commit)
+## 2026-12-29 15:12: The Czech name of the Integrations tab is "Propojení" (this commit)
+
+In Czech the Settings tab "Integrace" is now "Propojení", as item 115 of
+`docs/NAPADY.md` proposed and the user decided after seeing the tabs: a plain word for
+"what LuNetka is connected to". Changed in `frontend/src/locales/cs.json`: the tab
+label, the save button ("Uložit propojení") and the eight texts that point to the tab
+("Nastavení → Propojení", "na kartě Propojení"). The word "integrace" for a service in
+general stays. The Czech website page says "Nastavení → Propojení" too
+(`tools/website/strings/cs.json`, pages regenerated). The note at item 115 is updated.
+
+*Why Czech only:* the user asked for the Czech name; the other 11 locales keep their
+word ("Integrations"), and so do the English README and the Home Assistant docs.
+
+**Verified:** pytest 875, `npm test` 288, `check:i18n` clean, build OK; the built
+bundle no longer holds the old tab references. **Not verified:** not looked at in a
+browser. **Limitation:** lunetka.com shows the new wording only after the next upload.
+
+
+## 2026-12-29 15:01: Host header check, the Tailscale line by ping, help popovers, a table of found devices, Settings tabs by intent (`cf91351`)
 
 Six changes collected for 0.9.18 (no release yet). Items 82, 109, 112, 115 and 117 of
 `docs/NAPADY.md` are marked done there.

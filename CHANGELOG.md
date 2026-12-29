@@ -101,7 +101,24 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 21:06: Version 0.9.19 (this commit, tag `v0.9.19`)
+## 2026-12-29 21:10: Home Assistant app 0.9.19 (this commit)
+
+**What.** `homeassistant/lunetka/`: version 0.9.19 and its changelog; the version list in
+`docs/home-assistant-app.md`. `tools/ha_branch_sync.sh` then publishes it to the
+`home-assistant` branch, this time with `apparmor.txt` and the watchdog address.
+
+**Why.** As with every release: Home Assistant offers the update as soon as the version
+rises, so it follows only after the image exists. The Mac download follows as its own
+commit once the macOS build passes.
+
+**Verified.** The Release image workflow of `v0.9.19` passed (tests, image, GitHub
+release).
+
+**Known limitations.** The update in Home Assistant was not tried: it is the first run
+of the AppArmor profile on Home Assistant OS. The website and the Mac app are still
+0.9.18 until the macOS build passes.
+
+## 2026-12-29 21:06: Version 0.9.19 (`cce6372`, tag `v0.9.19`)
 
 **Why.** The user asked for the release ("Vydej verzi 0.9.19"): the AppArmor profile
 of the Home Assistant app can only be tried on a real Home Assistant OS once the app

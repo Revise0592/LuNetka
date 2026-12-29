@@ -128,6 +128,8 @@
     "tailscale_error": "Tailscale-hiba: {error}",
     "peer_not_found": "nem található a tailnetben",
     "tailscale_direct": "közvetlen kapcsolat",
+    "tailscale_ping": "válaszol a pingre a Tailscale-en át",
+    "tailscale_ping_down": "nem válaszol a pingre a Tailscale-en át",
     "tailscale_relay": "online · most nincs közvetlen út (relay {relay})",
     "tailscale_self": "ez az eszköz (itt fut a LuNetka)",
     "tailscale_stopped": "A Tailscale nincs csatlakoztatva ott, ahol a LuNetka fut",

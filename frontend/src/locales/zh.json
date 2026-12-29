@@ -128,6 +128,8 @@
     "tailscale_error": "Tailscale 错误：{error}",
     "peer_not_found": "在 tailnet 中未找到",
     "tailscale_direct": "直连",
+    "tailscale_ping": "通过 Tailscale 可 ping 通",
+    "tailscale_ping_down": "通过 Tailscale ping 无响应",
     "tailscale_relay": "在线 · 当前无直连路径（中继 {relay}）",
     "tailscale_self": "本设备（LuNetka 运行于此）",
     "tailscale_stopped": "运行 LuNetka 的设备上 Tailscale 未连接",

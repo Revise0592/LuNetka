@@ -72,7 +72,9 @@ screenshot shows the built-in demo network (see [Demo](#demo)).
 - **Live status** via pluggable checks — no agents on the monitored hosts:
   - `ping` — ICMP, or TCP-connect if you give it a `port`
   - `http` — HTTP(S) health check with latency
-  - `tailscale` — reads tailscaled's status (its socket or the CLI): online + direct-vs-relay
+  - `tailscale` — reads tailscaled's status (its socket or the CLI): online + direct-vs-relay;
+    where the status cannot be read but the host is in the tailnet (Home Assistant), it
+    pings the device's Tailscale IP instead: online or offline, without direct-vs-relay
   - `home_assistant` — any HA entity's state via the REST API
   - `truenas` — TrueNAS CE / SCALE system API reachability + version
   - `unifi` — Ubiquiti APs, switches and gateways over the UniFi discovery

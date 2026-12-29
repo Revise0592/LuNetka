@@ -100,7 +100,44 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 00:27: Roadmap: the TrueNAS catalog takes new releases by itself (this commit)
+## 2026-12-29 14:08: A Tailscale check falls back to a ping where the status cannot be read (this commit)
+
+**What:** when tailscaled's status is not readable (no CLI, or the CLI fails),
+`poll_tailscale` in `backend/pollers.py` pings the device's Tailscale IPv4
+(`100.64.0.0/10`, taken from the check's target, `node.tailscale` or the
+address) and answers `tailscale_ping` (online, with latency) or
+`tailscale_ping_down`. Both codes are translated in all 12 locales. The Home
+Assistant `DOCS.md`, the README and the roadmap say so.
+
+**Why:** LuNetka as a Home Assistant app showed every Tailscale check as
+"Tailscale is not available to LuNetka": the Tailscale app keeps its socket in
+its own container and has no option to share it (its config and start scripts
+were read). Both apps use the host network, so `100.x` addresses answer a ping.
+Alternatives: a "Tailscale API" source (needs an OAuth client and internet;
+kept in the roadmap as the way to the device list), and asking the Tailscale
+app's authors to share the socket (not ours to decide). The ping needs no setup.
+
+**Guard against a false "down":** the ping is tried only when this machine
+would send to that IP from a Tailscale address of its own
+(`_routes_over_tailnet`: a connected UDP socket's source address; nothing is
+sent). `/proc/net/route` was not used, because Tailscale on Linux keeps its
+routes in its own table. A host in no tailnet, a device known only by name, or
+a machine that cannot ping keep the old "unknown" answer. Where the status is
+readable nothing changes and no ping is sent.
+
+**Verified:** pytest 810 passed (3 new tests), `npm test` 274 passed,
+`check:i18n` clean, build OK. By hand from a Mac in the tailnet with the status
+forced unavailable: a live peer came out online (5.2 ms), an unused tailnet
+address down, a LAN address was not taken for the tailnet.
+
+**Limitations:** not yet tried inside Home Assistant (needs a release). No
+"direct or relayed", and the wizard's Tailscale device list stays empty there.
+A device that blocks ICMP shows as down. The Tailscale overlay line of a device
+placed in a site (`tailnet.overlay`) still shows "unknown"; only the check
+itself falls back. IPv4 only.
+
+
+## 2026-12-29 00:27: Roadmap: the TrueNAS catalog takes new releases by itself (`f7424da`)
 
 **What.** The open item of phase 9 "check that the catalog takes the next release" is
 ticked in `docs/ROADMAP.md`, with what was found.

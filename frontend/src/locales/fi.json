@@ -128,6 +128,8 @@
     "tailscale_error": "Tailscale-virhe: {error}",
     "peer_not_found": "ei löydy tailnetistä",
     "tailscale_direct": "suora yhteys",
+    "tailscale_ping": "vastaa pingiin Tailscalen kautta",
+    "tailscale_ping_down": "ei vastaa pingiin Tailscalen kautta",
     "tailscale_relay": "online · ei nyt suoraa reittiä (relay {relay})",
     "tailscale_self": "tämä laite (LuNetka toimii täällä)",
     "tailscale_stopped": "Tailscale ei ole yhdistetty laitteessa, jossa LuNetka toimii",

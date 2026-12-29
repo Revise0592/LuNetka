@@ -126,6 +126,59 @@ def test_tailscale_unavailable():
     assert (r["state"], r["reason"]) == ("unknown", "tailscale_cli_missing")
 
 
+def test_tailscale_unavailable_falls_back_to_ping(monkeypatch):
+    # Home Assistant: the Tailscale app keeps its socket, but the host is in the tailnet
+    ts = pollers.TailscaleCache()
+    ts.available, ts.error = False, ("tailscale_cli_missing", {})
+    pinged, answer = [], [(True, 12.5, False)]
+
+    async def ping(host, timeout):
+        pinged.append(host)
+        return answer[0]
+
+    monkeypatch.setattr(pollers, "_icmp_ping_detail", ping)
+    monkeypatch.setattr(pollers, "_routes_over_tailnet", lambda ip: True)
+    mon = {"type": "tailscale"}
+    r = run(node(mon, "100.64.1.2"), ctx(tailscale=ts))
+    assert (r["state"], r["reason"], r["latency_ms"]) == ("online", "tailscale_ping", 12.5)
+    assert run(node(mon, "100.64.1.2"), ctx())["reason"] == "tailscale_ping"  # no cache at all
+    # the Tailscale IP is taken from the target when the address is a LAN one
+    assert run(node({**mon, "target": "100.64.1.9"}), ctx(tailscale=ts))["state"] == "online"
+    assert pinged == ["100.64.1.2", "100.64.1.2", "100.64.1.9"]
+    answer[0] = (False, None, False)
+    r = run(node(mon, "100.64.1.2"), ctx(tailscale=ts))
+    assert (r["state"], r["reason"]) == ("down", "tailscale_ping_down")
+    # this machine cannot ping at all: that says nothing about the device
+    answer[0] = (False, None, True)
+    assert run(node(mon, "100.64.1.2"), ctx(tailscale=ts))["reason"] == "tailscale_cli_missing"
+    # only a name to go by: nothing to ping, the old answer stays
+    del pinged[:]
+    ts.error = ("tailscale_error", {"error": "no socket"})
+    r = run(node(mon, "nas.tail.ts.net"), ctx(tailscale=ts))
+    assert (r["state"], r["reason"], r["params"]) == ("unknown", "tailscale_error", {"error": "no socket"})
+    # this machine is in no tailnet: a silent ping must not mark the device down
+    monkeypatch.setattr(pollers, "_routes_over_tailnet", lambda ip: False)
+    assert run(node(mon, "100.64.1.2"), ctx(tailscale=ts))["state"] == "unknown"
+    assert pinged == []
+
+
+def test_tailscale_status_wins_over_ping(monkeypatch):
+    async def ping(host, timeout):
+        raise AssertionError("no ping when the status is readable")
+
+    monkeypatch.setattr(pollers, "_icmp_ping_detail", ping)
+    ts = pollers.TailscaleCache()
+    ts.load_status({"Self": {"HostName": "me", "TailscaleIPs": ["100.1.1.1"]}, "Peer": {}})
+    assert run(node({"type": "tailscale"}, "100.9.9.9"), ctx(tailscale=ts))["reason"] == "peer_not_found"
+
+
+def test_tailnet_ip_and_route():
+    assert pollers._tailnet_ip("100.64.0.1") == "100.64.0.1" and pollers._tailnet_ip(" 100.127.255.254 ")
+    assert pollers._tailnet_ip("100.128.0.1") is None and pollers._tailnet_ip("192.168.0.1") is None
+    assert pollers._tailnet_ip("nas") is None and pollers._tailnet_ip(None) is None
+    assert pollers._routes_over_tailnet("127.0.0.1") is False
+
+
 def test_tcp_ping_to_closed_port_is_down():
     r = run(node({"type": "ping", "port": 1, "timeout": 0.5}, "127.0.0.1"), ctx())
     assert (r["state"], r["reason"]) == ("down", "unreachable")

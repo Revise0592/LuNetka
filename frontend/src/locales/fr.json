@@ -128,6 +128,8 @@
     "tailscale_error": "Erreur Tailscale : {error}",
     "peer_not_found": "introuvable dans le tailnet",
     "tailscale_direct": "connexion directe",
+    "tailscale_ping": "répond au ping via Tailscale",
+    "tailscale_ping_down": "ne répond pas au ping via Tailscale",
     "tailscale_relay": "en ligne · pas de chemin direct pour l’instant (relais {relay})",
     "tailscale_self": "cet appareil (LuNetka tourne ici)",
     "tailscale_stopped": "Tailscale n’est pas connecté là où tourne LuNetka",

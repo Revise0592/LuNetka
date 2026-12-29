@@ -128,6 +128,8 @@
     "tailscale_error": "chyba Tailscale: {error}",
     "peer_not_found": "v tailnetu nenalezeno",
     "tailscale_direct": "přímé spojení",
+    "tailscale_ping": "odpovídá na ping přes Tailscale",
+    "tailscale_ping_down": "neodpovídá na ping přes Tailscale",
     "tailscale_relay": "online · teď bez přímého spojení (relay {relay})",
     "tailscale_self": "toto zařízení (běží tu LuNetka)",
     "tailscale_stopped": "Tailscale není připojený tam, kde běží LuNetka",

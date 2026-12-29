@@ -153,9 +153,11 @@ Repo je veřejné, licence AGPL-3.0-or-later.
       druhá architektura (amd64 / Raspberry Pi); pak bez
       `stage: experimental`
 - [ ] Tailscale v Home Assistantu: aplikace Tailscale nesdílí socket, takže
-      kontroly typu Tailscale ukazují „Tailscale není pro aplikaci LuNetka
-      dostupný“ (ping na `100.x` funguje, `userspace_networking` je ve
-      výchozím stavu vypnutý). Na domácí zařízení z chalupy: TrueNAS nabídne
+      stav tailnetu nejde přečíst. Hotovo: kontrola typu Tailscale pak
+      zkouší ping na adresu `100.x` zařízení (online / offline; funguje,
+      když je `userspace_networking` vypnutý, což je výchozí stav). Zbývá:
+      údaj „přímo / relay“, seznam zařízení v průvodci a zařízení zadaná
+      jen jménem. Na domácí zařízení z chalupy: TrueNAS nabídne
       `192.168.0.0/24` (Advertise Routes), schválit v administraci
       Tailscale, v aplikaci Tailscale v HA zapnout `accept_routes` (výchozí
       vypnuto); zatím nenastaveno. Později možná zdroj „Tailscale API“

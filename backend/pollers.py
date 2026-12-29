@@ -19,6 +19,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import sys
 import time
 import weakref
@@ -434,9 +435,51 @@ class TailscaleCache:
         return result("online", "tailscale_relay", relay=p.get("relay") or "DERP")
 
 
+TAILNET_V4 = ipaddress.IPv4Network("100.64.0.0/10")
+TAILNET_PING_TIMEOUT = 2.0  # a Tailscale check has no timeout setting; as a ping check's default
+
+
+def _tailnet_ip(value) -> str | None:
+    try:
+        ip = ipaddress.IPv4Address(str(value or "").strip())
+    except ValueError:
+        return None
+    return str(ip) if ip in TAILNET_V4 else None
+
+
+def _routes_over_tailnet(ip: str) -> bool:
+    """Whether this machine would send to `ip` from a Tailscale address of its own,
+    i.e. it is in a tailnet itself. Connecting a UDP socket sends nothing; it only
+    asks the system which route and source address it would use (this also sees
+    Tailscale's own routing table on Linux, which /proc/net/route does not list)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect((ip, 9))
+            return _tailnet_ip(s.getsockname()[0]) is not None
+    except OSError:
+        return False
+
+
+async def _tailscale_by_ping(node: Node, m, unavailable: dict) -> dict:
+    """Tailscale's status cannot be read here (the Home Assistant Tailscale app
+    keeps its socket to itself), but the host may still be in the tailnet. Then a
+    ping of the device's Tailscale IP tells online from offline; only "direct or
+    relayed" stays unknown. Without a Tailscale IP to ping, or when this machine
+    is in no tailnet, a silent ping would say nothing: the answer stays `unavailable`."""
+    ip = next((a for a in map(_tailnet_ip, (m.target, node.tailscale, node.address)) if a), None)
+    if not ip or not _routes_over_tailnet(ip):
+        return unavailable
+    ok, lat, denied = await _icmp_ping_detail(ip, TAILNET_PING_TIMEOUT)
+    if denied:
+        return unavailable
+    return result("online", "tailscale_ping", lat) if ok else result("down", "tailscale_ping_down")
+
+
 async def poll_tailscale(node: Node, m, ctx: PollContext) -> dict:
     if ctx.tailscale is None:
-        return result("unknown", "tailscale_cli_missing")
+        return await _tailscale_by_ping(node, m, result("unknown", "tailscale_cli_missing"))
+    if not ctx.tailscale.available:
+        return await _tailscale_by_ping(node, m, ctx.tailscale.lookup(""))
     return ctx.tailscale.lookup(m.target or node.tailscale or node.address)
 
 

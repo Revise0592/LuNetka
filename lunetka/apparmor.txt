@@ -1,0 +1,58 @@
+#include <tunables/global>
+
+# LuNetka's own AppArmor profile. The Supervisor replaces the name with the
+# app's ID (for example 83230b16_lunetka) when it loads it.
+#
+# Compared with Docker's default profile, which lets a container write and run
+# any file it can reach: LuNetka may read its image, run the programs in it,
+# and write only to /data and /tmp. Everything not listed is blocked (mounts,
+# kernel settings, other capabilities).
+profile lunetka flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # The entrypoint starts as root, hands /data to the unprivileged user and
+  # drops to it; NET_RAW stays for ping.
+  capability net_raw,
+  capability setuid,
+  capability setgid,
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+
+  # The network is the point of the app: ping, scans, SSDP, SNMP, HTTP.
+  network,
+  unix,
+
+  # Stop from the Supervisor; the server ends its own helpers (ping, iperf3).
+  signal (receive) peer=unconfined,
+  signal (send, receive) peer=*_lunetka,
+  signal (send, receive) peer=lunetka,
+
+  # Read the image and the container's /proc and /sys (routes, ARP, NICs).
+  / r,
+  /** r,
+
+  # Python tries to cache compiled modules next to the code; the image is
+  # read-only for LuNetka, so say no quietly (a `deny` rule is not logged).
+  deny /**/__pycache__/ w,
+  deny /**/__pycache__/** w,
+
+  # Run what the image ships: sh, python, ping, iperf3, iw, curl.
+  /{,usr/}{,local/}{bin,sbin}/** mrix,
+  /{,usr/}{,local/}lib{,32,64}/** mrix,
+
+  # Write: the data folder (config, history) and temporary files only.
+  /data/ rw,
+  /data/** rwk,
+  /tmp/ rw,
+  /tmp/** rwk,
+  /dev/shm/ rw,
+  /dev/shm/** rwk,
+  /dev/tty rw,
+  owner /proc/@{pid}/fd/ r,
+  owner /proc/@{pid}/task/*/comm rw,
+
+  # tailscaled's socket, when the host shares one
+  /{,var/}run/tailscale/tailscaled.sock rw,
+}

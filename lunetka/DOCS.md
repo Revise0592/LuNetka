@@ -50,6 +50,10 @@ check). The port stays in use, because the app runs on the host network.
   address shows `http://supervisor/core`, and there is no token to create.
   To watch another Home Assistant instead, enter its address and a
   long-lived token there; they take precedence.
+- **AppArmor.** The app has its own profile: LuNetka may read its image and
+  run the programs in it, and write only to its data folder and `/tmp`.
+- **Watchdog.** With the app's **Watchdog** switch on, Home Assistant
+  restarts LuNetka when it stops answering or its checks get stuck.
 
 ## Tailscale
 

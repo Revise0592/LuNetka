@@ -101,7 +101,23 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 18:09: Home Assistant app 0.9.18 (this commit)
+## 2026-12-29 18:17: The Mac download is 0.9.18 (this commit)
+
+**What.** `MAC_DMG` in `tools/website/build.py` points to build 209; the 12 pages are built
+again.
+
+**Why.** The last part of release 0.9.18. By the agreed order it came after the image and
+the Home Assistant app instead of holding them back; this time GitHub had a macOS runner
+and the build passed at the first run, about 12 minutes after the tag.
+
+**Verified.** The `.dmg` is the `lunetka-macos-stable` artifact of the tag's workflow:
+version 0.9.18, build 209, commit `29f7b5e`; its SHA-256 matches `update.json` and
+`hdiutil verify` passes. `check.py` of the website: 12 pages OK.
+
+**Known limitations.** The app was not installed or started this time. The website changes
+when the user uploads it.
+
+## 2026-12-29 18:09: Home Assistant app 0.9.18 (`87163ad`)
 
 **What.** `homeassistant/lunetka/`: version 0.9.18 and its changelog; the version list in
 `docs/home-assistant-app.md`. `tools/ha_branch_sync.sh` then publishes it to the

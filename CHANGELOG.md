@@ -102,7 +102,29 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-30 23:35: The speed test opens as a window over the map (this commit)
+## 2026-12-31 00:12: Version 0.9.21 (this commit, tag `v0.9.21`)
+
+**Why.** The user asked for the release ("vydej verzi 0.9.21"). It is the first version
+whose servers check for a new version, so it is also the first one that can be counted.
+
+**What 0.9.21 contains since 0.9.20**
+- **A daily check for a new version.** Once a day the server asks GitHub whether a newer
+  LuNetka is out and says so in the change log and in Settings → General. Nothing is
+  installed by itself. From the download counts the project learns how many servers run
+  which version and how they were installed; nothing about your network is sent, and
+  the check can be turned off in Settings → General.
+- **The version is visible** on the map (the legend bar) and in Settings.
+- **"Measure connection" opens as a window** over the map instead of pushing the map down.
+- **Unraid.** LuNetka is in Unraid's Community Applications.
+
+**Verified.** pytest, npm test, check:i18n and the build with the new version.
+
+**Known limitations.** The check has not run against GitHub yet: this release is the
+first that carries the `update-*.json` files, and the first one a server can be told
+about is the next. Installs that update to 0.9.21 start checking without being asked;
+the release notes and Settings say what is sent.
+
+## 2026-12-30 23:35: The speed test opens as a window over the map (`19b6d9c`)
 
 **What.** "Measure connection" (`frontend/src/App.svelte`) is now a dialog centred near
 the top over a dimmed map, instead of a block between the header and the legend. The

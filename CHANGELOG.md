@@ -102,7 +102,23 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-30 23:30: The version is shown in the UI (this commit)
+## 2026-12-30 23:35: The speed test opens as a window over the map (this commit)
+
+**What.** "Measure connection" (`frontend/src/App.svelte`) is now a dialog centred near
+the top over a dimmed map, instead of a block between the header and the legend. The
+× button, Esc and a click beside the window close it; it takes the focus when it opens
+(`role="dialog"`, `aria-modal`).
+
+**Why.** The user's remark before the next release: as a block in the page flow the
+panel pushed the whole map down and looked like a part of the header. It is a short,
+one-off action, so a window over the map fits it. A side panel like the change log was
+not used: the content is four lines and a button.
+
+**Verified.** `pytest`, `npm test`, `npm run check:i18n`, `npm run build`; in a browser
+on a scratch copy: the window over the map, closing with Esc. The measurement itself
+was not run in the new window (its component is unchanged).
+
+## 2026-12-30 23:30: The version is shown in the UI (`1331518`)
 
 **What.**
 - `/api/auth` also returns `version` (`LUNETKA_VERSION`, "dev" from source; one helper

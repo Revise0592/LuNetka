@@ -637,7 +637,7 @@
       <SpeedTest {nameOf} ondone={loadStatus} />
     </div>
   {/if}
-  <Legend {refresh} />
+  <Legend {refresh} pangolin={nodeList.some((n) => n.type === 'pangolin')} />
   {#if aiMode && hover && left === null}
     <!-- the strip at the left edge that lets the chat peek out (lib/peek.js) -->
     <div class="peekedge" aria-hidden="true"

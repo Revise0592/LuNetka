@@ -1,10 +1,12 @@
 <script>
   import { t } from '../lib/i18n.svelte.js';
   import { LINK_ICONS } from '../lib/icons.js';
-  import { LINK_LOOKS } from '../lib/links.js';
+  import { legendLooks } from '../lib/links.js';
 
   const STATES = ['online', 'down', 'unknown', 'absent', 'static'];
-  let { refresh = 30 } = $props();
+  // pangolin: the map has a Pangolin layer
+  let { refresh = 30, pangolin = false } = $props();
+  const looks = $derived(legendLooks(pangolin));
 
   // Folds into one line and back. The choice is kept per browser; until one is made
   // it starts folded, so the map gets the room. The map's height follows (TopologyMap watches the page).
@@ -30,7 +32,7 @@
     {#if !open}
       <!-- folded: the same swatches without words, on one line -->
       <span class="mini" aria-hidden="true">
-        {#each LINK_LOOKS as k (k)}<span class="ln {k}"></span>{/each}
+        {#each looks as k (k)}<span class="ln {k}"></span>{/each}
         <span class="sep"></span>
         {#each STATES as s (s)}<span class="dot {s}"></span>{/each}
       </span>
@@ -39,7 +41,7 @@
   {#if open}
     <div class="body" id="legend-body">
       <b>{t('legend.links')}:</b>
-      {#each LINK_LOOKS as k (k)}
+      {#each looks as k (k)}
         <span class="lg"><span class="ln {k}"></span><span class="licon k-{k}">{@html LINK_ICONS[k]}</span>{t(`link.${k}`)}</span>
       {/each}
       <span class="sep"></span>
@@ -87,6 +89,7 @@
   .ln.fiber { height: 5px; border-top-width: 1.5px; border-bottom: 1.5px solid; border-color: var(--fiber); box-sizing: border-box; }
   .ln.wifi { border-color: var(--wifi); border-top-style: dashed; }
   .ln.internet { border-color: var(--net); border-top-style: dotted; border-top-width: 3px; }
+  .ln.pangolin { border-color: var(--pg); border-top-style: dashed; }
   .ln.tailscale { border-color: var(--ts); border-top-style: dashed; }
   @media (max-width: 760px) {
     .legend { padding-left: 14px; padding-right: 14px; }

@@ -5,6 +5,9 @@
 /** The looks offered in the pickers and the legend; `link.<look>` is the name, LINK_ICONS[look] the icon. */
 export const LINK_LOOKS = ['cable', 'fiber', 'wifi', 'internet', 'tailscale'];
 
+/** The legend also explains the Pangolin line, which is only drawn from the live status. */
+export const legendLooks = (pangolin) => (pangolin ? [...LINK_LOOKS, 'pangolin'] : LINK_LOOKS);
+
 /** {kind, medium} of a link or a map line → its look. */
 export const linkLook = (l) => {
   const kind = l?.kind || 'cable';

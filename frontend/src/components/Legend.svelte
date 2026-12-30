@@ -4,7 +4,7 @@
   import { LINK_LOOKS } from '../lib/links.js';
 
   const STATES = ['online', 'down', 'unknown', 'absent', 'static'];
-  let { refresh = 30 } = $props();
+  let { refresh = 30, version = '' } = $props();
 
   // Folds into one line and back. The choice is kept per browser; until one is made
   // it starts folded, so the map gets the room. The map's height follows (TopologyMap watches the page).
@@ -50,6 +50,8 @@
       <span class="hint">{t('app.footer', { seconds: refresh })}</span>
     </div>
   {/if}
+  <!-- always there, folded or not: which LuNetka this is -->
+  {#if version}<span class="ver">LuNetka {version}</span>{/if}
 </div>
 
 <style>
@@ -80,6 +82,7 @@
   .lg { display: inline-flex; align-items: center; gap: 6px; }
   /* how the map works: pushed to the right end, wraps under the legend on narrow screens */
   .hint { margin-left: auto; font-size: 11.5px; opacity: .85; }
+  .ver { flex: none; align-self: center; white-space: nowrap; font-size: 11.5px; opacity: .7; }
   .sep { width: 1px; height: 14px; background: var(--line); flex: none; }
   .ln { width: 26px; height: 0; border-top: 2.5px solid; display: inline-block; flex: none; }
   .ln.cable { border-color: var(--cable); }

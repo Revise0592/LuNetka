@@ -30,7 +30,8 @@ def setup_admin(c):
 def test_first_run_password_flow(tmp_path):
     with make(tmp_path) as c:
         assert c.get("/api/auth").json() == {"password_set": False, "logged_in": False, "min_password": 8,
-                                          "assistant": False, "demo": False, "install": "manual"}
+                                          "assistant": False, "demo": False, "install": "manual",
+                                          "version": "dev"}
         setup_admin(c)
         assert c.get("/api/auth").json()["logged_in"] is True
         # only once

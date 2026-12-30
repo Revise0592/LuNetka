@@ -800,7 +800,7 @@
           <small>{t('settings.absent_days_hint')}</small></label>
       </div>
 
-      <h3>{t('update.title')}</h3>
+      <h3>{t('update.title')}{#if update?.current}<small class="ver"> · LuNetka {update.current}</small>{/if}</h3>
       {#if update && !update.supported}
         <p class="hint">{t(update.install === 'macos' ? 'update.by_app' : 'update.not_release', { current: update.current })}</p>
       {:else}
@@ -998,4 +998,5 @@
   .row-btns.end { justify-content: flex-end; margin: 6px 0 0; }
   .ai-mark { color: var(--accent); font-weight: 400; margin-left: 4px; }
   .note { margin: 0 0 12px; }
+  h3 .ver { font-weight: 400; font-size: 12.5px; opacity: .7; }
 </style>

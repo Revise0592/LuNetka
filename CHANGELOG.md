@@ -102,7 +102,31 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-30 22:40: A daily check for a new version in the server, which also counts running installs (this commit)
+## 2026-12-30 23:30: The version is shown in the UI (this commit)
+
+**What.**
+- `/api/auth` also returns `version` (`LUNETKA_VERSION`, "dev" from source; one helper
+  `version()` now serves it and `/api/healthz`).
+- The legend bar on the map shows "LuNetka 0.9.20" at its right end, folded or open.
+- *Settings → General*: the version next to the "New versions" heading.
+
+**Why.** The user wanted to see the running version somewhere in the UI; until now only
+`/api/healthz` told it. Decisions:
+- On the map, not only in Settings: the version is what one is asked for first when
+  reporting a problem, and it should not need a login. It is no new disclosure:
+  `/api/healthz` is public and already carries it.
+- In the legend bar rather than the header: the header is measured to fit its buttons
+  on narrow screens (`lib/header.js`), the legend bar has free room at the right.
+- In `/api/auth` rather than a request to `/api/healthz`: the page asks for it at the
+  start anyway, and healthz answers 503 when the poll loop is stuck.
+- No translated string: it is the brand name and a number.
+
+**Verified.** `pytest` 897 passed, `npm test` 296 passed, `npm run check:i18n`,
+`npm run build`. In a browser on a scratch copy with the demo network: the version in
+the folded legend bar and in Settings, next to a simulated "0.9.21 is out" entry in the
+change log.
+
+## 2026-12-30 22:40: A daily check for a new version in the server, which also counts running installs (`a678a05`)
 
 **What.**
 - `backend/updates.py` (new): about an hour after the start and then once a day (both

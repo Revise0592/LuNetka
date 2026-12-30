@@ -601,6 +601,11 @@ def install_kind() -> str:
     return "docker" if Path("/.dockerenv").exists() else "manual"
 
 
+def version() -> str:
+    """The version this server was built as (the release workflow sets it), "dev" from source."""
+    return os.environ.get("LUNETKA_VERSION", "").strip()[:40] or "dev"
+
+
 def reset_notice(code: str, expires: int) -> str:
     """The text written to the log and to DATA_DIR/password-reset-code.txt."""
     until = time.strftime("%Y-%m-%d %H:%M", time.localtime(expires))
@@ -892,7 +897,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
         limit = max(STALE_MIN_S, STALE_FACTOR * cfg.refresh_seconds) if cfg else None
         # the demo has no loop that could get stuck: its status is computed on request
         stale = not demo_only and bool(cfg) and now - (runtime.last_poll or runtime.started) > limit
-        body = {"ok": not stale, "version": os.environ.get("LUNETKA_VERSION", "dev"), "state": runtime.loaded.state,
+        body = {"ok": not stale, "version": version(), "state": runtime.loaded.state,
                 "nodes": len(cfg.nodes) if cfg else 0,
                 "polled": len(runtime.status), "last_poll_age_s": age, "stale_after_s": limit,
                 "linkspeed": {} if demo_only else runtime.linkspeed.diag, "demo": demo_only}
@@ -1011,7 +1016,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
         if demo_only:  # a public demo: nobody logs in; the AI is open to all when a key is set
             return {"password_set": True, "logged_in": False, "min_password": MIN_PASSWORD,
                     "assistant": demo_assistant_settings(store.load_secrets()).ready, "demo": True,
-                    "install": install_kind()}
+                    "install": install_kind(), "version": version()}
         expires = auth.token_expires(request.cookies.get(COOKIE))
         via_ha = ingress(request)
         out = {"password_set": auth.password_set(), "logged_in": via_ha or expires is not None,
@@ -1019,7 +1024,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
                # the map shows the "AI" button only when this is true (and the user is logged in)
                "assistant": assistant_settings(store.load_secrets()).ready, "demo": False,
                # where the server log is (the "Forgot password?" page explains how to read it)
-               "install": install_kind()}
+               "install": install_kind(), "version": version()}
         if not getattr(request.state, "known_host", True):
             # an unknown name (backend/hosts.py): the frontend explains it and offers the login
             out.update(host_ok=False, host=hosts.host_name(request.headers.get("host")) or "")

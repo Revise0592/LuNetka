@@ -340,6 +340,24 @@ Your data (`data/` or the TrueNAS dataset) is never touched by an update, and
 older configurations are migrated automatically. Before a bigger jump it does
 not hurt to download a backup: *Settings → General → Download configuration*.
 
+**The daily check for a new version.** Once a day (the first time about an
+hour after the start) the server downloads one small file,
+`update-<install>.json`, from LuNetka's newest release on GitHub. When it names
+a newer version, the change log (the bell) and *Settings → General* say so;
+nothing is installed by itself. A server that is not on the newest version also
+downloads the same file from the release of its own version. That second
+request exists only for counting: GitHub shows the project how many times each
+release file was downloaded, which tells roughly how many servers run which
+version and whether they are Docker, TrueNAS, Home Assistant or Unraid installs.
+
+What is sent: plain GET requests to github.com with the User-Agent `LuNetka`.
+GitHub sees your public IP address, as with any download; the project never
+does, it only sees the counters. No install identifier and nothing about your
+network is sent. Turn it off in *Settings → General → New versions*
+(`update_check: false` in `config.yaml`). It never runs in the demo or in a
+build that is not a release, and the Mac app has its own updater instead. The
+code is `backend/updates.py`.
+
 **Which image tag.** The image is published under three kinds of tags:
 
 | Tag | What it is |
@@ -793,6 +811,10 @@ perfect for the internet uplink, dumb switches, APs, etc.
   use it; see [Forgot the admin password?](#forgot-the-admin-password).
 - Credentials for integrations never leave the server; the UI only shows
   whether one is set.
+- **What the server sends out on its own:** one daily check for a new version
+  at github.com, which can be turned off; see [Updating](#updating). Everything
+  else that leaves your network is something you set up (alert channels, the
+  AI assistant, the integrations' own addresses).
 - **The server does not run as root.** The image starts as root only to give
   the data directory to uid/gid 568 (TrueNAS's `apps`; change with `PUID` /
   `PGID`), then drops to that user and keeps a single capability, `NET_RAW`,

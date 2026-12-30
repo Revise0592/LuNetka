@@ -259,6 +259,8 @@ class Config(_Model):
     refresh_seconds: int = Field(default=30, ge=5, le=3600)
     # ask about a device that has been out of the network for so long; None = 14 (backend/absence.py)
     absent_days: int | None = Field(default=None, ge=1, le=365)
+    # once a day ask GitHub whether a newer LuNetka is out (backend/updates.py says what is sent)
+    update_check: bool = True
     sites: list[Site] = Field(default_factory=list)
     nodes: list[Node] = Field(default_factory=list)
     links: list[ExtraLink] = Field(default_factory=list)

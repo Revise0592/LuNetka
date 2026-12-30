@@ -1233,7 +1233,8 @@
       "address_followed": "{name}: nuovo indirizzo {from} → {to}",
       "address_found": "{name}: nuovo indirizzo {from} → {to}. Aggiornarlo sulla mappa?",
       "address_updated": "{name}: indirizzo aggiornato da {from} a {to}",
-      "absent_long": "{name}: fuori dalla rete da {duration}. Mantenerlo sulla mappa?"
+      "absent_long": "{name}: fuori dalla rete da {duration}. Mantenerlo sulla mappa?",
+      "update_available": "È uscita LuNetka {version} (questo server usa la {current})"
     },
     "repeats": "si ripete: {count}× in 7 giorni",
     "repeats_hint": "Interruzioni ripetute di questo dispositivo (trovate dalle regole). Aprilo per i dettagli."
@@ -1346,5 +1347,16 @@
     "ap": "Un access point trasmette il Wi-Fi ed è collegato al router con un cavo. La maggior parte dei router ne ha uno integrato; uno separato porta il Wi-Fi in un'altra parte della casa.",
     "snmp": "SNMP è un modo per leggere informazioni dai dispositivi di rete, come switch gestiti e router. LuNetka lo usa solo in lettura: velocità delle porte, traffico e quale dispositivo è collegato dove.",
     "tailscale": "Tailscale è una rete privata (VPN) che collega i tuoi dispositivi ovunque si trovino. Se non la usi, lascia vuoto."
+  },
+  "update": {
+    "title": "Nuove versioni",
+    "check": "Cerca nuove versioni una volta al giorno",
+    "hint": "Una volta al giorno LuNetka scarica un piccolo file dalle proprie release su GitHub per sapere qual è la versione più recente. GitHub vede il tuo indirizzo IP pubblico, come per qualsiasi download. Dai conteggi dei download il progetto sa soltanto quanti server usano quale versione e come sono stati installati (Docker, TrueNAS, Home Assistant, Unraid). Non viene inviato nulla sulla tua rete e nulla si installa da solo.",
+    "available": "È uscita LuNetka {version}. Questo server usa la {current}.",
+    "notes": "Novità",
+    "how": "Aggiorna nello stesso modo in cui hai installato: dal catalogo delle app o scaricando la nuova immagine.",
+    "up_to_date": "Questo server usa la versione più recente ({current}).",
+    "by_app": "L’app per Mac cerca da sola i propri aggiornamenti.",
+    "not_release": "Questa non è una versione pubblicata ({current}), quindi non cerca versioni nuove."
   }
 }

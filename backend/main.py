@@ -96,7 +96,7 @@ from pydantic import ValidationError
 
 import yaml
 
-from . import absence, addresses, alerts, assistant, clients, hassio, hosts, metrics, discovery, linkspeed, macs, netlog, outages, parents, pollers, portscan, presence, proposals, reboots, review, tailnet, weekly
+from . import absence, addresses, alerts, assistant, clients, hassio, hosts, metrics, discovery, linkspeed, macs, netlog, outages, parents, pollers, portscan, presence, proposals, reboots, review, tailnet, updates, weekly
 from .demo import DemoRuntime
 from .auth import (COOKIE, MIN_PASSWORD, RESET_FILE, SESSION_SECONDS, SHORT_SESSION_SECONDS, Auth,
                    LoginThrottle, format_code)
@@ -660,6 +660,12 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     # weekly summaries (backend/weekly.py): always Haiku, the same key and client as the chat
     summaries = None if demo_only else weekly.Weekly(
         runtime, store.data_dir, lambda: assistant_settings(store.load_secrets()), ai._client)
+    # the daily check for a newer release (backend/updates.py); not in the demo
+    update_check = updates.UpdateCheck(
+        store.data_dir, off=demo_only,
+        enabled=lambda: bool(runtime.loaded.config and runtime.loaded.config.update_check),
+        notify=lambda latest, current: runtime.history.log(
+            [netlog.entry("update_available", version=latest, current=current)]))
     speedtests = SpeedTests()
     auth = Auth(store.data_dir)
     throttle = LoginThrottle()
@@ -675,7 +681,8 @@ def create_app(store: Store | None = None, start_polling: bool = True,
             return
         runtime.reload()
         tasks = [asyncio.create_task(runtime.run()), asyncio.create_task(runtime.run_clients()),
-                 asyncio.create_task(summaries.run())] if start_polling else []
+                 asyncio.create_task(summaries.run()),
+                 asyncio.create_task(update_check.run())] if start_polling else []
         yield
         for task in tasks:
             task.cancel()
@@ -697,6 +704,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     app.state.demo = demo_rt
     app.state.assistant = ai
     app.state.summaries = summaries
+    app.state.update_check = update_check
     app.state.auth = auth
     app.add_middleware(BodyLimit)
 
@@ -1655,6 +1663,13 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     async def admin_outages_node(node_id: str):
         """One device: its findings, numbers and outages (newest first, `episodes`)."""
         return await asyncio.to_thread(outages_view, runtime, node_id)
+
+    # ------------------------------------------------------------ newer version
+    @app.get("/api/admin/update", dependencies=[Depends(admin)])
+    def admin_update():
+        """{supported, enabled, current, install, latest, newer, checked_at}: what the daily
+        check (backend/updates.py) last saw. Asks nothing itself."""
+        return update_check.state()
 
     # ------------------------------------------------------------ weekly summaries
     @app.get("/api/admin/summaries", dependencies=[Depends(admin)])

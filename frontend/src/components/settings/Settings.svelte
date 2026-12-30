@@ -71,6 +71,7 @@
   let channels = $state({ ntfy: { url: '', token: '' }, telegram: { bot_token: '', chat_id: '' }, webhook: { url: '' } });
   let ai = $state({ enabled: false, model: 'claude-haiku-5-5', key: '' });
   let mx = $state({ enabled: false, token: '' });
+  let update = $state(null); // {supported, enabled, current, latest, newer, checked_at} of the version check
   let mxShown = $state(''); // the metrics token just saved, shown once to copy
   let secretBase = $state(''); // the forms as they were filled from the saved values
   function secretState() {
@@ -140,6 +141,7 @@
       loadMatches();
       stored = await api.secrets();
       fillSecrets();
+      api.updateState().then((u) => { update = u; }).catch(() => {});
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) onloggedout?.();
       else loadError = t('app.api_error');
@@ -797,6 +799,22 @@
             oninput={(e) => { draft.absent_days = e.currentTarget.valueAsNumber || null; changed(); }} />
           <small>{t('settings.absent_days_hint')}</small></label>
       </div>
+
+      <h3>{t('update.title')}</h3>
+      {#if update && !update.supported}
+        <p class="hint">{t(update.install === 'macos' ? 'update.by_app' : 'update.not_release', { current: update.current })}</p>
+      {:else}
+        <label class="check"><input type="checkbox" checked={draft.update_check !== false}
+          onchange={(e) => { draft.update_check = e.currentTarget.checked; changed(); }} />{t('update.check')}</label>
+        <p class="hint">{t('update.hint')}</p>
+        {#if update?.newer}
+          <p class="box" role="status">⬆ {t('update.available', { version: update.latest, current: update.current })}
+            <a href={`https://github.com/oskar-stierand/LuNetka/releases/tag/v${encodeURIComponent(update.latest)}`}
+              target="_blank" rel="noopener noreferrer">{t('update.notes')}</a><br />{t('update.how')}</p>
+        {:else if update?.enabled && update.latest}
+          <p class="hint">✓ {t('update.up_to_date', { current: update.current })}</p>
+        {/if}
+      {/if}
 
       <h3>{t('backup.title')}</h3>
       <p class="hint">{t('backup.hint')}</p>

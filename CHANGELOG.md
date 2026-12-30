@@ -60,6 +60,7 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 | `backend/auth.py` | Admin password (scrypt), signed session cookie (30 days or a browser session), "log out other browsers", one-time reset codes for a forgotten password (memory only, shown only in the server log and `DATA_DIR/password-reset-code.txt`), login throttling |
 | `backend/assistant.py` | AI assistant (phase 6): read tools + `propose_changes`, the streamed tool loop over the Anthropic API, in-memory conversations; `/api/admin/assistant/chat`, `/api/admin/assistant/proposals/{id}` |
 | `backend/outages.py` | Repeated outages (phase 6): outage episodes and reboots from the change log, the rules (≥3 own outages in 7 days, a time-of-day pattern, devices behind a common parent that stayed up, repeated reboots); merged into the review, the drawer, the change-log badge and the summary; `/api/admin/outages[/{id}]` |
+| `backend/updates.py` | The daily check for a newer release on GitHub (`update-<install>.json`), the `update_available` change log entry and what it sends; state in `<DATA_DIR>/update.json`; `/api/admin/update` |
 | `backend/weekly.py` | Weekly summary (phase 6): facts of a week from the history and the change log, one Claude Haiku 5.5 call that writes the text, alert-channel delivery, `<DATA_DIR>/summaries.json` (last 12), the Monday 7:00 scheduler; `/api/admin/summaries[/{id}[/text]]` |
 | `backend/proposals.py` | AI config change proposals: structured operations applied to a copy of the config, validated by the schema, diff + review warnings, in-memory store per conversation (never writes) |
 | `backend/portscan.py` | Open-port scan of one device from the drawer (asyncio TCP connect, banners, HTTP title/server/realm, TLS certificate, known-app codes); last scan per device in `<DATA_DIR>/ports.json` with new/closed ports |
@@ -101,7 +102,81 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-30 11:47: A local log of GitHub traffic; LuNetka confirmed in the Unraid catalog (this commit)
+## 2026-12-30 22:40: A daily check for a new version in the server, which also counts running installs (this commit)
+
+**What.**
+- `backend/updates.py` (new): about an hour after the start and then once a day (both
+  with a random shift) the server downloads `update-<install>.json` from the newest
+  GitHub release (`releases/latest/download/…`), where `<install>` is docker, truenas,
+  ha or unraid. A newer version than its own gives one `update_available` entry in the
+  change log (once per version, remembered in `<DATA_DIR>/update.json`) and a notice in
+  *Settings → General*. A server that is not on the newest version also downloads the
+  same file from the release of its own version and throws the answer away.
+- `Config.update_check` (default on) with a checkbox and an explanation of what is sent
+  in *Settings → General → New versions*; `GET /api/admin/update` gives the state.
+- `tools/update_files.py` writes the four files; the release workflow uploads them to
+  the tag's release as its last step (not for a pre-release tag).
+- `tools/traffic_log.py` also keeps the download counter of every release file in
+  `stats/downloads.csv`.
+- The Unraid template sets `LUNETKA_INSTALL=unraid`.
+- Texts in all 12 locales; README (Updating, Security), the Home Assistant README and
+  the website's privacy section (12 languages) now describe the check.
+
+**Why.** The user wants to know whether anyone actually runs LuNetka and on which
+version. GitHub traffic (the previous entry) only shows visitors of the repository.
+Decisions:
+- **Not an analytics script or a 1px image in the UI** (the user's first idea): they
+  count opened pages, not running servers, need a third-party or own endpoint that sees
+  IP addresses, and contradict "no cloud, no account". A version check is something a
+  self-hosted app is expected to do and gives the user something back.
+- **GitHub release files instead of a file on lunetka.com.** The website's hosting does
+  not hand out access logs (the user checked), so a request there could not be counted.
+  GitHub counts downloads per release file and shows the project nothing else: no
+  addresses, no times. The price is coarse numbers (a counter per file, read once a day
+  by `tools/traffic_log.py`).
+- **How the version is learned without sending it.** The request for the newest
+  release's file counts every checking server by install kind. A server on an older
+  version makes a second request for the file of its own release, so that file's counter
+  grows by the number of servers still on that version. A server on the newest version
+  makes one request only. The second request serves only the count, and the UI, the
+  README and the website say so.
+- **On by default**, also for installs that update to this version: an opt-in count
+  would say nothing. The switch, the exact wording of what is sent and the code are one
+  click away. No install identifier exists, so a server cannot be followed over time.
+- **Never in** the demo, a build that is not a release (`dev`, `edge`, run from source)
+  or the Mac app (its own updater does the job). No request before the wizard has made
+  a config. Every failure is silent.
+- The file's content is trusted only as far as a version number matching
+  `\d+.\d+.\d+`; the link to the release notes is built by the frontend, not taken
+  from the file. LuNetka never installs anything itself.
+- The notice went into the change log (the bell) and Settings rather than a banner on
+  the map: the map is public and read-only, an update is the admin's business.
+- The website no longer says "no telemetry" and "nothing phones home": with the count
+  that would not be true. It now says what is asked, what the project sees and that it
+  can be turned off.
+
+**Verified.** `pytest` 897 passed (13 new in `tests/test_updates.py`, none touches the
+network), `npm test` 296 passed, `npm run check:i18n`, `npm run build`,
+`tools/website/check.py`. In a browser on a scratch copy with the demo network and a
+prepared `update.json`: the checkbox, the explanation and the "0.9.21 is out" notice in
+Settings → General. `tools/traffic_log.py --dry-run` runs.
+
+**Known limitations / not verified.**
+- No real request to GitHub was made: no release carries the files yet. The first
+  release with this code is also the first whose files exist; until then the check
+  gets a 404 and stays silent.
+- The counters are approximate: a server that restarts often checks more than once a
+  day, one behind a firewall is not counted, and on a release day both the old and the
+  new "newest" file are hit.
+- Unraid installs made before this template change have no `LUNETKA_INSTALL=unraid`
+  and count as docker. The template repository still has to be synced
+  (`tools/unraid_repo_sync.sh`).
+- TrueNAS and Home Assistant may offer the new version later than GitHub has it (their
+  catalogs follow the release), so the notice can come before the *Update* button.
+- The releases so far have no files at all (checked with `gh`), so there is no
+  download count of the Mac app's `update.json` to read yet.
+
+## 2026-12-30 11:47: A local log of GitHub traffic; LuNetka confirmed in the Unraid catalog (`3905e78`)
 
 **What.**
 - `tools/traffic_log.py`: reads the traffic of `oskar-stierand/LuNetka` and

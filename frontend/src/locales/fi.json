@@ -1233,7 +1233,8 @@
       "address_followed": "{name}: uusi osoite {from} → {to}",
       "address_found": "{name}: uusi osoite {from} → {to}. Päivitetäänkö kartalle?",
       "address_updated": "{name}: osoite päivitetty, {from} → {to}",
-      "absent_long": "{name}: poissa verkosta, kesto {duration}. Pidetäänkö kartalla?"
+      "absent_long": "{name}: poissa verkosta, kesto {duration}. Pidetäänkö kartalla?",
+      "update_available": "LuNetka {version} on julkaistu (tällä palvelimella on käytössä {current})"
     },
     "repeats": "toistuu: {count}× 7 päivässä",
     "repeats_hint": "Tämän laitteen toistuvat katkot (säännöt löysivät). Avaa se nähdäksesi tiedot."
@@ -1346,5 +1347,16 @@
     "ap": "Tukiasema lähettää Wi-Fi-verkkoa ja on yhdistetty reitittimeen kaapelilla. Useimmissa reitittimissä on sellainen sisäänrakennettuna; erillinen tuo Wi-Fin talon toiseen osaan.",
     "snmp": "SNMP on tapa lukea tietoja verkkolaitteista, kuten hallittavista kytkimistä ja reitittimistä. LuNetka vain lukee sillä: porttien nopeudet, liikenteen ja sen, mikä laite on kytketty mihin.",
     "tailscale": "Tailscale on yksityinen verkko (VPN), joka yhdistää laitteesi missä tahansa ne ovatkin. Jos et käytä sitä, jätä tämä tyhjäksi."
+  },
+  "update": {
+    "title": "Uudet versiot",
+    "check": "Tarkista uudet versiot kerran päivässä",
+    "hint": "LuNetka lataa kerran päivässä pienen tiedoston omista julkaisuistaan GitHubista ja näkee siitä, mikä versio on uusin. GitHub näkee julkisen IP-osoitteesi, kuten missä tahansa latauksessa. Latausmääristä projekti saa tietää vain, kuinka moni palvelin käyttää mitäkin versiota ja miten ne on asennettu (Docker, TrueNAS, Home Assistant, Unraid). Verkostasi ei lähetetä mitään, eikä mitään asenneta itsestään.",
+    "available": "LuNetka {version} on julkaistu. Tällä palvelimella on käytössä {current}.",
+    "notes": "Mitä uutta",
+    "how": "Päivitä samalla tavalla kuin asensit: sovelluskatalogista tai hakemalla uusi levykuva.",
+    "up_to_date": "Tällä palvelimella on käytössä uusin versio ({current}).",
+    "by_app": "Mac-sovellus etsii omat päivityksensä itse.",
+    "not_release": "Tämä ei ole julkaistu versio ({current}), joten uusia versioita ei etsitä."
   }
 }

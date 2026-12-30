@@ -2,11 +2,12 @@
 // version-2 config (see backend/schema.py). Pure functions — tested with
 // `npm test` (node --test).
 import { key, uniqueId } from './ids.js';
+import { canMesh } from './links.js';
 
 export const INTERNET_KINDS = ['fiber', 'cable', 'dsl', 'mobile', 'satellite', 'other'];
-export const DEVICE_TYPES = ['nas', 'server', 'pi', 'desktop', 'laptop', 'phone', 'tv', 'streamer', 'speaker', 'printer', 'appliance', 'hub', 'ap', 'switch', 'router', 'other'];
+export const DEVICE_TYPES = ['nas', 'server', 'pi', 'desktop', 'laptop', 'phone', 'tv', 'streamer', 'speaker', 'printer', 'appliance', 'vm', 'container', 'hub', 'ap', 'switch', 'router', 'other'];
 // run all the time unless the device says otherwise (ALWAYS_ON_TYPES in backend/schema.py)
-export const ALWAYS_ON_TYPES = ['modem5g', 'router', 'switch', 'ap', 'hub', 'nas', 'server', 'pi'];
+export const ALWAYS_ON_TYPES = ['modem5g', 'router', 'switch', 'ap', 'hub', 'nas', 'server', 'pi', 'vm', 'container', 'pangolin'];
 // their address changes (DHCP) unless the device says otherwise (DYNAMIC_IP_TYPES in backend/schema.py)
 export const DYNAMIC_IP_TYPES = ['phone', 'laptop'];
 // they leave the network unless the device says otherwise (LEAVING_TYPES in backend/schema.py)
@@ -23,7 +24,7 @@ export function newSite(name = '') {
     internet: { kind: 'fiber', provider: '', speed: '' },
     router: { name: '', address: '' },
     switch: { enabled: false, name: '', address: '' },
-    ap: { enabled: false, name: '', address: '' },
+    ap: { enabled: false, name: '', address: '' }, // + mesh, link ('wifi' | 'cable') of a mesh node
     devices: [],
   };
 }
@@ -90,8 +91,9 @@ export function buildConfig(answers, labels) {
     if (s.ap.enabled) {
       ap = uniqueId(`${site}-ap`, nodeIds);
       nodes.push(drop({
-        id: ap, type: 'ap', name: clean(s.ap.name) || labels.ap, parent: sw || router,
-        link: { kind: 'cable' }, address: clean(s.ap.address) || undefined, monitor: checkOf(s.ap),
+        id: ap, type: 'ap', name: clean(s.ap.name) || labels.ap,
+        parent: s.ap.mesh && s.ap.link !== 'cable' ? router : sw || router, // a switch has no Wi-Fi
+        link: s.ap.mesh ? { kind: s.ap.link === 'cable' ? 'cable' : 'wifi', mesh: true } : { kind: 'cable' }, address: clean(s.ap.address) || undefined, monitor: checkOf(s.ap),
         tailscale: ts(s.ap),
       }));
     }
@@ -101,9 +103,11 @@ export function buildConfig(answers, labels) {
       // a row with an address and no name is still a device: it is called by its address
       const name = clean(d.name) || clean(d.address);
       if (!name) continue; // empty rows are ignored
+      const mesh = !!d.mesh && canMesh(d.type, { kind: d.link });
       nodes.push(drop({
         id: uniqueId(name, nodeIds, 'device'), type: d.type || 'other', name,
-        parent: parentFor[d.via] || router, link: { kind: d.link === 'wifi' ? 'wifi' : 'cable' },
+        parent: (mesh && d.link === 'wifi' && d.via === 'switch' ? null : parentFor[d.via]) || router,
+        link: { kind: d.link === 'wifi' ? 'wifi' : 'cable', ...(mesh ? { mesh: true } : {}) },
         address: clean(d.address) || undefined,
         // from a scan: a TCP port for devices that do not answer ping, or no check at all
         monitor: d.noCheck ? undefined : d.port && clean(d.address) ? { type: 'ping', port: d.port } : checkOf(d),

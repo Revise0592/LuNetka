@@ -50,6 +50,7 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 | `backend/layout.py` | `build_view(cfg)`: derives levels of each site's tree and the edges for the frontend |
 | `backend/store.py` | `DATA_DIR` storage: `config.yaml`, `secrets.yaml` (mode 600), atomic writes + `.bak`; env fallback for secrets |
 | `backend/pollers.py` | Checks (ping/TCP, http, tailscale, home_assistant, truenas, unifi) → `{state, reason, params, latency_ms}`; `TailscaleCache` (CLI discovery, `status --json`) |
+| `backend/pangolin.py` | Pangolin: its sites and published resources over the Integration API (`PangolinCache`), matched to the devices → `status[id].pangolin`; `public_status` keeps the resources from visitors who are not logged in |
 | `backend/history.py` | Status history in `<DATA_DIR>/history.sqlite`: raw samples (7 d) + hourly aggregates (90 d) + events (reboots, 90 d) + the change log (`changes`, 90 d / 10 000 rows), written off the event loop; series, availability and last reboot for `/api/history/{id}` |
 | `backend/netlog.py` | Network change log (the bell): entries from the alerts' `Tracker(log_all=True)` (down / up / reboot), config diffs before/after a save (with the UI source) and manual port-scan changes; `/api/admin/changes` |
 | `backend/reboots.py` | Reboot detection for `unifi` checks: the uptime dropped between two replies (not after an announced outage) → `status[id]["reboot"]` for alerts and history |
@@ -101,7 +102,115 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-30 11:47: A local log of GitHub traffic; LuNetka confirmed in the Unraid catalog (this commit)
+## 2026-12-30 18:20: Virtual machines and containers (this commit)
+
+**What.**
+- Device types `vm` and `container`, and a link kind `virtual` ("runs on it") with a line of
+  its own. It takes no port of the host and cannot be pulled in the wiring mode.
+- The device form picks this link by itself when a VM or container is put under a NAS, a
+  server, a computer or another VM, and a cable again when it is moved elsewhere. So does
+  the device search.
+- The device search recognizes them by the MAC addresses that hypervisors and Docker make up
+  (`oui.VIRTUAL_MACS`).
+- Review: they do not count towards a single point of failure, their host does. No speed is
+  estimated for the link.
+- The demo has a VM on the NAS; texts in all 12 languages; README; `tests/test_virtual.py`,
+  `frontend/tests/virtual.test.js`.
+
+**Why.** A VM or a container with its own IP address could only be added as a server on a
+cable, which drew a cable that does not exist and took a port of the host. The search was
+wrong about them too: the addresses of KVM and Docker have the bit of a random address, so
+they were found as phones on Wi-Fi. Decisions:
+- A link kind and not a mark on a cable (like `medium: fiber`): nothing that holds for a
+  cable (port, speed, plug) holds here.
+- Both types are always on by default, like a server.
+- The host is not guessed: a MAC address says "virtual", not where it runs.
+
+**Verified.** pytest, `npm test`, `check:i18n` and the build pass. In a browser: the form picks the
+link when the type or the parent changes, saving, the map, the legend and the wiring mode, no
+console errors.
+
+**Known limitations.** Docker 28 and later gives containers fully random addresses, which cannot be
+told from a phone's. A guest that shares the MAC address of its host (ipvlan) is not
+recognized either. Containers are not listed from the host. The texts other than English
+were machine-translated. A config with these types or links is refused by older versions.
+
+## 2026-12-30 17:56: Pangolin: sites, tunnels and published services (this commit)
+
+**What.** A layer for [Pangolin](https://pangolin.net), next to the Tailscale one:
+- A device type and a check `pangolin`: the server answers, and how many sites are online.
+- `pangolin: <site identifier>` on the device that runs the site's connector (Newt): the map
+  draws a line to it from the Pangolin device, with the state of the tunnel.
+- The drawer lists what is published from a device: name, domain, target, health.
+- Settings → Integrations: address, organization ID, API key, Test. The site of a device is
+  picked from the list Pangolin returns (`GET /api/admin/pangolin/sites`).
+- The demo has a Pangolin with two sites; texts in all 12 languages; README.
+- `tests/test_pangolin.py` (against a fake API), `frontend/tests/pangolin.test.js`.
+
+**Why.** Many home labs publish services with a self-hosted Pangolin instead of Tailscale,
+and LuNetka showed nothing of it. Decisions:
+- **The resources are only for logged-in users.** The map and `/api/status` are public, and a
+  list of domains with their targets is a guide for an attacker. Only the state of a tunnel
+  stays public, like Tailscale's. The assistant does not get the resources either.
+- **Nothing is guessed.** A target belongs to the device with its address, or, for `localhost`
+  and a bare container name, to the device that runs the connector (for a local site, the
+  Pangolin server). The rest is listed on the Pangolin device as not matched.
+- The API is served under the dashboard's address since 1.29, before that on a domain of its
+  own; both forms of the address work, and both ways of paging.
+- The Test tells the usual mistakes apart: a server without the API there (older than 1.29), an
+  address that redirects, a refused key, and a key without access to the organization or the
+  lists. A pasted link to a page of the dashboard works as its address.
+- A failure makes the tunnels "unknown", never "down". One read of the lists takes at most
+  10 s and is made at most once a minute, alongside the other checks.
+- The key follows the rules of the other integrations: never returned, forgotten when the
+  address moves to another server, and redirects are not followed.
+
+**Verified.** pytest, `npm test`, `check:i18n` and the build pass. In a browser, against a fake
+Pangolin server: the integration form and its Test, the site picker, the map, the drawers and
+the demo, no console errors; without a login `/api/status` has no published name or target.
+Against a real Pangolin 1.29.1: the check, the tunnel of a site and the published services.
+
+**Known limitations.** Servers older than 1.29 were tested only with a fake API. Pangolin's
+documentation says the API's routes may change. Private resources and VPN clients are not shown, a site going offline
+raises no alert, and the wizard has no step for it. The texts other than English were
+machine-translated. A config with a Pangolin device or site is refused by older versions.
+
+## 2026-12-30 17:46: Mesh networks (this commit)
+
+**What.** A router or access point can be marked as a node of a mesh network
+(`link: {kind: wifi, mesh: true}`, or `kind: cable` for a wired backhaul):
+- Settings and the wizard: the **Mesh node** tick box. The map: a "MESH" badge on the
+  nodes, filled in on the main router, and a dash-dot line for a Wi-Fi backhaul (also in the
+  legend). The drawer: the role.
+- Device search: a mesh node is not taken for the gateway of its network (`same_subnet`, a
+  switch's uplink port), and in a network with a mesh no access point is guessed for a phone.
+- Review: Wi-Fi devices on a node do not make it a single point of failure.
+- Line speeds: a node is not asked over UPnP for an internet line.
+- The wiring mode, the change log and the assistant's proposals know the mark.
+- `tests/test_mesh.py`, `frontend/tests/mesh.test.js`; texts in all 12 languages; README.
+
+**Why.** Two routers of a mesh (the case at hand: a GL.iNet Flint 3 with a Slate 7 as its
+node) could only be drawn as two routers with a cable or Wi-Fi between them, and the second
+one was treated as another gateway. Decisions:
+- `mesh` modifies the link, like `medium: fiber`; it is not a new link kind. The backhaul
+  stays Wi-Fi or a cable, so ports, speeds and the wiring mode work without a change.
+- Only the nodes are marked. The main router is the nearest router or access point above
+  them, so there is no second setting that could disagree.
+- A second router found by a search is not assumed to be a mesh node: it can be the
+  provider's box.
+- No reading of the mesh itself. GL.iNet documents no API for it, and a guess at its admin
+  calls would need the router's password and break with an update.
+- "Not a mesh" is left out of the config, so files without a mesh are written as before.
+
+**Verified.** pytest, `npm test`, `check:i18n` and the build pass. In a browser: a map with a
+Wi-Fi and a wired node, the drawer, the device form and the wiring mode, no console errors.
+On a real network: a Flint 3 with a Slate 7 as its Wi-Fi node.
+
+**Known limitations.** The map does not know which node a phone is on. The texts other than
+English were machine-translated and not read by a native speaker. A config with `mesh: true`
+is refused by older versions. The wizard's new fields were tested only by unit tests.
+
+## 2026-12-30 11:47: A local log of GitHub traffic; LuNetka confirmed in the Unraid catalog (`3905e78`)
 
 **What.**
 - `tools/traffic_log.py`: reads the traffic of `oskar-stierand/LuNetka` and

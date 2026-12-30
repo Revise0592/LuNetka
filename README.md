@@ -27,7 +27,7 @@ history, its link speed and which ports it has open and what runs on them.
 ![LuNetka map of the built-in demo network: a home site drawn as a tree with link types and speeds, the router and switch showing their ports, devices that are switched off greyed out, a Tailscale group below, and a garden camera open in the side panel with its status, a ping-based link estimate, availability and a 24-hour history with short drops](docs/map-ports.webp)
 
 Each site is its own tree, laid out from the `parent` / `link` of every device.
-Lines show the link type (copper cable, fiber, Wi-Fi, internet / 5G, Tailscale) with its
+Lines show the link type (copper cable, fiber, Wi-Fi, mesh, internet / 5G, Tailscale) with its
 label, and the dot on each card is the live status. A router or switch with
 its port count set shows its sockets ("3/4 ports"), RJ45 jacks and SFP slots
 (`ports: {lan: 8, sfp: 2}`): cables end in a LAN jack or a slot,
@@ -76,6 +76,7 @@ screenshot shows the built-in demo network (see [Demo](#demo)).
     where the status cannot be read but the host is in the tailnet (Home Assistant), it
     pings the device's Tailscale IP instead: online or offline, without direct-vs-relay
     (the same goes for the Tailscale line of a device placed in a site)
+  - `pangolin` — the Pangolin server answers, and how many of its sites are online
   - `home_assistant` — any HA entity's state via the REST API
   - `truenas` — TrueNAS CE / SCALE system API reachability + version
   - `unifi` — Ubiquiti APs, switches and gateways over the UniFi discovery
@@ -464,6 +465,34 @@ Good to know:
 - The add-on by default translates addresses (SNAT): the cottage devices see
   the traffic coming from Home Assistant, which is fine for monitoring.
 
+### Services published with Pangolin
+
+[Pangolin](https://pangolin.net) publishes services from a network without open
+ports: a connector (Newt) on a device there keeps a tunnel to the Pangolin server.
+LuNetka can show the server, a line to each device that runs a connector with the
+state of its tunnel, and in a device's detail what is published from it.
+
+1. **Create an API key.** In Pangolin: your organization → *API Keys*. Allow only
+   *List Sites* and *List Resources*.
+2. **Connect it.** *Settings → Integrations → Pangolin*: the address, the
+   organization's ID and the key. From Pangolin 1.29 the dashboard's address is
+   enough. An older server needs its Integration API turned on; enter the address
+   of that API, ending in `/v1`.
+3. **Add the server to the map**: a device of type *Pangolin*, checked by *Pangolin*.
+4. **Say where each connector runs.** In the settings of that device → *Advanced* →
+   *Pangolin site*: pick the site (`pangolin: <site identifier>` in the config).
+
+Good to know:
+
+- A published service belongs to the device with the target's address. A target on
+  `localhost` or with a bare container name belongs to the device that runs the
+  connector; for a local site that is the Pangolin server. Anything else is listed on
+  the Pangolin device as not matched.
+- **The published names, domains and targets are shown only after login.** The state
+  of the tunnels is public, like the rest of the map.
+- Pangolin is asked at most once a minute, and only reads are made. Its private
+  resources and VPN clients are not shown, and a site going offline raises no alert.
+
 ### Port
 
 LuNetka listens on **8467** by default (8080 is taken by half of all homelab
@@ -677,7 +706,7 @@ nodes:
     type: router
     name: Main router
     parent: internet         # where it is plugged in
-    link: {kind: internet, label: "1 Gbit"}   # cable | wifi | internet | tailscale
+    link: {kind: internet, label: "1 Gbit"}   # cable | wifi | internet | virtual | tailscale
     address: 192.168.1.1
     fields: {Model: "..."}   # shown in the detail drawer
     monitor: {type: ping}    # optional; omit = static. Target = address
@@ -709,6 +738,24 @@ device, or drag from a free port to a device. You can also tap one and then the 
 To take a cable out, pull its plug and let go over empty space, or tap the cable and press
 **Unplug**. Each change is saved at once and can be undone. A device plugged into another location
 stays in its own unless you move it there with the button that appears.
+
+**Mesh Wi-Fi.** Connect each mesh node to the main router (or to the switch or node it
+hangs on) and tick **Mesh node** in its settings:
+`link: {kind: wifi, mesh: true}`, or `kind: cable` for a wired backhaul. It works with any
+brand, for devices of type router or access point. The map marks the nodes "MESH" (filled
+in on the main router above them) and draws a Wi-Fi backhaul with a line of its own. A node is not
+taken for a second gateway: found devices are not offered a place behind it only because it is
+a router. LuNetka does not ask the mesh which node a phone is on: phones roam, and the map shows
+them where you connected them.
+
+**Virtual machines and containers.** One with an IP address of its own (a VM, a Docker
+container on a macvlan / ipvlan network) is a device of type *Virtual machine* or
+*Container*, connected to the device it runs on. The connection is then *runs on it*
+(`link: {kind: virtual}`): it takes no network port of the host. The device search
+recognizes most of them by the MAC address (KVM / Unraid, Proxmox, VMware, VirtualBox,
+Hyper-V, Xen, Docker up to version 27), but not one that shares the MAC address of its
+host (ipvlan); on which host they run is up to you. A container
+that shares the address of its host needs no device of its own.
 
 **DHCP server.** Tick **DHCP server** in the settings of the device that hands out
 the IP addresses (`dhcp: true`, usually the router). The map marks it "DHCP" and, when
@@ -761,6 +808,7 @@ are converted automatically when loaded and saved in the new format next time.
 | `tailscale` | optional `target` (TS IP or hostname; default: `address`) | tailscaled's socket (`TAILSCALE_SOCKET`, then `/var/run/tailscale/tailscaled.sock`), or the `tailscale` CLI: `TAILSCALE_BIN`, on PATH, in a standard location, or the macOS app; the first that answers is used. In Docker mount the socket directory (compose notes, TrueNAS guide) |
 | `home_assistant` | `entity`, optional `down_states` (default `unavailable`, `unknown`, `off`, `none`), `verify_tls` | Home Assistant URL + token |
 | `truenas` | optional `verify_tls` | TrueNAS URL + API key |
+| `pangolin` | — | Pangolin URL, organization ID + API key ([how to](#services-published-with-pangolin)) |
 
 A node with **no** `monitor` is drawn as a static network element (blue dot) —
 perfect for the internet uplink, dumb switches, APs, etc.

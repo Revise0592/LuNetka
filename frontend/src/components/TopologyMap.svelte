@@ -6,7 +6,7 @@
   import { offerOf } from '../lib/address.js';
   import { t } from '../lib/i18n.svelte.js';
   import { arcOffsets, edgeAnchors, flowSeconds, isActive, labelPoint, placeLabel, placeOnWay } from '../lib/flow.js';
-  import { linkLook } from '../lib/links.js';
+  import { linkLook, meshRoles } from '../lib/links.js';
   import { litPath } from '../lib/path.js';
   import { cardTraffic, siteTraffic, trafficParts, trafficText, withLinkLabels } from '../lib/linkspeed.js';
   import { pathD, pieces, routeAround, routeLength } from '../lib/route.js';
@@ -90,17 +90,21 @@
   const drawn = $derived(wiring && base ? keepPlaces(base, view.sites, parentOf) : { sites: view.sites, parents: null });
   const topSites = $derived(drawn.sites.filter((s) => s.position !== 'bottom'));
   const bottomSites = $derived(drawn.sites.filter((s) => s.position === 'bottom'));
+  const mesh = $derived(meshRoles(Object.values(nodes)));
   const isTreeLink = (e) => !e.vpn && !e.extra && nodes[e.b]?.parent === e.a;
 
-  // The Tailscale layer: a dashed line from the tailnet node to every physical
-  // device the backend found in the tailnet (status[id].tailscale.via).
+  // The Tailscale and Pangolin layers: a dashed line from the tailnet node to every physical
+  // device the backend found in the tailnet (status[id].tailscale.via), and from the Pangolin
+  // node to every device that runs a site's connector (status[id].pangolin.via).
   const edges = $derived.by(() => {
     const have = new Set(view.edges.flatMap((e) => [`${e.a}|${e.b}`, `${e.b}|${e.a}`]));
     const vpn = [];
     for (const [id, s] of Object.entries(status || {})) {
-      const via = s?.tailscale?.via;
-      if (via && nodes[via] && nodes[id] && !have.has(`${via}|${id}`)) {
-        vpn.push({ a: via, b: id, kind: 'tailscale', label: s.tailscale.ip || '', vpn: true });
+      for (const kind of ['tailscale', 'pangolin']) {
+        const via = s?.[kind]?.via;
+        if (via && via !== id && nodes[via] && nodes[id] && !have.has(`${via}|${id}`)) {
+          vpn.push({ a: via, b: id, kind, label: s[kind].ip || '', vpn: true });
+        }
       }
     }
     // automatic link speeds (status[child].link) fill in what the manual label leaves out
@@ -222,7 +226,7 @@
     const sideOf = (id, key) => (key ? (key.startsWith('wan') || (onTop(id) && key.startsWith('lan')) ? 'top' : 'bottom') : undefined);
     let routed = 0;
     const way = (e, ends, sa, sb) => {
-      if (e.kind === 'tailscale' || cardEls[e.a].closest('.tree') === cardEls[e.b].closest('.tree')) return null;
+      if (e.kind === 'tailscale' || e.vpn || cardEls[e.a].closest('.tree') === cardEls[e.b].closest('.tree')) return null;
       const a = { x: sa.cx, y: sa.cy, card: rects[e.a], side: sideOf(e.a, ends.a) };
       const b = { x: sb.cx, y: sb.cy, card: rects[e.b], side: sideOf(e.b, ends.b) };
       const clear = compact ? 4.5 : 8; // the gap between two cards is 10 px on a phone, 18 px elsewhere
@@ -935,7 +939,7 @@
   // a line to an unreachable device is passive, like the device itself
   const off = (id) => status?.[id]?.state === 'down' || isAbsent(status?.[id]);
   const isOff = (e) => off(e.a) || off(e.b)
-    || (e.vpn && status?.[e.b]?.tailscale?.state === 'down');
+    || (e.vpn && status?.[e.b]?.[e.kind]?.state === 'down');
   const edgeClass = (e) =>
     !lit ? '' : lit.edges.has(`${e.a}|${e.b}`) ? 'hl' : 'dim';
 
@@ -1031,6 +1035,7 @@
             class="node"
             class:hub={n.hub}
             class:ts-node={n.type === 'tailscale'}
+            class:pg-node={n.type === 'pangolin'}
             class:dim={neighbours && !neighbours.has(id)}
             class:hl={hovered === id}
             class:off={off(id)}
@@ -1052,11 +1057,15 @@
             <span class="ic">{@html NODE_ICONS[n.type] || NODE_ICONS.other}</span>
             <span class="nm">{n.name}</span>
             {#if n.dhcp}<span class="role" title={t('drawer.dhcp')}>DHCP</span>{/if}
+            {#if mesh[id]}<span class="role mesh" class:main={mesh[id] === 'main'} title={t(`drawer.mesh_${mesh[id]}`)}>{t('map.mesh')}</span>{/if}
             {#if n.meta}<span class="meta">{n.meta}</span>{/if}
             <span class="live">{statusText(s)}</span>
             {#if cardTraffic(n, status)}<span class="tfc">{#each trafficParts(cardTraffic(n, status)) as part (part[0])}<span>{part}</span>{/each}</span>{/if}
             {#if s?.tailscale && n.monitor?.type !== 'tailscale' && s.reason !== 'this_host'}
               <span class="vpn"><span class="vdot {s.tailscale.state}"></span>Tailscale · {statusText(s.tailscale)}</span>
+            {/if}
+            {#if s?.pangolin?.state}
+              <span class="vpn pg"><span class="vdot {s.pangolin.state}"></span>Pangolin · {statusText(s.pangolin)}</span>
             {/if}
             {#if pl}
               <span class="pinfo" class:over={pl.over.length > 0}>{t('map.ports_used', { used: pl.used, total: pl.total })}{pl.over.length
@@ -1292,6 +1301,7 @@
   .tfc { font-size: 10px; margin-top: 2px; color: var(--text); display: flex; flex-wrap: wrap; gap: 0 8px; font-variant-numeric: tabular-nums; }
   .tfc span { white-space: nowrap; }
   .vpn { font-size: 10px; margin-top: 2px; color: var(--ts); display: flex; align-items: baseline; gap: 4px; line-height: 1.3; }
+  .vpn.pg { color: var(--pg); }
   .vdot { width: 6px; height: 6px; border-radius: 50%; background: var(--grey); flex: none; transform: translateY(-1px); }
   .vdot.online { background: var(--green); } .vdot.down { background: var(--red); } .vdot.unknown { background: var(--amber); }
   .sdot { position: absolute; right: 9px; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--grey); transition: 0.3s; }
@@ -1366,6 +1376,9 @@
     position: absolute; left: 10px; top: -7px; padding: 0 5px; border: 1px solid var(--accent); border-radius: 7px;
     background: var(--bg); color: var(--accent); font-size: 8.5px; font-weight: 700; line-height: 12px; letter-spacing: 0.04em;
   }
+  /* right of the WAN socket, so a router can be both; filled = the main router of the mesh */
+  .role.mesh { left: auto; right: 14px; border-color: var(--mesh); color: var(--mesh); }
+  .role.mesh.main { background: var(--mesh); color: var(--bg); }
   .node.off > :not(.sdot, .alertmark) { opacity: 0.45; filter: grayscale(1); transition: opacity 0.15s, filter 0.15s; }
   .node.off .sdot { opacity: 0.7; }
   .node.off:hover, .node.off:focus-visible, .node.off.hl { background: var(--panel); border-color: var(--accent); }
@@ -1374,6 +1387,8 @@
   .node.hub { border-color: rgba(74, 168, 255, 0.4); }
   .node.ts-node { border-style: dashed; border-color: rgba(179, 107, 255, 0.55); background: rgba(179, 107, 255, 0.08); }
   .node.ts-node .ic { color: var(--ts); }
+  .node.pg-node { border-style: dashed; border-color: rgba(255, 154, 98, 0.55); background: rgba(255, 154, 98, 0.07); }
+  .node.pg-node .ic { color: var(--pg); }
 
   .edges { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
   /* not `d`: the line would trail behind its cards (and a fiber line's core behind its outline) */
@@ -1383,7 +1398,10 @@
   .core { fill: none; stroke: var(--bg); stroke-width: 2; transition: opacity 0.15s, stroke-width 0.15s; }
   .core.dim { opacity: 0.1; } .core.hl { stroke-width: 2.6; }
   .edge.wifi { stroke: var(--wifi); stroke-dasharray: 7 5; }
+  .edge.mesh { stroke: var(--mesh); stroke-dasharray: 14 4 3 4; stroke-width: 2.8; }
   .edge.internet { stroke: var(--net); stroke-dasharray: 2 5; stroke-width: 3; }
+  .edge.pangolin { stroke: var(--pg); stroke-dasharray: 9 6; opacity: 0.55; }
+  .edge.virtual { stroke: var(--virt); stroke-dasharray: 3 4; stroke-width: 2; }
   .edge.tailscale { stroke: var(--ts); stroke-dasharray: 9 6; opacity: 0.55; }
   .edge.off { opacity: 0.22; }
   .edge.dim { opacity: 0.1; } .edge.hl { opacity: 1; stroke-width: 3.4; } .edge.fiber.hl { stroke-width: 5.6; }
@@ -1406,7 +1424,7 @@
   .jack.off { opacity: 0.5; } .jack.dim { opacity: 0.15; }
   .adot { fill: var(--bg); stroke-width: 1.6; stroke: var(--cable); transition: opacity 0.15s; }
   .adot.fiber { stroke: var(--fiber); }
-  .adot.wifi { stroke: var(--wifi); } .adot.internet { stroke: var(--net); } .adot.tailscale { stroke: var(--ts); }
+  .adot.wifi { stroke: var(--wifi); } .adot.mesh { stroke: var(--mesh); } .adot.internet { stroke: var(--net); } .adot.tailscale { stroke: var(--ts); } .adot.pangolin { stroke: var(--pg); } .adot.virtual { stroke: var(--virt); }
   .adot.off { opacity: 0.35; } .adot.dim { opacity: 0.15; } .adot.hl { stroke: var(--accent); }
   .elabel {
     position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px;

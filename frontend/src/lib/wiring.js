@@ -3,22 +3,25 @@
 // cables (rope.js), App saves the config whole, like a rename.
 
 import { descendants, siteOf } from './editing.js';
-import { linkLook } from './links.js';
+import { canMesh, linkLook } from './links.js';
 import { portPlan } from './sockets.js';
 
 const byId = (nodes, id) => nodes.find((n) => n.id === id);
 const kindOf = (n) => n?.link?.kind || 'cable';
 
+/** Drawn for a service, not a device with sockets: nothing is plugged into it. */
+const isLayer = (n) => n.type === 'tailscale' || n.type === 'pangolin';
+
 /** Can the cable (or Wi-Fi) of this device be taken and led elsewhere? */
-export const canPull = (n) => !!n && n.type !== 'internet' && n.type !== 'tailscale' && kindOf(n) !== 'tailscale';
+export const canPull = (n) => !!n && n.type !== 'internet' && !isLayer(n) && !['tailscale', 'virtual'].includes(kindOf(n));
 
 /** Wi-Fi comes from an access point or a router: only they have an antenna to plug into. */
 export const hasWifi = (n) => n?.type === 'ap' || n?.type === 'router';
 
-/** The devices `id` can be connected to: not itself, not what hangs behind it, not the Tailscale group. */
+/** The devices `id` can be connected to: not itself, not what hangs behind it, not the Tailscale group or Pangolin. */
 export function targetsFor(nodes, id) {
   const behind = descendants(nodes, id);
-  return new Set(nodes.filter((n) => n.type !== 'tailscale' && !behind.has(n.id)).map((n) => n.id));
+  return new Set(nodes.filter((n) => !isLayer(n) && !behind.has(n.id)).map((n) => n.id));
 }
 
 /** The devices that can be plugged into `parent` (a cable pulled from its free port). */
@@ -105,6 +108,7 @@ export function connect(config, id, { parent, socket = null, wifi = false }) {
   const old = byId(nodes, n.parent);
   // what the cable is made of follows the port it was put into; on a card it stays what it was
   let link = without(n.link, 'socket', ...(kind === 'cable' && !socket ? [] : ['medium']), ...(kind === 'wifi' ? ['uplink_socket'] : []),
+    ...(canMesh(n.type, { kind }) ? [] : ['mesh']),
     // link.port names a port of the old parent, unless the device itself is the one read over SNMP
     ...(n.parent !== parent && !(n.snmp && !old?.snmp) ? ['port'] : []));
   link = { ...link, kind, ...(socket ? { socket } : {}), ...(place?.sfp ? { medium: 'fiber' } : {}) };
@@ -176,7 +180,7 @@ export function linkTargets(nodes, links, link, end) {
     if (l.b === other) met.add(l.a);
   }
   met.delete(link[end]); // where it is now: back
-  return new Set(nodes.filter((n) => n.type !== 'tailscale' && !met.has(n.id)).map((n) => n.id));
+  return new Set(nodes.filter((n) => !isLayer(n) && !met.has(n.id)).map((n) => n.id));
 }
 
 /** Lead the `end` of an extra link to device `to`, or remove the link (`to` null). */

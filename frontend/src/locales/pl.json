@@ -25,7 +25,9 @@
     "fiber": "światłowód",
     "wifi": "Wi-Fi",
     "internet": "internet / 5G",
+    "virtual": "działa na nim (VM, kontener)",
     "tailscale": "Tailscale",
+    "pangolin": "Pangolin",
     "measured": "zmierzono {value}",
     "estimate": "≈ {value}",
     "title": "Połączenie z {parent}",
@@ -46,7 +48,9 @@
     "src_truenas": "karta sieciowa NAS (API TrueNAS)",
     "src_iperf3": "iperf3 między serwerem LuNetka a urządzeniem",
     "iperf3_run": "Zmierz przez iperf3",
-    "iperf3_hint": "Uruchamia iperf3 do serwera na tym urządzeniu na kilka sekund w każdą stronę."
+    "iperf3_hint": "Uruchamia iperf3 do serwera na tym urządzeniu na kilka sekund w każdą stronę.",
+    "mesh": "mesh (Wi-Fi)",
+    "mesh_cable": "mesh (kabel)"
   },
   "state": {
     "online": "online",
@@ -63,6 +67,14 @@
     "edit": "Edytuj to urządzenie",
     "edit_login": "Zaloguj się, aby edytować",
     "tailscale_ip": "Adres Tailscale",
+    "pangolin_site": "Site w Pangolinie",
+    "pangolin_published": "Publikowane przez Pangolin",
+    "pangolin_unmatched": "Publikowane, brak pasującego urządzenia",
+    "pangolin_health": {
+      "healthy": "sprawne",
+      "unhealthy": "niesprawne",
+      "unknown": "stan niesprawdzany"
+    },
     "ports_lan": "Porty LAN",
     "ports_usage": "{used} zajętych · {free} wolnych (z {total})",
     "ports_wan": "WAN",
@@ -80,7 +92,9 @@
     "last_reboot": "Ostatni restart",
     "reboot_ran": "wcześniej działało {duration}",
     "mac": "Adres MAC",
-    "mac_private": "adres losowy (prywatny)"
+    "mac_private": "adres losowy (prywatny)",
+    "mesh_node": "Węzeł mesh",
+    "mesh_main": "Główny router sieci mesh"
   },
   "history": {
     "title": "Historia",
@@ -104,11 +118,13 @@
     "tailscale": "Tailscale",
     "home_assistant": "Home Assistant",
     "truenas": "TrueNAS",
-    "unifi": "UniFi"
+    "unifi": "UniFi",
+    "pangolin": "Pangolin"
   },
   "integration": {
     "home_assistant": "Home Assistant",
     "truenas": "TrueNAS",
+    "pangolin": "Pangolin",
     "assistant": "Asystent AI",
     "unifi": "UniFi Controller",
     "snmp": "SNMP"
@@ -133,6 +149,14 @@
     "tailscale_relay": "online · teraz bez bezpośredniej ścieżki (relay {relay})",
     "tailscale_self": "to urządzenie (tu działa LuNetka)",
     "tailscale_stopped": "Tailscale nie jest połączony tam, gdzie działa LuNetka",
+    "pangolin_up": "działa · site’y online: {online} z {total}",
+    "pangolin_no_api": "Pod tym adresem nie ma API Pangolina. Pangolin starszy niż 1.29 wymaga osobnego adresu API zakończonego na /v1",
+    "pangolin_redirect": "Adres przekierowuje gdzie indziej. Podaj ten, pod którym otwiera się panel, z https://",
+    "pangolin_forbidden": "Pangolin odrzucił klucz: sprawdź ID organizacji i czy klucz zezwala na List Sites i List Resources",
+    "pangolin_site_online": "tunel działa",
+    "pangolin_site_offline": "tunel nie działa",
+    "pangolin_site_local": "lokalny site, bez tunelu",
+    "pangolin_site_unknown": "Pangolin nie zna tego site’u",
     "this_host": "to urządzenie (tu działa LuNetka)",
     "via_tailscale": "osiągalne przez Tailscale ({ip})",
     "away_from_site": "nieznany · LuNetka nie jest teraz w sieci {site}",
@@ -268,7 +292,9 @@
     "proposal_no_config": "Brak poprawnej zapisanej konfiguracji do zmiany.",
     "reset_code_invalid": "Kod jest błędny, wygasł lub został już użyty. Utwórz nowy.",
     "request_too_large": "Żądanie jest za duże (najwyżej {max_mb} MB).",
-    "proposal_link_exists": "Między „{a}” a „{b}” jest już połączenie."
+    "proposal_link_exists": "Między „{a}” a „{b}” jest już połączenie.",
+    "mesh_wrong_type": "„{node}”: węzłem mesh może być tylko router lub punkt dostępowy.",
+    "mesh_wrong_link": "„{node}”: węzeł mesh łączy się przez Wi-Fi lub kablem."
   },
   "common": {
     "back": "Wstecz",
@@ -303,7 +329,10 @@
     "speaker": "Głośnik",
     "printer": "Drukarka",
     "appliance": "Sprzęt AGD (pralka, odkurzacz…)",
+    "vm": "Maszyna wirtualna",
+    "container": "Kontener",
     "tailscale": "Tailscale",
+    "pangolin": "Pangolin",
     "other": "Inne"
   },
   "login": {
@@ -352,6 +381,9 @@
     "tn_key": "Klucz API",
     "ha_hint": "Pozwala LuNetka odczytać stan dowolnej encji Home Assistant. Token: Twój profil HA → Bezpieczeństwo → Tokeny dostępu długoterminowego.",
     "tn_hint": "Pozwala LuNetka sprawdzać Twój TrueNAS i pokazywać jego wersję. Klucz API: TrueNAS → Ustawienia → API Keys.",
+    "pg_hint": "Pokazuje, na których urządzeniach działa łącznik Pangolina (Newt), czy ich tunel działa i co jest z nich publikowane. Tylko odczyt. Klucz API: w Pangolinie otwórz organizację → API Keys i zezwól tylko na List Sites i List Resources.",
+    "pg_org": "ID organizacji",
+    "pg_url_hint": "Od wersji Pangolin 1.29 wystarczy adres panelu. W starszej wersji podaj adres jej Integration API, kończący się na /v1.",
     "verify_tls": "Sprawdzaj certyfikat HTTPS (wyłącz dla certyfikatu samopodpisanego)",
     "keep": "zapisano — zostaw puste, aby zachować",
     "snmp_hint": "Community SNMP v2c tylko do odczytu dla zarządzalnych switchy (szybkość i ruch portów). Puste = „public”.",
@@ -545,7 +577,8 @@
       "tailscale": "Pyta Tailscale, czy urządzenie jest online (bezpośrednio lub przez relay).",
       "home_assistant": "Odczytuje stan encji z Home Assistant (dane logowania w Integracjach).",
       "truenas": "Sprawdza API TrueNAS (dane logowania w Integracjach).",
-      "unifi": "Dla sprzętu Ubiquiti (punkty dostępowe, przełączniki i bramy UniFi): pyta urządzenie przez UDP 10001, czym jest, bez hasła. Pokazuje model, firmware i czas działania oraz wykrywa restart."
+      "unifi": "Dla sprzętu Ubiquiti (punkty dostępowe, przełączniki i bramy UniFi): pyta urządzenie przez UDP 10001, czym jest, bez hasła. Pokazuje model, firmware i czas działania oraz wykrywa restart.",
+      "pangolin": "Sprawdza, czy API Pangolina odpowiada, i liczy site’y online (dane logowania w Integracjach)."
     },
     "sites_hint": "Każda lokalizacja to jedno drzewo na mapie. Drzewa „na dole” zajmują pełną szerokość — przydatne dla warstwy Tailscale.",
     "position": "Pozycja",
@@ -560,6 +593,7 @@
     "save_integrations": "Zapisz integracje",
     "clear_ha": "Usuń token Home Assistant",
     "clear_tn": "Usuń klucz TrueNAS",
+    "clear_pg": "Usuń klucz Pangolina",
     "change_password": "Zmień hasło",
     "current_password": "Obecne hasło",
     "new_password": "Nowe hasło",
@@ -572,6 +606,8 @@
     "site_empty": "Nie ma tu jeszcze urządzeń.",
     "tailscale": "Adres Tailscale (opcjonalnie)",
     "tailscale_hint": "Jego IP lub nazwa w Twoim tailnecie. Mapa pokaże wtedy linię Tailscale do niego i jego stan VPN. LuNetka uzupełnia to sama, gdy adres urządzenia jest jego IP Tailscale.",
+    "pangolin": "Site w Pangolinie (opcjonalnie)",
+    "pangolin_hint": "Identyfikator site’u, którego łącznik (Newt) działa na tym urządzeniu. Mapa pokaże wtedy linię od Pangolina i stan tunelu.",
     "entity_required": "Wybierz encję Home Assistant, której stan ma odczytywać LuNetka.",
     "url_required": "Wpisz adres do sprawdzenia, np. http://192.168.1.10:8123.",
     "entity_now": "teraz: {state}",
@@ -649,7 +685,9 @@
       "dynamic_ip": "adres się zmienia",
       "may_leave": "opuszcza sieć"
     },
-    "check_needs_address": "Bez adresu IP urządzenie zostanie tylko narysowane, nie będzie sprawdzane. Podaj adres albo wybierz brak sprawdzania."
+    "check_needs_address": "Bez adresu IP urządzenie zostanie tylko narysowane, nie będzie sprawdzane. Podaj adres albo wybierz brak sprawdzania.",
+    "mesh": "Węzeł mesh",
+    "mesh_hint": "Urządzenie rozszerza Wi-Fi głównego routera nad nim, a to połączenie jest jego łączem szkieletowym (Wi-Fi lub kabel). Nie zaznaczaj przy głównym routerze."
   },
   "discover": {
     "find": "Znajdź urządzenia w sieci",
@@ -826,7 +864,8 @@
     "port_wan": "WAN: {name}",
     "port_wan_free": "WAN: wolny",
     "antenna": "Wi-Fi: {names}",
-    "antenna_free": "Wi-Fi: upuść tu urządzenie, aby połączyć je przez Wi-Fi"
+    "antenna_free": "Wi-Fi: upuść tu urządzenie, aby połączyć je przez Wi-Fi",
+    "mesh": "MESH"
   },
   "wire": {
     "start": "Okablowanie",
@@ -1144,6 +1183,7 @@
       "meta": "Podtytuł",
       "mac": "MAC",
       "tailscale": "Tailscale",
+      "pangolin": "Site w Pangolinie",
       "hub": "Element centralny",
       "snmp": "SNMP",
       "dhcp": "Serwer DHCP",
@@ -1158,7 +1198,8 @@
       "position": "Położenie",
       "width": "Szerokość",
       "dynamic_ip": "Adres się zmienia (DHCP)",
-      "may_leave": "Opuszcza sieć"
+      "may_leave": "Opuszcza sieć",
+      "mesh": "Węzeł mesh"
     }
   },
   "log": {

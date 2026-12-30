@@ -24,9 +24,11 @@ Id = Annotated[str, Field(pattern=ID_PATTERN)]
 LANGUAGES = ("en", "cs", "de", "es", "fr", "it", "hu", "nb", "pl", "fi", "ja", "zh")
 NODE_TYPES = (
     "internet", "modem5g", "router", "switch", "ap", "hub", "nas", "server",
-    "pi", "desktop", "laptop", "phone", "tv", "streamer", "speaker", "printer", "appliance", "tailscale", "other",
+    "pi", "desktop", "laptop", "phone", "tv", "streamer", "speaker", "printer", "appliance", "vm", "container",
+    "tailscale", "pangolin", "other",
 )
-LINK_KINDS = ("cable", "wifi", "internet", "tailscale")
+# "virtual": a virtual machine or a container that runs on its parent; it takes no port there
+LINK_KINDS = ("cable", "wifi", "internet", "virtual", "tailscale")
 # what a cable is made of (`link.medium`); omitted = copper. Not a link kind: a fiber cable takes a
 # port, a speed and a place in the review like any other cable, it only looks different.
 CABLE_MEDIA = ("fiber",)
@@ -35,7 +37,7 @@ PORT_TYPES = ("router", "switch", "ap", "nas")
 # device types that run all the time unless `Node.always_on` says otherwise. The rest is switched
 # off, carried away or sleeps (a PC, a TV, a washing machine), or nothing is known about it
 # ("other"). Mirrored in frontend/src/lib/wizard.js (tests/test_always_on.py compares them).
-ALWAYS_ON_TYPES = ("modem5g", "router", "switch", "ap", "hub", "nas", "server", "pi")
+ALWAYS_ON_TYPES = ("modem5g", "router", "switch", "ap", "hub", "nas", "server", "pi", "vm", "container", "pangolin")
 # device types that usually get a changing address from DHCP, unless `Node.dynamic_ip` says otherwise:
 # LuNetka follows them to a new address by itself (backend/addresses.py). Mirrored in wizard.js.
 DYNAMIC_IP_TYPES = ("phone", "laptop")
@@ -43,6 +45,10 @@ DYNAMIC_IP_TYPES = ("phone", "laptop")
 # no answer = "not in the network", not an outage (backend/absence.py). Mirrored in wizard.js.
 LEAVING_TYPES = ("phone", "laptop")
 MAX_LAN_PORTS = 52
+# a mesh node (`Link.mesh`) is a router or an access point, connected to the rest of the mesh by
+# Wi-Fi or a cable. Mirrored in frontend/src/lib/links.js.
+MESH_TYPES = ("router", "ap")
+MESH_KINDS = ("cable", "wifi")
 
 MAC_PATTERN = r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$"
 
@@ -111,11 +117,17 @@ class UnifiMonitor(_Model):
     timeout: float = Field(default=2, gt=0, le=30)
 
 
+class PangolinMonitor(_Model):
+    """The Pangolin server: its API answers, and how many sites are online (backend/pangolin.py)."""
+    type: Literal["pangolin"]
+
+
 Monitor = Annotated[
-    Union[PingMonitor, HttpMonitor, TailscaleMonitor, HomeAssistantMonitor, TrueNASMonitor, UnifiMonitor],
+    Union[PingMonitor, HttpMonitor, TailscaleMonitor, HomeAssistantMonitor, TrueNASMonitor, UnifiMonitor,
+          PangolinMonitor],
     Field(discriminator="type"),
 ]
-MONITOR_TYPES = ("ping", "http", "tailscale", "home_assistant", "truenas", "unifi")
+MONITOR_TYPES = ("ping", "http", "tailscale", "home_assistant", "truenas", "unifi", "pangolin")
 # checks that talk to an address: the monitor's `target`, else the node's address
 TARGET_MONITORS = ("ping", "tailscale", "unifi")
 
@@ -124,6 +136,9 @@ TARGET_MONITORS = ("ping", "tailscale", "unifi")
 class Link(_Model):
     kind: LinkKind = "cable"
     medium: CableMedium | None = None  # only on a cable; None = copper
+    # this device is a node of a mesh network and the link is its backhaul. Not a link kind: over
+    # Wi-Fi or a cable it stays what it is (ports, speeds, wiring), only its look and role differ.
+    mesh: bool | None = None  # None = no, left out of the config
     label: str | None = None
     # switch port of this link (ifName like "Gi1/0/5", ifDescr, or ifIndex): read
     # over SNMP from the parent if it has `snmp`, else from this node
@@ -134,6 +149,11 @@ class Link(_Model):
     # the same at this node's own end: the socket of *its* `ports` the uplink is in (a switch
     # connected through its SFP port); omitted = a router's WAN, else the lowest free socket
     uplink_socket: int | None = Field(default=None, ge=1, le=MAX_LAN_PORTS)
+
+    @field_validator("mesh")
+    @classmethod
+    def _mesh(cls, v: bool | None) -> bool | None:
+        return v or None  # "no" is not written: older versions refuse the field
 
     @field_validator("socket", "uplink_socket", mode="before")
     @classmethod
@@ -198,6 +218,8 @@ class Node(_Model):
     fields: dict[str, str] = Field(default_factory=dict)  # shown in the detail drawer
     monitor: Monitor | None = None  # omitted = static element
     tailscale: str | None = None    # the device's Tailscale IP or MagicDNS name, if it is in the tailnet
+    # the Pangolin site whose connector (Newt) runs on this device: the site's identifier (`niceId`)
+    pangolin: str | None = Field(default=None, max_length=200)
     snmp: bool = False              # managed switch/router: read port speeds and traffic over SNMP v2c
     iperf3: bool = False            # runs `iperf3 -s`: LuNetka can measure the link to it
     dhcp: bool = False              # hands out the IP addresses of its network (a role to show, not checked)
@@ -386,6 +408,14 @@ def semantic_issues(cfg: Config) -> list[Issue]:
         if ln.medium and ln.kind != "cable":
             issues.append(Issue("medium_not_cable", f"links.{i}.medium",
                                 node=nodes[ln.a].name if ln.a in nodes else ln.a))
+
+    # link.mesh: the backhaul of a mesh router or access point
+    for i, n in enumerate(cfg.nodes):
+        if n.link and n.link.mesh:
+            if n.type not in MESH_TYPES:
+                issues.append(Issue("mesh_wrong_type", f"nodes.{i}.link.mesh", node=n.name))
+            elif n.link.kind not in MESH_KINDS:
+                issues.append(Issue("mesh_wrong_link", f"nodes.{i}.link.mesh", node=n.name))
 
     # pinned sockets: only on a cable into a device with a port count, within its ports,
     # one cable per socket. First the devices' own ends (link.uplink_socket) ...

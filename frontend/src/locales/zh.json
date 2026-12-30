@@ -25,7 +25,9 @@
     "fiber": "光纤",
     "wifi": "Wi-Fi",
     "internet": "互联网 / 5G",
+    "virtual": "在其上运行（VM、容器）",
     "tailscale": "Tailscale",
+    "pangolin": "Pangolin",
     "measured": "实测 {value}",
     "estimate": "≈ {value}",
     "title": "到 {parent} 的连接",
@@ -46,7 +48,9 @@
     "src_truenas": "NAS 网卡（TrueNAS API）",
     "src_iperf3": "LuNetka 与设备之间的 iperf3",
     "iperf3_run": "用 iperf3 测量",
-    "iperf3_hint": "对此设备上的服务器运行 iperf3，每个方向几秒钟。"
+    "iperf3_hint": "对此设备上的服务器运行 iperf3，每个方向几秒钟。",
+    "mesh": "Mesh（Wi-Fi）",
+    "mesh_cable": "Mesh（线缆）"
   },
   "state": {
     "online": "在线",
@@ -63,6 +67,14 @@
     "edit": "编辑此设备",
     "edit_login": "登录后编辑",
     "tailscale_ip": "Tailscale 地址",
+    "pangolin_site": "Pangolin 站点",
+    "pangolin_published": "由 Pangolin 发布",
+    "pangolin_unmatched": "已发布，无匹配设备",
+    "pangolin_health": {
+      "healthy": "正常",
+      "unhealthy": "异常",
+      "unknown": "未检测状态"
+    },
     "ports_lan": "LAN 端口",
     "ports_usage": "已用 {used} · 空闲 {free}（共 {total}）",
     "ports_wan": "WAN",
@@ -80,7 +92,9 @@
     "last_reboot": "上次重启",
     "reboot_ran": "此前已运行 {duration}",
     "mac": "MAC 地址",
-    "mac_private": "随机(私有)地址"
+    "mac_private": "随机(私有)地址",
+    "mesh_node": "Mesh 节点",
+    "mesh_main": "Mesh 主路由器"
   },
   "history": {
     "title": "历史",
@@ -104,11 +118,13 @@
     "tailscale": "Tailscale",
     "home_assistant": "Home Assistant",
     "truenas": "TrueNAS",
-    "unifi": "UniFi"
+    "unifi": "UniFi",
+    "pangolin": "Pangolin"
   },
   "integration": {
     "home_assistant": "Home Assistant",
     "truenas": "TrueNAS",
+    "pangolin": "Pangolin",
     "assistant": "AI 助手",
     "unifi": "UniFi Controller",
     "snmp": "SNMP"
@@ -133,6 +149,14 @@
     "tailscale_relay": "在线 · 当前无直连路径（中继 {relay}）",
     "tailscale_self": "本设备（LuNetka 运行于此）",
     "tailscale_stopped": "运行 LuNetka 的设备上 Tailscale 未连接",
+    "pangolin_up": "运行中 · 在线站点：{online}/{total}",
+    "pangolin_no_api": "此地址没有 Pangolin API。1.29 之前的 Pangolin 需要以 /v1 结尾的单独 API 地址",
+    "pangolin_redirect": "该地址会重定向到别处。请输入打开控制面板时的地址，包含 https://",
+    "pangolin_forbidden": "Pangolin 拒绝了密钥：请检查组织 ID，以及密钥是否允许 List Sites 和 List Resources",
+    "pangolin_site_online": "隧道已连接",
+    "pangolin_site_offline": "隧道已断开",
+    "pangolin_site_local": "本地站点，无隧道",
+    "pangolin_site_unknown": "Pangolin 中没有此站点",
     "this_host": "本设备（LuNetka 运行于此）",
     "via_tailscale": "可通过 Tailscale 访问（{ip}）",
     "away_from_site": "未知 · LuNetka 当前不在 {site} 网络中",
@@ -268,7 +292,9 @@
     "proposal_no_config": "没有可更改的有效已保存配置。",
     "reset_code_invalid": "代码错误、已过期或已被使用。请创建新代码。",
     "request_too_large": "请求过大（最多 {max_mb} MB）。",
-    "proposal_link_exists": "“{a}”和“{b}”之间已有连接。"
+    "proposal_link_exists": "“{a}”和“{b}”之间已有连接。",
+    "mesh_wrong_type": "“{node}”：只有路由器或接入点可以作为 Mesh 节点。",
+    "mesh_wrong_link": "“{node}”：Mesh 节点通过 Wi-Fi 或线缆连接。"
   },
   "common": {
     "back": "返回",
@@ -303,7 +329,10 @@
     "speaker": "音箱",
     "printer": "打印机",
     "appliance": "家用电器（洗衣机、扫地机…）",
+    "vm": "虚拟机",
+    "container": "容器",
     "tailscale": "Tailscale",
+    "pangolin": "Pangolin",
     "other": "其他"
   },
   "login": {
@@ -352,6 +381,9 @@
     "tn_key": "API 密钥",
     "ha_hint": "让 LuNetka 读取任意 Home Assistant 实体的状态。令牌：你的 HA 个人资料 → 安全 → 长期访问令牌。",
     "tn_hint": "让 LuNetka 检测你的 TrueNAS 并显示其版本。API 密钥：TrueNAS → 设置 → API Keys。",
+    "pg_hint": "显示哪些设备运行 Pangolin 连接器 (Newt)、其隧道是否连通，以及从这些设备发布了什么。只读。API 密钥：在 Pangolin 中打开组织 → API Keys，只允许 List Sites 和 List Resources。",
+    "pg_org": "组织 ID",
+    "pg_url_hint": "从 Pangolin 1.29 起，填写控制台地址即可。旧版本请填写其 Integration API 的地址，以 /v1 结尾。",
     "verify_tls": "验证 HTTPS 证书（自签名证书请关闭）",
     "keep": "已保存 — 留空则保持不变",
     "snmp_hint": "可管理交换机的只读 SNMP v2c 团体名（端口速度和流量）。留空即“public”。",
@@ -545,7 +577,8 @@
       "tailscale": "向 Tailscale 查询设备是否在线（直连或经中继）。",
       "home_assistant": "从 Home Assistant 读取实体状态（凭据在“集成”中设置）。",
       "truenas": "检测 TrueNAS API（凭据在“集成”中设置）。",
-      "unifi": "适用于 Ubiquiti 设备（UniFi 接入点、交换机、网关）：通过 UDP 10001 询问设备身份，无需密码。显示型号、固件和运行时间，并能发现重启。"
+      "unifi": "适用于 Ubiquiti 设备（UniFi 接入点、交换机、网关）：通过 UDP 10001 询问设备身份，无需密码。显示型号、固件和运行时间，并能发现重启。",
+      "pangolin": "检测 Pangolin API 是否响应，并统计在线站点（凭据在“集成”中设置）。"
     },
     "sites_hint": "每个地点是地图上的一棵树。“底部”的树占据整个宽度 — 适合用作 Tailscale 层。",
     "position": "位置",
@@ -560,6 +593,7 @@
     "save_integrations": "保存集成",
     "clear_ha": "移除 Home Assistant 令牌",
     "clear_tn": "移除 TrueNAS 密钥",
+    "clear_pg": "移除 Pangolin 密钥",
     "change_password": "修改密码",
     "current_password": "当前密码",
     "new_password": "新密码",
@@ -572,6 +606,8 @@
     "site_empty": "这里还没有设备。",
     "tailscale": "Tailscale 地址（可选）",
     "tailscale_hint": "它在你 tailnet 中的 IP 或名称。地图会显示一条通往它的 Tailscale 连线及其 VPN 状态。当设备地址就是其 Tailscale IP 时，LuNetka 会自动填写。",
+    "pangolin": "Pangolin 站点（可选）",
+    "pangolin_hint": "连接器 (Newt) 在此设备上运行的站点的标识符。地图会显示一条来自 Pangolin 的线和隧道状态。",
     "entity_required": "请选择 LuNetka 要读取状态的 Home Assistant 实体。",
     "url_required": "请输入要检测的地址，例如 http://192.168.1.10:8123。",
     "entity_now": "当前：{state}",
@@ -649,7 +685,9 @@
       "dynamic_ip": "地址会变",
       "may_leave": "会离开网络"
     },
-    "check_needs_address": "没有 IP 地址时设备只会被画出来，不会被检查。请填写地址，或选择不检查。"
+    "check_needs_address": "没有 IP 地址时设备只会被画出来，不会被检查。请填写地址，或选择不检查。",
+    "mesh": "Mesh 节点",
+    "mesh_hint": "该设备扩展其上级主路由器的 Wi-Fi，此连接是它的回程（Wi-Fi 或线缆）。请勿在主路由器上勾选。"
   },
   "discover": {
     "find": "在网络中查找设备",
@@ -826,7 +864,8 @@
     "port_wan": "WAN：{name}",
     "port_wan_free": "WAN：空闲",
     "antenna": "Wi-Fi：{names}",
-    "antenna_free": "Wi-Fi：把设备放到这里，即可通过 Wi-Fi 连接"
+    "antenna_free": "Wi-Fi：把设备放到这里，即可通过 Wi-Fi 连接",
+    "mesh": "MESH"
   },
   "wire": {
     "start": "接线",
@@ -1144,6 +1183,7 @@
       "meta": "副标题",
       "mac": "MAC",
       "tailscale": "Tailscale",
+      "pangolin": "Pangolin 站点",
       "hub": "核心元素",
       "snmp": "SNMP",
       "dhcp": "DHCP 服务器",
@@ -1158,7 +1198,8 @@
       "position": "位置",
       "width": "宽度",
       "dynamic_ip": "地址会变化 (DHCP)",
-      "may_leave": "会离开网络"
+      "may_leave": "会离开网络",
+      "mesh": "Mesh 节点"
     }
   },
   "log": {

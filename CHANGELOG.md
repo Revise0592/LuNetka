@@ -101,7 +101,47 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-29 23:00: Unraid: submitted to Community Applications and auto-approved (this commit)
+## 2026-12-30 11:47: A local log of GitHub traffic; LuNetka confirmed in the Unraid catalog (this commit)
+
+**What.**
+- `tools/traffic_log.py`: reads the traffic of `oskar-stierand/LuNetka` and
+  `oskar-stierand/unraid-templates` with the `gh` CLI (clones and views per day,
+  referrers, popular paths, stars, forks, watchers, open issues) and merges it into
+  four CSV tables in `stats/`. `--dry-run` reads and reports without writing.
+- `.gitignore`: `/stats/`.
+- Roadmap: the Unraid item now says LuNetka is in the catalog.
+
+**Why.** GitHub drops traffic numbers after 14 days and shows them only to the owner.
+The repository became public on 12 December, so the first days after the TrueNAS
+catalog and the website went live would have been lost around 6 January. The user asked
+for the numbers to be kept. Decisions:
+- The tables stay off the public repository. The referrers include private addresses
+  and an internal host name from other people's networks (someone clicked the project
+  link in their own TrueNAS or Home Assistant), which is exactly the kind of data this
+  repository must not hold. `stats/` is inside the project folder so that the backup
+  skill takes it along.
+- Rows are keyed (day and repository; reading day, repository and item), and a newer
+  reading overwrites an older one, because GitHub keeps counting the current day. A
+  second run therefore adds nothing.
+- Plain `gh` and the standard library, so it runs under the system Python 3.9 from a
+  scheduler. A GitHub Actions job was not used: it would need a personal token with
+  admin rights stored as a secret, and somewhere private to keep the output.
+- The schedule itself is not in the repository: a launchd agent on the user's Mac
+  (`com.lunetka.traffic-log`, daily at 12:30) runs the script and logs to
+  `stats/traffic_log.log`.
+
+**Verified.** First run: 28 daily rows (14 days, two repositories), 10 referrers,
+10 paths, 2 totals; second run added 0 rows. One run started through launchd exited
+with 0. The Unraid catalog feed built on 30 December at 05:14 holds LuNetka (host
+network, not privileged, five settings, both categories, the reworded overview).
+pytest, `npm test`, `check:i18n` and the build pass.
+
+**Known limitations.** The Mac must run at least once in 14 days, or days are lost.
+Clone counts are mostly automation (CI, Home Assistant reading the app repository), so
+unique visitors are the useful number. Image pulls from ghcr.io are not logged: the API
+does not offer them. The Unraid install form on a real server has still not been seen.
+
+## 2026-12-29 23:00: Unraid: submitted to Community Applications and auto-approved (`62cf106`)
 
 **What.** Docs only: the roadmap item for Unraid is ticked and
 `deploy/unraid/README.md` records the submission.

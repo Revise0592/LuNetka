@@ -615,9 +615,8 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
       volitelný socket Tailscale); veřejný repozitář
       `oskar-stierand/unraid-templates` plní `tools/unraid_repo_sync.sh`.
       Podáno přes `ca.unraid.net/submit` 29. 12. 2026: Validate a Scan bez
-      výhrad, podání automaticky schváleno. Zbývá ověřit, že se LuNetka
-      objevila v katalogu po jeho dalším sestavení; na skutečném Unraidu
-      šablona neběžela
+      výhrad, podání automaticky schváleno. LuNetka je v katalogu od jeho
+      sestavení 30. 12. 2026 v 5:14; na skutečném Unraidu šablona neběžela
 - [ ] Doplnit na web odkazy na podporu (GitHub Sponsors, Ko-fi, Bitcoin,
       Lightning) v `tools/website/page.html` + `strings/*.json` (12 jazyků)
       a pak `tools/website/build.py` a `check.py`. **Blokuje:** skutečné

@@ -31,3 +31,7 @@ website/download/
 /build/
 macos/.build/
 macos/.swiftpm/
+
+# GitHub traffic tables (tools/traffic_log.py): they hold addresses from
+# other people's networks, so they stay local
+/stats/

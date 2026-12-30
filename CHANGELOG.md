@@ -101,7 +101,40 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-30 11:47: A local log of GitHub traffic; LuNetka confirmed in the Unraid catalog (this commit)
+## 2026-12-30 18:20: Virtual machines and containers (this commit)
+
+**What.**
+- Device types `vm` and `container`, and a link kind `virtual` ("runs on it") with a line of
+  its own. It takes no port of the host and cannot be pulled in the wiring mode.
+- The device form picks this link by itself when a VM or container is put under a NAS, a
+  server, a computer or another VM, and a cable again when it is moved elsewhere. So does
+  the device search.
+- The device search recognizes them by the MAC addresses that hypervisors and Docker make up
+  (`oui.VIRTUAL_MACS`).
+- Review: they do not count towards a single point of failure, their host does. No speed is
+  estimated for the link.
+- The demo has a VM on the NAS; texts in all 12 languages; README; `tests/test_virtual.py`,
+  `frontend/tests/virtual.test.js`.
+
+**Why.** A VM or a container with its own IP address could only be added as a server on a
+cable, which drew a cable that does not exist and took a port of the host. The search was
+wrong about them too: the addresses of KVM and Docker have the bit of a random address, so
+they were found as phones on Wi-Fi. Decisions:
+- A link kind and not a mark on a cable (like `medium: fiber`): nothing that holds for a
+  cable (port, speed, plug) holds here.
+- Both types are always on by default, like a server.
+- The host is not guessed: a MAC address says "virtual", not where it runs.
+
+**Verified.** pytest, `npm test`, `check:i18n` and the build pass. In a browser: the form picks the
+link when the type or the parent changes, saving, the map, the legend and the wiring mode, no
+console errors.
+
+**Known limitations.** Docker 28 and later gives containers fully random addresses, which cannot be
+told from a phone's. A guest that shares the MAC address of its host (ipvlan) is not
+recognized either. Containers are not listed from the host. The texts other than English
+were machine-translated. A config with these types or links is refused by older versions.
+
+## 2026-12-30 11:47: A local log of GitHub traffic; LuNetka confirmed in the Unraid catalog (`3905e78`)
 
 **What.**
 - `tools/traffic_log.py`: reads the traffic of `oskar-stierand/LuNetka` and

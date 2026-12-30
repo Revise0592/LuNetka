@@ -101,7 +101,42 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-30 11:47: A local log of GitHub traffic; LuNetka confirmed in the Unraid catalog (this commit)
+## 2026-12-30 17:46: Mesh networks (this commit)
+
+**What.** A router or access point can be marked as a node of a mesh network
+(`link: {kind: wifi, mesh: true}`, or `kind: cable` for a wired backhaul):
+- Settings and the wizard: the **Mesh node** tick box. The map: a "MESH" badge on the
+  nodes, filled in on the main router, and a dash-dot line for a Wi-Fi backhaul (also in the
+  legend). The drawer: the role.
+- Device search: a mesh node is not taken for the gateway of its network (`same_subnet`, a
+  switch's uplink port), and in a network with a mesh no access point is guessed for a phone.
+- Review: Wi-Fi devices on a node do not make it a single point of failure.
+- Line speeds: a node is not asked over UPnP for an internet line.
+- The wiring mode, the change log and the assistant's proposals know the mark.
+- `tests/test_mesh.py`, `frontend/tests/mesh.test.js`; texts in all 12 languages; README.
+
+**Why.** Two routers of a mesh (the case at hand: a GL.iNet Flint 3 with a Slate 7 as its
+node) could only be drawn as two routers with a cable or Wi-Fi between them, and the second
+one was treated as another gateway. Decisions:
+- `mesh` modifies the link, like `medium: fiber`; it is not a new link kind. The backhaul
+  stays Wi-Fi or a cable, so ports, speeds and the wiring mode work without a change.
+- Only the nodes are marked. The main router is the nearest router or access point above
+  them, so there is no second setting that could disagree.
+- A second router found by a search is not assumed to be a mesh node: it can be the
+  provider's box.
+- No reading of the mesh itself. GL.iNet documents no API for it, and a guess at its admin
+  calls would need the router's password and break with an update.
+- "Not a mesh" is left out of the config, so files without a mesh are written as before.
+
+**Verified.** pytest, `npm test`, `check:i18n` and the build pass. In a browser: a map with a
+Wi-Fi and a wired node, the drawer, the device form and the wiring mode, no console errors.
+On a real network: a Flint 3 with a Slate 7 as its Wi-Fi node.
+
+**Known limitations.** The map does not know which node a phone is on. The texts other than
+English were machine-translated and not read by a native speaker. A config with `mesh: true`
+is refused by older versions. The wizard's new fields were tested only by unit tests.
+
+## 2026-12-30 11:47: A local log of GitHub traffic; LuNetka confirmed in the Unraid catalog (`3905e78`)
 
 **What.**
 - `tools/traffic_log.py`: reads the traffic of `oskar-stierand/LuNetka` and

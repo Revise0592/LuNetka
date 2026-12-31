@@ -102,7 +102,28 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-31 00:12: Version 0.9.21 (this commit, tag `v0.9.21`)
+## 2026-12-31 09:02: Home Assistant app 0.9.21 (this commit)
+
+**What.** `homeassistant/lunetka/`: version 0.9.21 and its changelog; the version list in
+`docs/home-assistant-app.md`. `tools/ha_branch_sync.sh` then publishes it to the
+`home-assistant` branch.
+
+**Why.** As with every release: Home Assistant offers the update as soon as the version
+rises, so it follows only after the image exists. The Mac download follows as its own
+commit once the macOS build passes.
+
+**Verified.** The Release image workflow of `v0.9.21` passed (tests, image). GitHub
+Actions had an incident that night ("Run start delays for Actions runners"): the run
+waited about 40 minutes for a runner, and its last job failed once with HTTP 500 from
+the releases API; rerunning the failed job created the release. The release carries
+`update-docker.json`, `update-truenas.json`, `update-ha.json` and `update-unraid.json`;
+`releases/latest/download/update-docker.json` answers `{"version": "0.9.21"}`, which is
+the first real answer the new version check can get.
+
+**Known limitations.** The update in Home Assistant was not tried yet. The website and
+the Mac app are still 0.9.20 until the macOS build passes.
+
+## 2026-12-31 00:12: Version 0.9.21 (`c2f9a61`, tag `v0.9.21`)
 
 **Why.** The user asked for the release ("vydej verzi 0.9.21"). It is the first version
 whose servers check for a new version, so it is also the first one that can be counted.

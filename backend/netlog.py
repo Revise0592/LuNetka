@@ -30,6 +30,8 @@ Where they come from (each has exactly one source, so nothing is logged twice):
   scan is the baseline and logs nothing).
 * **Summaries** (`weekly_summary`): a weekly summary was made (backend/weekly.py),
   with its id, availability and number of outages.
+* **Updates** (`update_available`): the daily check (backend/updates.py) saw a newer
+  LuNetka than this server; `params`: `version`, `current`. Once per version.
 * **Clients** (`client_new`, `clients_new_many`): a client list (backend/clients.py:
   SNMP, UniFi, Home Assistant) shows a MAC address LuNetka has never seen and that is
   not on the map. `client_entries` decides; the MACs already seen are kept in
@@ -61,7 +63,10 @@ PORT_KINDS = ("ports_opened", "ports_closed")
 SUMMARY_KINDS = ("weekly_summary",)
 # a device the client lists know but LuNetka has never seen (not on the map)
 CLIENT_KINDS = ("client_new", "clients_new_many")
-KINDS = STATE_KINDS + CONFIG_KINDS + PORT_KINDS + SUMMARY_KINDS + CLIENT_KINDS + ADDRESS_KINDS + ABSENCE_KINDS
+# a newer LuNetka is out (backend/updates.py): params version, current; once per version
+UPDATE_KINDS = ("update_available",)
+KINDS = (STATE_KINDS + CONFIG_KINDS + PORT_KINDS + SUMMARY_KINDS + CLIENT_KINDS + ADDRESS_KINDS + ABSENCE_KINDS
+         + UPDATE_KINDS)
 CLIENTS_MAX = 10  # new devices in one read that still get an entry each
 
 

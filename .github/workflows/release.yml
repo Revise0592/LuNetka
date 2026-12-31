@@ -110,7 +110,15 @@ jobs:
           tag="$GITHUB_REF_NAME"
           notes="$RUNNER_TEMP/notes.md"
           # the macOS workflow may have created it already (it attaches the .dmg)
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --verify-tag --title "LuNetka ${tag#v}" --notes-file "$notes" && exit 0
+          if gh release view "$tag" >/dev/null 2>&1 || \
+             ! gh release create "$tag" --verify-tag --title "LuNetka ${tag#v}" --notes-file "$notes"; then
+            gh release edit "$tag" --title "LuNetka ${tag#v}" --notes-file "$notes"
           fi
-          gh release edit "$tag" --title "LuNetka ${tag#v}" --notes-file "$notes"
+      # What the servers' daily version check downloads (backend/updates.py). Last, so a
+      # server is only told about a version whose image and release are there. Not for a
+      # pre-release tag: nobody is offered one.
+      - name: Version files for the update check
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: |
+          python3 tools/update_files.py "$GITHUB_REF_NAME" "$RUNNER_TEMP/update"
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP"/update/update-*.json --clobber

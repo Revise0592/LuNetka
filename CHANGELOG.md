@@ -60,6 +60,7 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 | `backend/auth.py` | Admin password (scrypt), signed session cookie (30 days or a browser session), "log out other browsers", one-time reset codes for a forgotten password (memory only, shown only in the server log and `DATA_DIR/password-reset-code.txt`), login throttling |
 | `backend/assistant.py` | AI assistant (phase 6): read tools + `propose_changes`, the streamed tool loop over the Anthropic API, in-memory conversations; `/api/admin/assistant/chat`, `/api/admin/assistant/proposals/{id}` |
 | `backend/outages.py` | Repeated outages (phase 6): outage episodes and reboots from the change log, the rules (≥3 own outages in 7 days, a time-of-day pattern, devices behind a common parent that stayed up, repeated reboots); merged into the review, the drawer, the change-log badge and the summary; `/api/admin/outages[/{id}]` |
+| `backend/updates.py` | The daily check for a newer release on GitHub (`update-<install>.json`), the `update_available` change log entry and what it sends; state in `<DATA_DIR>/update.json`; `/api/admin/update` |
 | `backend/weekly.py` | Weekly summary (phase 6): facts of a week from the history and the change log, one Claude Haiku 5.5 call that writes the text, alert-channel delivery, `<DATA_DIR>/summaries.json` (last 12), the Monday 7:00 scheduler; `/api/admin/summaries[/{id}[/text]]` |
 | `backend/proposals.py` | AI config change proposals: structured operations applied to a copy of the config, validated by the schema, diff + review warnings, in-memory store per conversation (never writes) |
 | `backend/portscan.py` | Open-port scan of one device from the drawer (asyncio TCP connect, banners, HTTP title/server/realm, TLS certificate, known-app codes); last scan per device in `<DATA_DIR>/ports.json` with new/closed ports |
@@ -83,6 +84,7 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 | `frontend/src/components/discover/*` | LAN scan, client lists, the review grouped by suggested parent (`FoundReview`), Tailscale list (reused by the wizard and Settings) |
 | `frontend/src/lib/*` | API client, i18n, pure helpers (`wizard.js`, `editing.js`, `discover.js`, `tailnet.js`, `flow.js`, `ids.js`, `history.js`, `ports.js`, `sites.js` location cards, `sockets.js` ports on the cards, `links.js` link looks (copper / fiber / …), `route.js` lines around the cards, `wiring.js` + `rope.js` the wiring mode and its hanging cables, `access.js` login / reset-code helpers, `mac.js`, `rename.js`, `proposals.js` AI change cards and draft loading, `zoom.js` map zoom and pan, `netlog.js` change log read/unread, filters, day groups, folding, `summary.js` weekly summary tiles and notes, `devices.js` the device list's groups, deep link and request queue) tested with `node --test` |
 | `website/`, `tools/website/` | The site `lunetka.com` in 12 languages: static pages generated from `page.html` + `strings/<lang>.json` by `build.py`, checked by `check.py` (also in pytest); `shots.mjs` + `demo_server.py` retake the screenshots per language (see `website/README.md`) |
+| `tools/traffic_log.py`, `tools/traffic_report.py` | GitHub traffic and release-file download counters kept in the git-ignored `stats/` (run daily by a launchd agent on the owner's Mac); the report turns them into running servers a day by install kind and version |
 | `tools/release_notes.py` | GitHub release text of a `v*` tag from `CHANGELOG.md` (the version entry's summary + every entry title since the previous tag), used by `release.yml` and `macos.yml` |
 | `macos/` | The macOS app: Swift/AppKit shell (`Sources/LuNetka`: map window, menu-bar extra, backend supervision, data import), `launcher.py` (uvicorn + parent watchdog), `build.sh` (bundled Python 3.12 and iperf3, checks, signing, `.dmg`), icons and en/cs strings |
 | `tests/` | pytest: config, store, pollers, API, auth, admin API, discovery, history, i18n coverage |
@@ -101,7 +103,246 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-30 17:46: Mesh networks (this commit)
+## 2026-12-31 10:15: A lit badge next to the version when an update is out, with how to update (this commit)
+
+**What.**
+- The legend bar: next to "LuNetka 0.9.20" a lit badge "⬆ 0.9.21" when the daily check
+  saw a newer version. Only the logged-in admin gets it (`/api/admin/update`, read when
+  the map opens and once an hour). A click opens `#/settings/update`: the General tab,
+  scrolled to "New versions".
+- That section now says how to update for this install kind (`update.how_docker`,
+  `how_truenas`, `how_homeassistant`, `how_unraid`; the general sentence stays for the
+  rest). For Home Assistant there is a link to its updates page: `/config/updates` out of
+  the sidebar frame, or `my.home-assistant.io/redirect/updates/` from the LAN address.
+- The five new texts in all 12 locales.
+
+**Why.** The user's idea after seeing the version in the bar: an available update should
+light up there and lead to where the update is made. Decisions:
+- The badge leads into Settings, not out of LuNetka: only Home Assistant has an address
+  that can be linked reliably. The TrueNAS and Unraid web UIs run on a host and port
+  LuNetka cannot know (often moved from 80/443), and a link that opens nothing is worse
+  than a sentence that says where to click. Plain Docker has no page at all.
+- For the admin only, as before: the map is public, an update is the admin's business,
+  and the state comes from an admin endpoint.
+- No text on the badge beyond the version: it fits the bar in every language; the whole
+  sentence is its title and accessible name.
+
+**Verified.** `pytest`, `npm test`, `npm run check:i18n`, `npm run build`. In a browser on
+a scratch copy run as a Home Assistant install of 0.9.20 with a prepared "0.9.21 is out"
+state: the badge, the click, the section with the Home Assistant sentence and link.
+
+**Known limitations.** The Home Assistant link itself was not followed (the scratch copy
+has no Home Assistant). The TrueNAS and Unraid sentences name those systems' buttons in
+English, as their UIs show them; they were not checked against a current Unraid.
+
+## 2026-12-31 10:05: A report of running servers and visitors from the traffic tables (`9b032c2`)
+
+**What.** `tools/traffic_report.py` reads `stats/` (written by `tools/traffic_log.py`) and
+prints, for the last 14 days or `--days N`: running servers a day by install kind and by
+version, the repository's visitors a day, stars / forks / watchers / issues, and how many
+referrers came from private networks (the count only, never the addresses).
+
+**Why.** `stats/downloads.csv` holds counters that only grow. To read "how many servers
+run, on which version" from them one has to take the gain per day and subtract the older
+releases' files from the newest one's (see the previous entries on the version check);
+doing that by hand each time invites mistakes. Decisions:
+- A gap between two readings is spread evenly over its days, so a missed day of the
+  scheduler does not show as a spike.
+- A counter that reads lower than before counts as no gain, not a negative one.
+- Text on standard output, no chart and no file: it is read by the owner in a terminal
+  or by an assistant; `stats/` stays the only place with the data.
+- Standard library only and Python 3.9 syntax, like `traffic_log.py`.
+
+**Verified.** `pytest` (4 new tests with made-up numbers: kinds and versions across a
+release day, a gap, broken rows, the whole report from files), `npm test`,
+`npm run check:i18n`, `npm run build`. Run on the real tables under the system Python
+3.9. The first reading of the day after the release: 5 downloads of the 0.9.21 files
+(4 docker, 1 ha), two of which were this project's own test requests.
+
+**Known limitations.** The numbers are approximate, as the script's header says. The
+first day of a release counts everything since it was published. The user's own Home
+Assistant updated to 0.9.21 cleanly (Supervisor and app logs read on 2026-12-31); its
+first version check had not happened yet when this was written. The user's TrueNAS runs
+a Custom App on `:edge` on purpose, which never checks and is not counted.
+
+## 2026-12-31 09:11: The Mac download is 0.9.21 (`d8f3f58`)
+
+**What.** `MAC_DMG` in `tools/website/build.py` points to build 235; the 12 pages are built
+again. With this upload the website also gets the new privacy texts of `a678a05` (the
+daily version check instead of "no telemetry").
+
+**Why.** The last part of release 0.9.21, after the image and the Home Assistant app, as
+agreed. The macOS job was cancelled once because GitHub gave it no runner (the Actions
+incident of that night) and passed after a rerun in the morning.
+
+**Verified.** The `.dmg` is the `lunetka-macos-stable` artifact of the tag's workflow:
+version 0.9.21, build 235, commit `c2f9a61`; its SHA-256 matches `update.json` and
+`hdiutil verify` passes. `check.py` of the website: 12 pages OK. `tools/ha_branch_sync.sh`
+pushed the app to the `home-assistant` branch (`085edba`).
+
+**Known limitations.** The Mac app was not installed or started. The website changes
+when the user uploads it. The update was not tried on a real Home Assistant or TrueNAS,
+and no running 0.9.21 server has been watched doing its version check yet. The Unraid
+template repository is not synced yet (`LUNETKA_INSTALL=unraid`).
+
+## 2026-12-31 09:02: Home Assistant app 0.9.21 (`7ef30b2`)
+
+**What.** `homeassistant/lunetka/`: version 0.9.21 and its changelog; the version list in
+`docs/home-assistant-app.md`. `tools/ha_branch_sync.sh` then publishes it to the
+`home-assistant` branch.
+
+**Why.** As with every release: Home Assistant offers the update as soon as the version
+rises, so it follows only after the image exists. The Mac download follows as its own
+commit once the macOS build passes.
+
+**Verified.** The Release image workflow of `v0.9.21` passed (tests, image). GitHub
+Actions had an incident that night ("Run start delays for Actions runners"): the run
+waited about 40 minutes for a runner, and its last job failed once with HTTP 500 from
+the releases API; rerunning the failed job created the release. The release carries
+`update-docker.json`, `update-truenas.json`, `update-ha.json` and `update-unraid.json`;
+`releases/latest/download/update-docker.json` answers `{"version": "0.9.21"}`, which is
+the first real answer the new version check can get.
+
+**Known limitations.** The update in Home Assistant was not tried yet. The website and
+the Mac app are still 0.9.20 until the macOS build passes.
+
+## 2026-12-31 00:12: Version 0.9.21 (`c2f9a61`, tag `v0.9.21`)
+
+**Why.** The user asked for the release ("vydej verzi 0.9.21"). It is the first version
+whose servers check for a new version, so it is also the first one that can be counted.
+
+**What 0.9.21 contains since 0.9.20**
+- **A daily check for a new version.** Once a day the server asks GitHub whether a newer
+  LuNetka is out and says so in the change log and in Settings → General. Nothing is
+  installed by itself. From the download counts the project learns how many servers run
+  which version and how they were installed; nothing about your network is sent, and
+  the check can be turned off in Settings → General.
+- **The version is visible** on the map (the legend bar) and in Settings.
+- **"Measure connection" opens as a window** over the map instead of pushing the map down.
+- **Unraid.** LuNetka is in Unraid's Community Applications.
+
+**Verified.** pytest, npm test, check:i18n and the build with the new version.
+
+**Known limitations.** The check has not run against GitHub yet: this release is the
+first that carries the `update-*.json` files, and the first one a server can be told
+about is the next. Installs that update to 0.9.21 start checking without being asked;
+the release notes and Settings say what is sent.
+
+## 2026-12-30 23:35: The speed test opens as a window over the map (`19b6d9c`)
+
+**What.** "Measure connection" (`frontend/src/App.svelte`) is now a dialog centred near
+the top over a dimmed map, instead of a block between the header and the legend. The
+× button, Esc and a click beside the window close it; it takes the focus when it opens
+(`role="dialog"`, `aria-modal`).
+
+**Why.** The user's remark before the next release: as a block in the page flow the
+panel pushed the whole map down and looked like a part of the header. It is a short,
+one-off action, so a window over the map fits it. A side panel like the change log was
+not used: the content is four lines and a button.
+
+**Verified.** `pytest`, `npm test`, `npm run check:i18n`, `npm run build`; in a browser
+on a scratch copy: the window over the map, closing with Esc. The measurement itself
+was not run in the new window (its component is unchanged).
+
+## 2026-12-30 23:30: The version is shown in the UI (`1331518`)
+
+**What.**
+- `/api/auth` also returns `version` (`LUNETKA_VERSION`, "dev" from source; one helper
+  `version()` now serves it and `/api/healthz`).
+- The legend bar on the map shows "LuNetka 0.9.20" at its right end, folded or open.
+- *Settings → General*: the version next to the "New versions" heading.
+
+**Why.** The user wanted to see the running version somewhere in the UI; until now only
+`/api/healthz` told it. Decisions:
+- On the map, not only in Settings: the version is what one is asked for first when
+  reporting a problem, and it should not need a login. It is no new disclosure:
+  `/api/healthz` is public and already carries it.
+- In the legend bar rather than the header: the header is measured to fit its buttons
+  on narrow screens (`lib/header.js`), the legend bar has free room at the right.
+- In `/api/auth` rather than a request to `/api/healthz`: the page asks for it at the
+  start anyway, and healthz answers 503 when the poll loop is stuck.
+- No translated string: it is the brand name and a number.
+
+**Verified.** `pytest` 897 passed, `npm test` 296 passed, `npm run check:i18n`,
+`npm run build`. In a browser on a scratch copy with the demo network: the version in
+the folded legend bar and in Settings, next to a simulated "0.9.21 is out" entry in the
+change log.
+
+## 2026-12-30 22:40: A daily check for a new version in the server, which also counts running installs (`a678a05`)
+
+**What.**
+- `backend/updates.py` (new): about an hour after the start and then once a day (both
+  with a random shift) the server downloads `update-<install>.json` from the newest
+  GitHub release (`releases/latest/download/…`), where `<install>` is docker, truenas,
+  ha or unraid. A newer version than its own gives one `update_available` entry in the
+  change log (once per version, remembered in `<DATA_DIR>/update.json`) and a notice in
+  *Settings → General*. A server that is not on the newest version also downloads the
+  same file from the release of its own version and throws the answer away.
+- `Config.update_check` (default on) with a checkbox and an explanation of what is sent
+  in *Settings → General → New versions*; `GET /api/admin/update` gives the state.
+- `tools/update_files.py` writes the four files; the release workflow uploads them to
+  the tag's release as its last step (not for a pre-release tag).
+- `tools/traffic_log.py` also keeps the download counter of every release file in
+  `stats/downloads.csv`.
+- The Unraid template sets `LUNETKA_INSTALL=unraid`.
+- Texts in all 12 locales; README (Updating, Security), the Home Assistant README and
+  the website's privacy section (12 languages) now describe the check.
+
+**Why.** The user wants to know whether anyone actually runs LuNetka and on which
+version. GitHub traffic (the previous entry) only shows visitors of the repository.
+Decisions:
+- **Not an analytics script or a 1px image in the UI** (the user's first idea): they
+  count opened pages, not running servers, need a third-party or own endpoint that sees
+  IP addresses, and contradict "no cloud, no account". A version check is something a
+  self-hosted app is expected to do and gives the user something back.
+- **GitHub release files instead of a file on lunetka.com.** The website's hosting does
+  not hand out access logs (the user checked), so a request there could not be counted.
+  GitHub counts downloads per release file and shows the project nothing else: no
+  addresses, no times. The price is coarse numbers (a counter per file, read once a day
+  by `tools/traffic_log.py`).
+- **How the version is learned without sending it.** The request for the newest
+  release's file counts every checking server by install kind. A server on an older
+  version makes a second request for the file of its own release, so that file's counter
+  grows by the number of servers still on that version. A server on the newest version
+  makes one request only. The second request serves only the count, and the UI, the
+  README and the website say so.
+- **On by default**, also for installs that update to this version: an opt-in count
+  would say nothing. The switch, the exact wording of what is sent and the code are one
+  click away. No install identifier exists, so a server cannot be followed over time.
+- **Never in** the demo, a build that is not a release (`dev`, `edge`, run from source)
+  or the Mac app (its own updater does the job). No request before the wizard has made
+  a config. Every failure is silent.
+- The file's content is trusted only as far as a version number matching
+  `\d+.\d+.\d+`; the link to the release notes is built by the frontend, not taken
+  from the file. LuNetka never installs anything itself.
+- The notice went into the change log (the bell) and Settings rather than a banner on
+  the map: the map is public and read-only, an update is the admin's business.
+- The website no longer says "no telemetry" and "nothing phones home": with the count
+  that would not be true. It now says what is asked, what the project sees and that it
+  can be turned off.
+
+**Verified.** `pytest` 897 passed (13 new in `tests/test_updates.py`, none touches the
+network), `npm test` 296 passed, `npm run check:i18n`, `npm run build`,
+`tools/website/check.py`. In a browser on a scratch copy with the demo network and a
+prepared `update.json`: the checkbox, the explanation and the "0.9.21 is out" notice in
+Settings → General. `tools/traffic_log.py --dry-run` runs.
+
+**Known limitations / not verified.**
+- No real request to GitHub was made: no release carries the files yet. The first
+  release with this code is also the first whose files exist; until then the check
+  gets a 404 and stays silent.
+- The counters are approximate: a server that restarts often checks more than once a
+  day, one behind a firewall is not counted, and on a release day both the old and the
+  new "newest" file are hit.
+- Unraid installs made before this template change have no `LUNETKA_INSTALL=unraid`
+  and count as docker. The template repository still has to be synced
+  (`tools/unraid_repo_sync.sh`).
+- TrueNAS and Home Assistant may offer the new version later than GitHub has it (their
+  catalogs follow the release), so the notice can come before the *Update* button.
+- The releases so far have no files at all (checked with `gh`), so there is no
+  download count of the Mac app's `update.json` to read yet.
+
+## 2026-12-30 17:46: Mesh networks (`8b255bd`)
 
 **What.** A router or access point can be marked as a node of a mesh network
 (`link: {kind: wifi, mesh: true}`, or `kind: cable` for a wired backhaul):

@@ -120,3 +120,12 @@ def test_summary_codes_are_translated():
         assert not reasons - msgs["reason"].keys(), f"{path.name}: {reasons - msgs['reason'].keys()}"
         assert not set(outages.CODES) - msgs["review"]["code"].keys(), path.name
         assert {"weekly_summary", "weekly_summary_manual"} <= msgs["log"]["kind"].keys(), path.name
+
+
+def test_update_notice_is_translated():
+    """The change log entry of backend/updates.py and the texts of Settings → General."""
+    from backend import netlog
+    for path in LOCALES.glob("*.json"):
+        msgs = json.loads(path.read_text())
+        assert set(netlog.UPDATE_KINDS) <= msgs["log"]["kind"].keys(), path.name
+        assert {"check", "hint", "available", "how"} <= msgs["update"].keys(), path.name

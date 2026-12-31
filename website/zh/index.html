@@ -229,7 +229,7 @@
           <h3>Mac 应用 <span class="badge soon">测试版</span></h3>
           <p>一款菜单栏应用：下载 .dmg，把 LuNetka 拖到“应用程序”文件夹，地图就在你的 Mac 上运行了。无需 Docker，无需终端。</p>
           <p>适用于 Apple 芯片（M1 及更新机型），需要 macOS 13 Ventura 或更高版本。</p>
-          <a class="btn primary" href="../download/LuNetka.dmg?b=222" download><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 1.5h1.5v7.19l2.47-2.47 1.06 1.06L8 11.56 3.72 7.28l1.06-1.06 2.47 2.47V1.5zM2 13h12v1.5H2V13z"/></svg>下载 Mac 版（.dmg）</a>
+          <a class="btn primary" href="../download/LuNetka.dmg?b=235" download><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 1.5h1.5v7.19l2.47-2.47 1.06 1.06L8 11.56 3.72 7.28l1.06-1.06 2.47 2.47V1.5zM2 13h12v1.5H2V13z"/></svg>下载 Mac 版（.dmg）</a>
           <p><b>尚未经过 Apple 签名。</b>首次打开时 macOS 会拒绝运行。请打开 系统设置 → 隐私与安全性，向下滚动找到 LuNetka 已被阻止的提示，然后点击<b>仍要打开</b>。只需操作一次。</p>
         </div>
 
@@ -253,10 +253,10 @@
   <section id="privacy">
     <div class="wrap">
       <h2>你的网络只属于你</h2>
-      <p class="intro">LuNetka 是自托管的。没有 LuNetka 云，没有账号，也没有遥测。</p>
+      <p class="intro">LuNetka 是自托管的。没有 LuNetka 云，也没有账号。</p>
       <ul class="safe">
         <li><b>数据留在你手中。</b>地图、配置和历史都是你自己机器上的文件，集中在一个文件夹里，方便备份。</li>
-        <li><b>不会偷偷联网。</b>没有使用统计，没有跟踪。设备厂商信息来自应用内置的数据表。只有 Mac 应用会检查自身的签名更新。</li>
+        <li><b>每天只问一次，而且可以关闭。</b>LuNetka 每天向 GitHub 询问一次是否有新版本。项目只能看到下载次数：有多少台服务器在运行哪个版本，以及它们的安装方式。不会发送任何关于你的网络的信息，也没有跟踪。设备厂商信息来自应用内置的数据表。Mac 应用会检查自身的签名更新。</li>
         <li><b>扫描只在内部进行。</b>LuNetka 只扫描私有地址和 tailnet 地址，使用普通连接，无需 root 权限。</li>
         <li><b>密码和令牌从不离开服务器。</b>它们保存在一个只有 LuNetka 能读取的独立文件中，浏览器只能看到是否已设置。</li>
         <li><b>更改需要管理员密码。</b>对其他人来说地图是只读的。会话和登录都有 CSRF 和暴力破解防护。</li>

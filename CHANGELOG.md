@@ -102,7 +102,27 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-31 09:02: Home Assistant app 0.9.21 (this commit)
+## 2026-12-31 09:11: The Mac download is 0.9.21 (this commit)
+
+**What.** `MAC_DMG` in `tools/website/build.py` points to build 235; the 12 pages are built
+again. With this upload the website also gets the new privacy texts of `a678a05` (the
+daily version check instead of "no telemetry").
+
+**Why.** The last part of release 0.9.21, after the image and the Home Assistant app, as
+agreed. The macOS job was cancelled once because GitHub gave it no runner (the Actions
+incident of that night) and passed after a rerun in the morning.
+
+**Verified.** The `.dmg` is the `lunetka-macos-stable` artifact of the tag's workflow:
+version 0.9.21, build 235, commit `c2f9a61`; its SHA-256 matches `update.json` and
+`hdiutil verify` passes. `check.py` of the website: 12 pages OK. `tools/ha_branch_sync.sh`
+pushed the app to the `home-assistant` branch (`085edba`).
+
+**Known limitations.** The Mac app was not installed or started. The website changes
+when the user uploads it. The update was not tried on a real Home Assistant or TrueNAS,
+and no running 0.9.21 server has been watched doing its version check yet. The Unraid
+template repository is not synced yet (`LUNETKA_INSTALL=unraid`).
+
+## 2026-12-31 09:02: Home Assistant app 0.9.21 (`7ef30b2`)
 
 **What.** `homeassistant/lunetka/`: version 0.9.21 and its changelog; the version list in
 `docs/home-assistant-app.md`. `tools/ha_branch_sync.sh` then publishes it to the

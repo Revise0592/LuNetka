@@ -137,5 +137,7 @@ export const api = {
   summaryText: (id, language) => request('POST', `/api/admin/summaries/${encodeURIComponent(id)}/text`, { language }),
   iperf3: (id) => request('POST', `/api/admin/iperf3/${encodeURIComponent(id)}`),
   importConfig: (yaml, apply = false) => request('POST', '/api/admin/config/import', { yaml, apply }),
+  // what the daily check for a newer version last saw (backend/updates.py)
+  updateState: () => request('GET', '/api/admin/update'),
   exportUrl: 'api/admin/config/export',
 };

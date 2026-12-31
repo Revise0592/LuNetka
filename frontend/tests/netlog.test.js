@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  badge, dayGroups, duration, entryText, filterEntries, foldFlaps, groupOf, latestId, mergeEntries, readSeen,
+  badge, dayGroups, duration, entryText, filterEntries, foldFlaps, groupOf, iconOf, latestId, mergeEntries, readSeen,
   relTime, SEEN_KEY, startSeen, unreadCount, writeSeen,
 } from '../src/lib/netlog.js';
 
@@ -177,4 +177,11 @@ test('an integration that stopped answering, came back, and a missing entity', (
   const gone = entryText({ kind: 'unwatched', node: 'pc', params: { name: 'Plug', reason: 'entity_not_found', entity: 'switch.a' } }, { t });
   assert.equal(gone.params.reason, 'reason.entity_not_found{"entity":"switch.a"}');
   assert.equal(groupOf('integration_down'), 'state');
+});
+
+test('update_available: in the summaries filter, with both versions in the sentence', () => {
+  assert.equal(groupOf('update_available'), 'summary');
+  assert.equal(iconOf('update_available'), '⬆');
+  assert.deepEqual(entryText({ kind: 'update_available', params: { version: '0.9.21', current: '0.9.20' } }),
+    { key: 'log.kind.update_available', params: { version: '0.9.21', current: '0.9.20', name: '' } });
 });

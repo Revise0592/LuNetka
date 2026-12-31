@@ -6,6 +6,16 @@ the owner's login) and merges it into CSV tables in `stats/`, which is in
 .gitignore: the referrers include addresses from other people's networks, so
 the tables must stay off the public repository.
 
+It also keeps the download counter of every file of every release
+(`stats/downloads.csv`). The counters only grow, so the difference between two
+days is what was downloaded in between. For the `update-<install>.json` files
+that is the servers' daily version check (backend/updates.py): every server
+that has the check on downloads the newest release's file once a day, and a
+server on an older version also the file of its own release. So, per day,
+the newest release's files count all checking servers by install kind, and an
+older release's files count the servers still on that version. `update.json`
+is the Mac app's own check, the .dmg files are downloads of the Mac app.
+
 Run it at least once every two weeks; a daily run loses nothing. Days already
 in the tables are overwritten with the newer numbers, because GitHub keeps
 counting the current day.
@@ -66,7 +76,7 @@ def merge(name: str, header: list[str], key_len: int, rows: list[list], dry: boo
 def main() -> int:
     dry = "--dry-run" in sys.argv[1:]
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    daily, referrers, paths, totals = [], [], [], []
+    daily, referrers, paths, totals, downloads = [], [], [], [], []
     for repo in REPOS:
         clones = {c["timestamp"][:10]: c for c in gh(f"repos/{repo}/traffic/clones")["clones"]}
         views = {v["timestamp"][:10]: v for v in gh(f"repos/{repo}/traffic/views")["views"]}
@@ -81,6 +91,10 @@ def main() -> int:
         info = gh(f"repos/{repo}")
         totals.append([today, repo, info["stargazers_count"], info["forks_count"],
                        info["subscribers_count"], info["open_issues_count"]])
+        for release in gh(f"repos/{repo}/releases?per_page=100"):
+            for asset in release.get("assets", []):
+                downloads.append([today, repo, release["tag_name"], asset["name"],
+                                  asset["download_count"]])
 
     added = {
         "daily.csv": merge("daily.csv", ["date", "repo", "clones", "unique_cloners",
@@ -91,6 +105,8 @@ def main() -> int:
                                          "views_14d", "unique_14d"], 3, paths, dry),
         "totals.csv": merge("totals.csv", ["read_on", "repo", "stars", "forks",
                                            "watchers", "open_issues"], 2, totals, dry),
+        "downloads.csv": merge("downloads.csv", ["read_on", "repo", "release", "file",
+                                                 "downloads_total"], 4, downloads, dry),
     }
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     note = " (dry run, nothing written)" if dry else ""

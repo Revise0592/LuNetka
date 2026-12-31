@@ -1261,7 +1261,8 @@
       "address_followed": "{name}：新地址 {from} → {to}",
       "address_found": "{name}：新地址 {from} → {to}。要在地图上更新吗？",
       "address_updated": "{name}：地址已从 {from} 更新为 {to}",
-      "absent_long": "{name}：已有 {duration} 不在网络中。要保留在地图上吗？"
+      "absent_long": "{name}：已有 {duration} 不在网络中。要保留在地图上吗？",
+      "update_available": "LuNetka {version} 已发布（此服务器运行的是 {current}）"
     },
     "repeats": "反复：7 天内 {count} 次",
     "repeats_hint": "此设备反复中断（由规则发现）。打开查看详情。"
@@ -1374,5 +1375,21 @@
     "ap": "无线接入点发出 Wi-Fi 信号，并用网线连接到路由器。大多数路由器内置了一个；单独的接入点可把 Wi-Fi 带到房子的其他地方。",
     "snmp": "SNMP 是一种从网络设备（如可管理的交换机和路由器）读取信息的方式。LuNetka 只用它读取：端口速率、流量以及哪台设备接在哪里。",
     "tailscale": "Tailscale 是一个私有网络（VPN），无论设备在哪里都能把它们连接起来。如果您不使用它，请留空。"
+  },
+  "update": {
+    "title": "新版本",
+    "check": "每天检查一次新版本",
+    "hint": "LuNetka 每天从自己在 GitHub 上的发布中下载一个小文件，以了解最新版本。与任何下载一样，GitHub 会看到你的公网 IP 地址。项目只能从下载次数得知有多少台服务器在运行哪个版本，以及它们的安装方式（Docker、TrueNAS、Home Assistant、Unraid）。不会发送任何关于你的网络的信息，也不会自动安装任何东西。",
+    "available": "LuNetka {version} 已发布。此服务器运行的是 {current}。",
+    "notes": "更新内容",
+    "how": "请按安装时的方式更新：在应用目录中更新，或拉取新镜像。",
+    "up_to_date": "此服务器运行的是最新版本（{current}）。",
+    "by_app": "Mac 应用会自行检查更新。",
+    "not_release": "这不是正式发布的版本（{current}），因此不会检查新版本。",
+    "how_docker": "拉取新镜像并重新启动容器，例如：docker compose pull && docker compose up -d。",
+    "how_truenas": "在 TrueNAS 中打开 Apps，选择 LuNetka 并点击 Update。目录提供新版本的时间可能比 GitHub 稍晚。",
+    "how_homeassistant": "在 Home Assistant 中打开“设置 → 系统 → 更新”，然后更新 LuNetka 应用。",
+    "how_unraid": "在 Unraid 中打开 Docker 标签页，点击 Check for Updates，然后为 LuNetka 应用更新。",
+    "open_ha": "在 Home Assistant 中打开更新"
   }
 }

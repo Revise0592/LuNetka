@@ -1261,7 +1261,8 @@
       "address_followed": "{name}: nueva dirección {from} → {to}",
       "address_found": "{name}: nueva dirección {from} → {to}. ¿Actualizarla en el mapa?",
       "address_updated": "{name}: dirección actualizada de {from} a {to}",
-      "absent_long": "{name}: fuera de la red desde hace {duration}. ¿Mantenerlo en el mapa?"
+      "absent_long": "{name}: fuera de la red desde hace {duration}. ¿Mantenerlo en el mapa?",
+      "update_available": "Ya está disponible LuNetka {version} (este servidor usa la {current})"
     },
     "repeats": "se repite: {count}× en 7 días",
     "repeats_hint": "Caídas repetidas de este dispositivo (halladas por las reglas). Ábralo para ver detalles."
@@ -1374,5 +1375,21 @@
     "ap": "Un punto de acceso emite la Wi-Fi y está conectado al router por cable. La mayoría de los routers llevan uno integrado; uno aparte lleva la Wi-Fi a otra parte de la casa.",
     "snmp": "SNMP es una forma de leer datos de dispositivos de red, como switches gestionables y routers. LuNetka solo lee con él: velocidad de los puertos, tráfico y qué dispositivo está conectado dónde.",
     "tailscale": "Tailscale es una red privada (VPN) que conecta sus dispositivos estén donde estén. Si no la usa, déjelo vacío."
+  },
+  "update": {
+    "title": "Versiones nuevas",
+    "check": "Buscar versiones nuevas una vez al día",
+    "hint": "Una vez al día LuNetka descarga un archivo pequeño de sus versiones publicadas en GitHub para saber cuál es la más reciente. GitHub ve tu dirección IP pública, como en cualquier descarga. Por el número de descargas, el proyecto solo sabe cuántos servidores usan cada versión y cómo se instalaron (Docker, TrueNAS, Home Assistant, Unraid). No se envía nada sobre tu red y nada se instala solo.",
+    "available": "Ya está disponible LuNetka {version}. Este servidor usa la {current}.",
+    "notes": "Novedades",
+    "how": "Actualiza de la misma forma en que lo instalaste: en tu catálogo de aplicaciones o descargando la nueva imagen.",
+    "up_to_date": "Este servidor usa la versión más reciente ({current}).",
+    "by_app": "La aplicación para Mac busca sus propias actualizaciones.",
+    "not_release": "Esta no es una versión publicada ({current}), así que no busca versiones nuevas.",
+    "how_docker": "Descarga la nueva imagen y vuelve a iniciar el contenedor, por ejemplo: docker compose pull && docker compose up -d.",
+    "how_truenas": "En TrueNAS abre Apps, elige LuNetka y pulsa Update. El catálogo puede ofrecer la nueva versión un poco más tarde que GitHub.",
+    "how_homeassistant": "En Home Assistant abre Ajustes → Sistema → Actualizaciones y actualiza la aplicación LuNetka.",
+    "how_unraid": "En Unraid abre la pestaña Docker, pulsa Check for Updates y aplica la actualización de LuNetka.",
+    "open_ha": "Abrir las actualizaciones en Home Assistant"
   }
 }

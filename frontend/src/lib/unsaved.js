@@ -30,6 +30,7 @@ export function countChanges(loaded, draft) {
   let n = listChanges(base.nodes, draft.nodes) + listChanges(base.sites, draft.sites);
   if (!same(links(base), links(draft))) n += 1;
   for (const k of GENERAL) if ((base[k] ?? null) !== (draft[k] ?? null)) n += 1;
+  if ((base.update_check !== false) !== (draft.update_check !== false)) n += 1; // on unless switched off
   if (!same(cleanAlerts(withDefaults(base.alerts), base.nodes || []), cleanAlerts(withDefaults(draft.alerts), draft.nodes || []))) n += 1;
   return n;
 }

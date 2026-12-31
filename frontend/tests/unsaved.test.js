@@ -56,3 +56,11 @@ test('issueTarget: a path into nodes names the device and the field', () => {
   assert.equal(issueTarget('sites.0.name', c), null);
   assert.equal(issueTarget('', c), null);
 });
+
+test('countChanges: the version check counts once, and a config without the key means on', () => {
+  const d = draftOf(base());
+  d.update_check = true; // the checkbox ticked on a config that never had the key
+  assert.equal(countChanges(base(), d), 0);
+  d.update_check = false;
+  assert.equal(countChanges(base(), d), 1);
+});

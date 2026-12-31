@@ -1261,7 +1261,8 @@
       "address_followed": "{name}: új cím, {from} → {to}",
       "address_found": "{name}: új cím, {from} → {to}. Frissíti a térképen?",
       "address_updated": "{name}: cím frissítve, {from} → {to}",
-      "absent_long": "{name}: ennyi ideje nincs a hálózaton: {duration}. Maradjon a térképen?"
+      "absent_long": "{name}: ennyi ideje nincs a hálózaton: {duration}. Maradjon a térképen?",
+      "update_available": "Megjelent a LuNetka {version} (ezen a szerveren a {current} fut)"
     },
     "repeats": "ismétlődik: {count}× 7 nap alatt",
     "repeats_hint": "Ennek az eszköznek ismétlődő kiesései vannak (a szabályok találták). Nyissa meg a részletekért."
@@ -1374,5 +1375,21 @@
     "ap": "A hozzáférési pont Wi-Fi-t sugároz, és kábellel csatlakozik a routerhez. A legtöbb routerben van beépített; a különálló a ház egy másik részébe viszi el a Wi-Fi-t.",
     "snmp": "Az SNMP hálózati eszközök, például menedzselhető switchek és routerek adatainak kiolvasására szolgál. A LuNetka csak olvas vele: a portok sebességét, a forgalmat és azt, hogy melyik eszköz hová csatlakozik.",
     "tailscale": "A Tailscale egy privát hálózat (VPN), amely összeköti az eszközeit, bárhol is legyenek. Ha nem használja, hagyja üresen."
+  },
+  "update": {
+    "title": "Új verziók",
+    "check": "Új verziók keresése naponta egyszer",
+    "hint": "A LuNetka naponta egyszer letölt egy kis fájlt a saját GitHub-kiadásaiból, és ebből látja, melyik a legújabb verzió. A GitHub közben látja a nyilvános IP-címét, mint bármely letöltésnél. A letöltések számából a projekt csak annyit tud meg, hány szerver melyik verziót futtatja, és hogyan telepítették (Docker, TrueNAS, Home Assistant, Unraid). A hálózatáról semmi nem kerül elküldésre, és semmi sem települ magától.",
+    "available": "Megjelent a LuNetka {version}. Ezen a szerveren a {current} fut.",
+    "notes": "Újdonságok",
+    "how": "Frissítsen ugyanúgy, ahogyan telepítette: az alkalmazáskatalógusban vagy az új image letöltésével.",
+    "up_to_date": "Ezen a szerveren a legújabb verzió fut ({current}).",
+    "by_app": "A Mac-alkalmazás maga keresi a saját frissítéseit.",
+    "not_release": "Ez nem kiadott verzió ({current}), ezért nem keres újabbat.",
+    "how_docker": "Töltse le az új image-et, és indítsa újra a konténert, például: docker compose pull && docker compose up -d.",
+    "how_truenas": "A TrueNAS-ban nyissa meg az Apps oldalt, válassza a LuNetka alkalmazást, és nyomja meg az Update gombot. A katalógus az új verziót kicsit később kínálhatja fel, mint a GitHub.",
+    "how_homeassistant": "A Home Assistantban nyissa meg a Beállítások → Rendszer → Frissítések oldalt, és frissítse a LuNetka alkalmazást.",
+    "how_unraid": "Az Unraidban nyissa meg a Docker lapot, nyomja meg a Check for Updates gombot, és telepítse a LuNetka frissítését.",
+    "open_ha": "Frissítések megnyitása a Home Assistantban"
   }
 }

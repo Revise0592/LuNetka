@@ -4,8 +4,9 @@
   import { legendLooks } from '../lib/links.js';
 
   const STATES = ['online', 'down', 'unknown', 'absent', 'static'];
-  // pangolin: the map has a Pangolin layer
-  let { refresh = 30, pangolin = false } = $props();
+  /** newer: the newer version that is out ('' = none, or the visitor is not the admin);
+      pangolin: the map has a Pangolin layer */
+  let { refresh = 30, version = '', newer = '', pangolin = false } = $props();
   const looks = $derived(legendLooks(pangolin));
 
   // Folds into one line and back. The choice is kept per browser; until one is made
@@ -52,6 +53,10 @@
       <span class="hint">{t('app.footer', { seconds: refresh })}</span>
     </div>
   {/if}
+  <!-- always there, folded or not: which LuNetka this is -->
+  {#if version}<span class="ver">LuNetka {version}{#if newer}
+    <a class="up" href="#/settings/update" title={t('update.available', { version: newer, current: version })}
+      aria-label={t('update.available', { version: newer, current: version })}><span class="dot"></span>⬆ {newer}</a>{/if}</span>{/if}
 </div>
 
 <style>
@@ -82,6 +87,14 @@
   .lg { display: inline-flex; align-items: center; gap: 6px; }
   /* how the map works: pushed to the right end, wraps under the legend on narrow screens */
   .hint { margin-left: auto; font-size: 11.5px; opacity: .85; }
+  .ver { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+    font-size: 11.5px; color: color-mix(in srgb, var(--muted) 75%, transparent); }
+  /* a newer version is out: lit, and a click leads to where the update is described */
+  .up { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px; font-weight: 600;
+    color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent); text-decoration: none; }
+  .up:hover, .up:focus-visible { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+  .up .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
   .sep { width: 1px; height: 14px; background: var(--line); flex: none; }
   .ln { width: 26px; height: 0; border-top: 2.5px solid; display: inline-block; flex: none; }
   .ln.cable { border-color: var(--cable); }

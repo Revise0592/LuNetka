@@ -1261,7 +1261,8 @@
       "address_followed": "{name}: nová adresa {from} → {to}",
       "address_found": "{name}: nová adresa {from} → {to}. Aktualizovat na mapě?",
       "address_updated": "{name}: adresa aktualizována z {from} na {to}",
-      "absent_long": "{name}: mimo síť už {duration}. Ponechat na mapě?"
+      "absent_long": "{name}: mimo síť už {duration}. Ponechat na mapě?",
+      "update_available": "Vyšla LuNetka {version} (na tomto serveru běží {current})"
     },
     "repeats": "opakuje se: {count}× za 7 dní",
     "repeats_hint": "Opakované výpadky tohoto zařízení (našla je pravidla). Otevřete ho pro podrobnosti."
@@ -1374,5 +1375,21 @@
     "ap": "Přístupový bod vysílá Wi-Fi a s routerem je spojený kabelem. Většina routerů ho má v sobě; samostatný přivádí Wi-Fi do další části domu.",
     "snmp": "SNMP je způsob, jak číst údaje ze síťových zařízení, třeba ze spravovaných switchů a routerů. LuNetka jím jen čte: rychlosti portů, provoz a to, které zařízení je kde zapojené.",
     "tailscale": "Tailscale je soukromá síť (VPN), která propojuje vaše zařízení, ať jsou kdekoli. Pokud ji nepoužíváte, nechte to prázdné."
+  },
+  "update": {
+    "title": "Nové verze",
+    "check": "Jednou denně zjišťovat, jestli vyšla nová verze",
+    "hint": "LuNetka si jednou denně stáhne malý soubor ze svých vydání na GitHubu a zjistí z něj, která verze je nejnovější. GitHub přitom vidí vaši veřejnou IP adresu, jako při každém stahování. Z počtů stažení se projekt dozví jen to, kolik serverů běží na které verzi a jak byly nainstalovány (Docker, TrueNAS, Home Assistant, Unraid). O vaší síti se neposílá nic a nic se neinstaluje samo.",
+    "available": "Vyšla LuNetka {version}. Na tomto serveru běží {current}.",
+    "notes": "Co je nového",
+    "how": "Aktualizujte stejnou cestou, jakou jste instalovali: v katalogu aplikací, nebo stažením nového obrazu.",
+    "up_to_date": "Na tomto serveru běží nejnovější verze ({current}).",
+    "by_app": "Aplikace pro Mac si své aktualizace hledá sama.",
+    "not_release": "Toto není vydaná verze ({current}), proto se nové verze nehledají.",
+    "how_docker": "Stáhněte nový obraz a spusťte kontejner znovu, například: docker compose pull && docker compose up -d.",
+    "how_truenas": "V TrueNAS otevřete Apps, vyberte LuNetka a stiskněte Update. Katalog může novou verzi nabídnout o něco později než GitHub.",
+    "how_homeassistant": "V Home Assistantu otevřete Nastavení → Systém → Aktualizace a aktualizujte aplikaci LuNetka.",
+    "how_unraid": "V Unraidu otevřete kartu Docker, stiskněte Check for Updates a u aplikace LuNetka potvrďte aktualizaci.",
+    "open_ha": "Otevřít aktualizace v Home Assistantu"
   }
 }

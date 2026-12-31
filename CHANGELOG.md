@@ -84,6 +84,7 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 | `frontend/src/components/discover/*` | LAN scan, client lists, the review grouped by suggested parent (`FoundReview`), Tailscale list (reused by the wizard and Settings) |
 | `frontend/src/lib/*` | API client, i18n, pure helpers (`wizard.js`, `editing.js`, `discover.js`, `tailnet.js`, `flow.js`, `ids.js`, `history.js`, `ports.js`, `sites.js` location cards, `sockets.js` ports on the cards, `links.js` link looks (copper / fiber / …), `route.js` lines around the cards, `wiring.js` + `rope.js` the wiring mode and its hanging cables, `access.js` login / reset-code helpers, `mac.js`, `rename.js`, `proposals.js` AI change cards and draft loading, `zoom.js` map zoom and pan, `netlog.js` change log read/unread, filters, day groups, folding, `summary.js` weekly summary tiles and notes, `devices.js` the device list's groups, deep link and request queue) tested with `node --test` |
 | `website/`, `tools/website/` | The site `lunetka.com` in 12 languages: static pages generated from `page.html` + `strings/<lang>.json` by `build.py`, checked by `check.py` (also in pytest); `shots.mjs` + `demo_server.py` retake the screenshots per language (see `website/README.md`) |
+| `tools/traffic_log.py`, `tools/traffic_report.py` | GitHub traffic and release-file download counters kept in the git-ignored `stats/` (run daily by a launchd agent on the owner's Mac); the report turns them into running servers a day by install kind and version |
 | `tools/release_notes.py` | GitHub release text of a `v*` tag from `CHANGELOG.md` (the version entry's summary + every entry title since the previous tag), used by `release.yml` and `macos.yml` |
 | `macos/` | The macOS app: Swift/AppKit shell (`Sources/LuNetka`: map window, menu-bar extra, backend supervision, data import), `launcher.py` (uvicorn + parent watchdog), `build.sh` (bundled Python 3.12 and iperf3, checks, signing, `.dmg`), icons and en/cs strings |
 | `tests/` | pytest: config, store, pollers, API, auth, admin API, discovery, history, i18n coverage |
@@ -102,7 +103,37 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-31 09:11: The Mac download is 0.9.21 (this commit)
+## 2026-12-31 10:05: A report of running servers and visitors from the traffic tables (this commit)
+
+**What.** `tools/traffic_report.py` reads `stats/` (written by `tools/traffic_log.py`) and
+prints, for the last 14 days or `--days N`: running servers a day by install kind and by
+version, the repository's visitors a day, stars / forks / watchers / issues, and how many
+referrers came from private networks (the count only, never the addresses).
+
+**Why.** `stats/downloads.csv` holds counters that only grow. To read "how many servers
+run, on which version" from them one has to take the gain per day and subtract the older
+releases' files from the newest one's (see the previous entries on the version check);
+doing that by hand each time invites mistakes. Decisions:
+- A gap between two readings is spread evenly over its days, so a missed day of the
+  scheduler does not show as a spike.
+- A counter that reads lower than before counts as no gain, not a negative one.
+- Text on standard output, no chart and no file: it is read by the owner in a terminal
+  or by an assistant; `stats/` stays the only place with the data.
+- Standard library only and Python 3.9 syntax, like `traffic_log.py`.
+
+**Verified.** `pytest` (4 new tests with made-up numbers: kinds and versions across a
+release day, a gap, broken rows, the whole report from files), `npm test`,
+`npm run check:i18n`, `npm run build`. Run on the real tables under the system Python
+3.9. The first reading of the day after the release: 5 downloads of the 0.9.21 files
+(4 docker, 1 ha), two of which were this project's own test requests.
+
+**Known limitations.** The numbers are approximate, as the script's header says. The
+first day of a release counts everything since it was published. The user's own Home
+Assistant updated to 0.9.21 cleanly (Supervisor and app logs read on 2026-12-31); its
+first version check had not happened yet when this was written. The user's TrueNAS runs
+a Custom App on `:edge` on purpose, which never checks and is not counted.
+
+## 2026-12-31 09:11: The Mac download is 0.9.21 (`d8f3f58`)
 
 **What.** `MAC_DMG` in `tools/website/build.py` points to build 235; the 12 pages are built
 again. With this upload the website also gets the new privacy texts of `a678a05` (the

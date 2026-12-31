@@ -71,6 +71,7 @@
   let channels = $state({ ntfy: { url: '', token: '' }, telegram: { bot_token: '', chat_id: '' }, webhook: { url: '' } });
   let ai = $state({ enabled: false, model: 'claude-haiku-5-5', key: '' });
   let mx = $state({ enabled: false, token: '' });
+  const UPDATE_HOW = ['docker', 'truenas', 'homeassistant', 'unraid']; // installs with their own instructions
   let update = $state(null); // {supported, enabled, current, latest, newer, checked_at} of the version check
   let mxShown = $state(''); // the metrics token just saved, shown once to copy
   let secretBase = $state(''); // the forms as they were filled from the saved values
@@ -227,6 +228,10 @@
       addSite();
     } else if (kind === 'alerts') { // the wizard's last step: "tell me when something goes down"
       tab = 'alerts';
+    } else if (kind === 'update') { // the badge next to the version on the map
+      tab = 'general';
+      await tick();
+      document.getElementById('update-section')?.scrollIntoView({ block: 'center' });
     } else if (kind === 'assistant') { // "set the assistant up" in the assistant's panel
       tab = 'assistant';
     }
@@ -800,7 +805,7 @@
           <small>{t('settings.absent_days_hint')}</small></label>
       </div>
 
-      <h3>{t('update.title')}{#if update?.current}<small class="ver"> · LuNetka {update.current}</small>{/if}</h3>
+      <h3 id="update-section">{t('update.title')}{#if update?.current}<small class="ver"> · LuNetka {update.current}</small>{/if}</h3>
       {#if update && !update.supported}
         <p class="hint">{t(update.install === 'macos' ? 'update.by_app' : 'update.not_release', { current: update.current })}</p>
       {:else}
@@ -810,7 +815,13 @@
         {#if update?.newer}
           <p class="box" role="status">⬆ {t('update.available', { version: update.latest, current: update.current })}
             <a href={`https://github.com/oskar-stierand/LuNetka/releases/tag/v${encodeURIComponent(update.latest)}`}
-              target="_blank" rel="noopener noreferrer">{t('update.notes')}</a><br />{t('update.how')}</p>
+              target="_blank" rel="noopener noreferrer">{t('update.notes')}</a><br />
+            {t(UPDATE_HOW.includes(update.install) ? `update.how_${update.install}` : 'update.how')}
+            {#if update.install === 'homeassistant'}
+              <!-- in the sidebar panel the link leaves the frame; from the LAN address only Home Assistant's own redirect knows where it runs -->
+              <a href={viaHa ? '/config/updates' : 'https://my.home-assistant.io/redirect/updates/'}
+                target={viaHa ? '_top' : '_blank'} rel="noopener noreferrer">{t('update.open_ha')}</a>
+            {/if}</p>
         {:else if update?.enabled && update.latest}
           <p class="hint">✓ {t('update.up_to_date', { current: update.current })}</p>
         {/if}

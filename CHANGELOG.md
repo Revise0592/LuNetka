@@ -103,7 +103,39 @@ ready, with no YAML editing. Everything can then be changed in Settings.
 - Commits and pushes happen only when the user asks for them.
 
 
-## 2026-12-31 10:05: A report of running servers and visitors from the traffic tables (this commit)
+## 2026-12-31 10:15: A lit badge next to the version when an update is out, with how to update (this commit)
+
+**What.**
+- The legend bar: next to "LuNetka 0.9.20" a lit badge "⬆ 0.9.21" when the daily check
+  saw a newer version. Only the logged-in admin gets it (`/api/admin/update`, read when
+  the map opens and once an hour). A click opens `#/settings/update`: the General tab,
+  scrolled to "New versions".
+- That section now says how to update for this install kind (`update.how_docker`,
+  `how_truenas`, `how_homeassistant`, `how_unraid`; the general sentence stays for the
+  rest). For Home Assistant there is a link to its updates page: `/config/updates` out of
+  the sidebar frame, or `my.home-assistant.io/redirect/updates/` from the LAN address.
+- The five new texts in all 12 locales.
+
+**Why.** The user's idea after seeing the version in the bar: an available update should
+light up there and lead to where the update is made. Decisions:
+- The badge leads into Settings, not out of LuNetka: only Home Assistant has an address
+  that can be linked reliably. The TrueNAS and Unraid web UIs run on a host and port
+  LuNetka cannot know (often moved from 80/443), and a link that opens nothing is worse
+  than a sentence that says where to click. Plain Docker has no page at all.
+- For the admin only, as before: the map is public, an update is the admin's business,
+  and the state comes from an admin endpoint.
+- No text on the badge beyond the version: it fits the bar in every language; the whole
+  sentence is its title and accessible name.
+
+**Verified.** `pytest`, `npm test`, `npm run check:i18n`, `npm run build`. In a browser on
+a scratch copy run as a Home Assistant install of 0.9.20 with a prepared "0.9.21 is out"
+state: the badge, the click, the section with the Home Assistant sentence and link.
+
+**Known limitations.** The Home Assistant link itself was not followed (the scratch copy
+has no Home Assistant). The TrueNAS and Unraid sentences name those systems' buttons in
+English, as their UIs show them; they were not checked against a current Unraid.
+
+## 2026-12-31 10:05: A report of running servers and visitors from the traffic tables (`9b032c2`)
 
 **What.** `tools/traffic_report.py` reads `stats/` (written by `tools/traffic_log.py`) and
 prints, for the last 14 days or `--days N`: running servers a day by install kind and by

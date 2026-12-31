@@ -1357,6 +1357,11 @@
     "how": "Aktualizujte stejnou cestou, jakou jste instalovali: v katalogu aplikací, nebo stažením nového obrazu.",
     "up_to_date": "Na tomto serveru běží nejnovější verze ({current}).",
     "by_app": "Aplikace pro Mac si své aktualizace hledá sama.",
-    "not_release": "Toto není vydaná verze ({current}), proto se nové verze nehledají."
+    "not_release": "Toto není vydaná verze ({current}), proto se nové verze nehledají.",
+    "how_docker": "Stáhněte nový obraz a spusťte kontejner znovu, například: docker compose pull && docker compose up -d.",
+    "how_truenas": "V TrueNAS otevřete Apps, vyberte LuNetka a stiskněte Update. Katalog může novou verzi nabídnout o něco později než GitHub.",
+    "how_homeassistant": "V Home Assistantu otevřete Nastavení → Systém → Aktualizace a aktualizujte aplikaci LuNetka.",
+    "how_unraid": "V Unraidu otevřete kartu Docker, stiskněte Check for Updates a u aplikace LuNetka potvrďte aktualizaci.",
+    "open_ha": "Otevřít aktualizace v Home Assistantu"
   }
 }

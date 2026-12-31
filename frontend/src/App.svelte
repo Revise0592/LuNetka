@@ -385,8 +385,9 @@
   // proposal/<id> load an AI change proposal as unsaved changes (the AI panel's "Open in Settings")
   // assistant the AI assistant tab (the AI panel's setup notice)
   // alerts the Alerts tab (the wizard's last step)
+  // update the "New versions" section of the General tab (the badge next to the version)
   const intent = $derived.by(() => {
-    const m = route.match(/^#\/settings\/(device|add|find|scan|clients|site|newsite|proposal|assistant|alerts)(?:\/(.+))?$/);
+    const m = route.match(/^#\/settings\/(device|add|find|scan|clients|site|newsite|proposal|assistant|alerts|update)(?:\/(.+))?$/);
     return m ? { kind: m[1], id: m[2] ? decodeURIComponent(m[2]) : null } : null;
   });
   const settingsLink = (kind, id) => `#/settings/${kind}${id ? `/${encodeURIComponent(id)}` : ''}`;
@@ -485,6 +486,18 @@
       live = false;
     }
   }
+
+  // A newer LuNetka is out (backend/updates.py): the admin sees a badge next to the version
+  // in the legend bar. Asked when the map opens and then once an hour; the server itself
+  // checks once a day, this only reads what it saw.
+  let update = $state(null);
+  $effect(() => {
+    if (screen !== 'ready' || !can.admin) { update = null; return; }
+    const read = () => api.updateState().then((u) => (update = u)).catch(() => {});
+    read();
+    const timer = setInterval(read, 3600 * 1000);
+    return () => clearInterval(timer);
+  });
 
   // Logged-in users get a hint on the map when devices could join the Tailscale layer
   let tsPending = $state(0);
@@ -649,7 +662,7 @@
       </div>
     </div>
   {/if}
-  <Legend {refresh} version={auth?.version} />
+  <Legend {refresh} version={auth?.version} newer={update?.newer ? update.latest : ''} />
   {#if aiMode && hover && left === null}
     <!-- the strip at the left edge that lets the chat peek out (lib/peek.js) -->
     <div class="peekedge" aria-hidden="true"

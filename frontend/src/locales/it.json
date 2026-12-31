@@ -1357,6 +1357,11 @@
     "how": "Aggiorna nello stesso modo in cui hai installato: dal catalogo delle app o scaricando la nuova immagine.",
     "up_to_date": "Questo server usa la versione più recente ({current}).",
     "by_app": "L’app per Mac cerca da sola i propri aggiornamenti.",
-    "not_release": "Questa non è una versione pubblicata ({current}), quindi non cerca versioni nuove."
+    "not_release": "Questa non è una versione pubblicata ({current}), quindi non cerca versioni nuove.",
+    "how_docker": "Scarica la nuova immagine e riavvia il container, per esempio: docker compose pull && docker compose up -d.",
+    "how_truenas": "In TrueNAS apri Apps, scegli LuNetka e premi Update. Il catalogo può offrire la nuova versione un po’ più tardi di GitHub.",
+    "how_homeassistant": "In Home Assistant apri Impostazioni → Sistema → Aggiornamenti e aggiorna l’app LuNetka.",
+    "how_unraid": "In Unraid apri la scheda Docker, premi Check for Updates e applica l’aggiornamento di LuNetka.",
+    "open_ha": "Apri gli aggiornamenti in Home Assistant"
   }
 }

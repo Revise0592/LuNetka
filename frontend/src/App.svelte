@@ -41,6 +41,15 @@
   let selected = $state(null);
   let me = $state(null); // /api/speedtest/whoami: which device this browser is
   let speedOpen = $state(false);
+  let stPanel = $state(null);
+  // the speed test window: Esc closes it, and it takes the focus when it opens
+  $effect(() => {
+    if (!speedOpen || !stPanel) return;
+    stPanel.focus();
+    const esc = (e) => { if (e.key === 'Escape') speedOpen = false; };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  });
   // The left slot holds one panel at a time: the AI assistant or the network review
   // (they replace each other, like tabs of one side panel). On a desktop it can be
   // open together with the device drawer on the right; on a phone only one panel shows.
@@ -376,8 +385,9 @@
   // proposal/<id> load an AI change proposal as unsaved changes (the AI panel's "Open in Settings")
   // assistant the AI assistant tab (the AI panel's setup notice)
   // alerts the Alerts tab (the wizard's last step)
+  // update the "New versions" section of the General tab (the badge next to the version)
   const intent = $derived.by(() => {
-    const m = route.match(/^#\/settings\/(device|add|find|scan|clients|site|newsite|proposal|assistant|alerts)(?:\/(.+))?$/);
+    const m = route.match(/^#\/settings\/(device|add|find|scan|clients|site|newsite|proposal|assistant|alerts|update)(?:\/(.+))?$/);
     return m ? { kind: m[1], id: m[2] ? decodeURIComponent(m[2]) : null } : null;
   });
   const settingsLink = (kind, id) => `#/settings/${kind}${id ? `/${encodeURIComponent(id)}` : ''}`;
@@ -476,6 +486,18 @@
       live = false;
     }
   }
+
+  // A newer LuNetka is out (backend/updates.py): the admin sees a badge next to the version
+  // in the legend bar. Asked when the map opens and then once an hour; the server itself
+  // checks once a day, this only reads what it saw.
+  let update = $state(null);
+  $effect(() => {
+    if (screen !== 'ready' || !can.admin) { update = null; return; }
+    const read = () => api.updateState().then((u) => (update = u)).catch(() => {});
+    read();
+    const timer = setInterval(read, 3600 * 1000);
+    return () => clearInterval(timer);
+  });
 
   // Logged-in users get a hint on the map when devices could join the Tailscale layer
   let tsPending = $state(0);
@@ -627,17 +649,20 @@
       <button class="hbtn" type="button" onclick={() => go('#/settings')}>{t('map.ts_review')}</button></div>
   {/if}
   {#if speedOpen && can.speedtest}
-    <div class="stpanel">
-      <button class="close" type="button" onclick={() => (speedOpen = false)} aria-label={t('drawer.close')}>×</button>
-      <h3>{t('speedtest.title')}</h3>
-      <p class="who">{#if me?.panel}{t('speedtest.panel')}
-          {#if me.direct_port}<a href={directUrl(me.direct_port)} target="_blank" rel="noopener">{t('speedtest.panel_open')}</a>{/if}
-        {:else}{me?.local ? t('speedtest.local') : me?.node ? t('speedtest.this_device', { name: nameOf(me.node) })
-          : t('speedtest.no_node')}{/if}</p>
-      <SpeedTest {nameOf} ondone={loadStatus} />
+    <!-- a window over the map (a click beside it or Esc closes it), not a block that pushes the map down -->
+    <div class="stback" role="presentation" onpointerdown={(e) => { if (e.target === e.currentTarget) speedOpen = false; }}>
+      <div class="stpanel" role="dialog" aria-modal="true" aria-labelledby="st-title" tabindex="-1" bind:this={stPanel}>
+        <button class="close" type="button" onclick={() => (speedOpen = false)} aria-label={t('drawer.close')}>×</button>
+        <h3 id="st-title">{t('speedtest.title')}</h3>
+        <p class="who">{#if me?.panel}{t('speedtest.panel')}
+            {#if me.direct_port}<a href={directUrl(me.direct_port)} target="_blank" rel="noopener">{t('speedtest.panel_open')}</a>{/if}
+          {:else}{me?.local ? t('speedtest.local') : me?.node ? t('speedtest.this_device', { name: nameOf(me.node) })
+            : t('speedtest.no_node')}{/if}</p>
+        <SpeedTest {nameOf} ondone={loadStatus} />
+      </div>
     </div>
   {/if}
-  <Legend {refresh} />
+  <Legend {refresh} version={auth?.version} newer={update?.newer ? update.latest : ''} />
   {#if aiMode && hover && left === null}
     <!-- the strip at the left edge that lets the chat peek out (lib/peek.js) -->
     <div class="peekedge" aria-hidden="true"
@@ -709,13 +734,18 @@
   /* lets the AI chat peek out: a thin strip at the left edge, under the panel (z 50) */
   .peekedge { position: fixed; left: 0; top: 0; bottom: 0; width: 8px; z-index: 40; }
   .peekedge:hover { background: linear-gradient(to right, color-mix(in srgb, var(--accent) 35%, transparent), transparent); }
-  .stpanel {
-    position: relative; margin: 10px 28px 0; padding: 14px 16px; max-width: 420px; background: var(--panel2);
-    border: 1px solid var(--line); border-radius: 10px;
+  .stback {
+    position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-start; justify-content: center;
+    padding: 14vh 16px 16px; background: rgba(0, 0, 0, 0.5); overflow: auto;
   }
-  .stpanel h3 { font-size: 13.5px; margin: 0 0 4px; }
+  .stpanel {
+    position: relative; padding: 20px 22px; width: min(440px, 100%); background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  }
+  .stpanel:focus { outline: none; }
+  .stpanel h3 { font-size: 15px; margin: 0 28px 6px 0; }
   .stpanel .who { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
-  .stpanel .close { position: absolute; top: 6px; right: 10px; border: 0; background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+  .stpanel .close { position: absolute; top: 10px; right: 12px; border: 0; background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
   .demobar {
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 28px; font-size: 12.5px;
     color: var(--amber); background: rgba(210, 153, 34, 0.08); border-bottom: 1px solid rgba(210, 153, 34, 0.4);

@@ -96,7 +96,7 @@ from pydantic import ValidationError
 
 import yaml
 
-from . import absence, addresses, alerts, assistant, clients, hassio, hosts, metrics, discovery, linkspeed, macs, netlog, outages, parents, pollers, portscan, presence, proposals, reboots, review, tailnet, weekly
+from . import absence, addresses, alerts, assistant, clients, hassio, hosts, metrics, discovery, linkspeed, macs, netlog, outages, parents, pollers, portscan, presence, proposals, reboots, review, tailnet, updates, weekly
 from .demo import DemoRuntime
 from .auth import (COOKIE, MIN_PASSWORD, RESET_FILE, SESSION_SECONDS, SHORT_SESSION_SECONDS, Auth,
                    LoginThrottle, format_code)
@@ -601,6 +601,11 @@ def install_kind() -> str:
     return "docker" if Path("/.dockerenv").exists() else "manual"
 
 
+def version() -> str:
+    """The version this server was built as (the release workflow sets it), "dev" from source."""
+    return os.environ.get("LUNETKA_VERSION", "").strip()[:40] or "dev"
+
+
 def reset_notice(code: str, expires: int) -> str:
     """The text written to the log and to DATA_DIR/password-reset-code.txt."""
     until = time.strftime("%Y-%m-%d %H:%M", time.localtime(expires))
@@ -660,6 +665,12 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     # weekly summaries (backend/weekly.py): always Haiku, the same key and client as the chat
     summaries = None if demo_only else weekly.Weekly(
         runtime, store.data_dir, lambda: assistant_settings(store.load_secrets()), ai._client)
+    # the daily check for a newer release (backend/updates.py); not in the demo
+    update_check = updates.UpdateCheck(
+        store.data_dir, off=demo_only,
+        enabled=lambda: bool(runtime.loaded.config and runtime.loaded.config.update_check),
+        notify=lambda latest, current: runtime.history.log(
+            [netlog.entry("update_available", version=latest, current=current)]))
     speedtests = SpeedTests()
     auth = Auth(store.data_dir)
     throttle = LoginThrottle()
@@ -675,7 +686,8 @@ def create_app(store: Store | None = None, start_polling: bool = True,
             return
         runtime.reload()
         tasks = [asyncio.create_task(runtime.run()), asyncio.create_task(runtime.run_clients()),
-                 asyncio.create_task(summaries.run())] if start_polling else []
+                 asyncio.create_task(summaries.run()),
+                 asyncio.create_task(update_check.run())] if start_polling else []
         yield
         for task in tasks:
             task.cancel()
@@ -697,6 +709,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     app.state.demo = demo_rt
     app.state.assistant = ai
     app.state.summaries = summaries
+    app.state.update_check = update_check
     app.state.auth = auth
     app.add_middleware(BodyLimit)
 
@@ -884,7 +897,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
         limit = max(STALE_MIN_S, STALE_FACTOR * cfg.refresh_seconds) if cfg else None
         # the demo has no loop that could get stuck: its status is computed on request
         stale = not demo_only and bool(cfg) and now - (runtime.last_poll or runtime.started) > limit
-        body = {"ok": not stale, "version": os.environ.get("LUNETKA_VERSION", "dev"), "state": runtime.loaded.state,
+        body = {"ok": not stale, "version": version(), "state": runtime.loaded.state,
                 "nodes": len(cfg.nodes) if cfg else 0,
                 "polled": len(runtime.status), "last_poll_age_s": age, "stale_after_s": limit,
                 "linkspeed": {} if demo_only else runtime.linkspeed.diag, "demo": demo_only}
@@ -1003,7 +1016,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
         if demo_only:  # a public demo: nobody logs in; the AI is open to all when a key is set
             return {"password_set": True, "logged_in": False, "min_password": MIN_PASSWORD,
                     "assistant": demo_assistant_settings(store.load_secrets()).ready, "demo": True,
-                    "install": install_kind()}
+                    "install": install_kind(), "version": version()}
         expires = auth.token_expires(request.cookies.get(COOKIE))
         via_ha = ingress(request)
         out = {"password_set": auth.password_set(), "logged_in": via_ha or expires is not None,
@@ -1011,7 +1024,7 @@ def create_app(store: Store | None = None, start_polling: bool = True,
                # the map shows the "AI" button only when this is true (and the user is logged in)
                "assistant": assistant_settings(store.load_secrets()).ready, "demo": False,
                # where the server log is (the "Forgot password?" page explains how to read it)
-               "install": install_kind()}
+               "install": install_kind(), "version": version()}
         if not getattr(request.state, "known_host", True):
             # an unknown name (backend/hosts.py): the frontend explains it and offers the login
             out.update(host_ok=False, host=hosts.host_name(request.headers.get("host")) or "")
@@ -1655,6 +1668,13 @@ def create_app(store: Store | None = None, start_polling: bool = True,
     async def admin_outages_node(node_id: str):
         """One device: its findings, numbers and outages (newest first, `episodes`)."""
         return await asyncio.to_thread(outages_view, runtime, node_id)
+
+    # ------------------------------------------------------------ newer version
+    @app.get("/api/admin/update", dependencies=[Depends(admin)])
+    def admin_update():
+        """{supported, enabled, current, install, latest, newer, checked_at}: what the daily
+        check (backend/updates.py) last saw. Asks nothing itself."""
+        return update_check.state()
 
     # ------------------------------------------------------------ weekly summaries
     @app.get("/api/admin/summaries", dependencies=[Depends(admin)])

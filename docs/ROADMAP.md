@@ -675,6 +675,8 @@ V detailu zařízení zjistit, které porty má otevřené a co na nich běží
       (data předána 568); zkušební katalogová aplikace pinguje i při
       `ping_group_range` = `1 0`, najde zařízení, čte UPnP a Tailscale,
       zapisuje jako 568
+- [x] Vydání 0.9.21 (31. 12. 2026): denní kontrola nové verze v serverové části (počítá i běžící
+      instalace), verze viditelná v UI, měření spojení jako okno nad mapou, šablona pro Unraid
 - [x] Vydání 0.9.20 (29. 12. 2026): oprava zastavování aplikace Home Assistantu pod AppArmorem,
       test rychlosti v panelu Home Assistantu, aplikace bez štítku „experimentální“
 - [x] Vydání 0.9.19 (29. 12. 2026): grafy v seznamu zařízení jedním požadavkem na obrazovku,

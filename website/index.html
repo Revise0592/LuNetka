@@ -229,7 +229,7 @@
           <h3>Mac app <span class="badge soon">beta</span></h3>
           <p>A menu bar app: download the .dmg, drag LuNetka to Applications, and the map runs on your Mac. No Docker, no terminal.</p>
           <p>For Apple silicon (M1 and newer) with macOS 13 Ventura or newer.</p>
-          <a class="btn primary" href="download/LuNetka.dmg?b=222" download><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 1.5h1.5v7.19l2.47-2.47 1.06 1.06L8 11.56 3.72 7.28l1.06-1.06 2.47 2.47V1.5zM2 13h12v1.5H2V13z"/></svg>Download for Mac (.dmg)</a>
+          <a class="btn primary" href="download/LuNetka.dmg?b=235" download><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 1.5h1.5v7.19l2.47-2.47 1.06 1.06L8 11.56 3.72 7.28l1.06-1.06 2.47 2.47V1.5zM2 13h12v1.5H2V13z"/></svg>Download for Mac (.dmg)</a>
           <p><b>Not signed by Apple yet.</b> The first time, macOS refuses to open it. Open System Settings → Privacy &amp; Security, scroll down to “LuNetka was blocked” and click <b>Open Anyway</b>. This is needed only once.</p>
         </div>
 
@@ -253,10 +253,10 @@
   <section id="privacy">
     <div class="wrap">
       <h2>Your network stays yours</h2>
-      <p class="intro">LuNetka is self-hosted. There is no LuNetka cloud, no account and no telemetry.</p>
+      <p class="intro">LuNetka is self-hosted. There is no LuNetka cloud and no account.</p>
       <ul class="safe">
         <li><b>Your data stays with you.</b> The map, the configuration and the history are files on your own machine, in one folder you can back up.</li>
-        <li><b>Nothing phones home.</b> No usage statistics, no tracking. Device vendors come from a table built into the app. Only the Mac app asks for signed updates of itself.</li>
+        <li><b>One question a day, and you can turn it off.</b> Once a day LuNetka asks GitHub whether a newer version is out. The project sees only download counts: how many servers run which version and how they were installed. Nothing about your network is sent and there is no tracking. Device vendors come from a table built into the app. The Mac app asks for signed updates of itself.</li>
         <li><b>Scanning stays inside.</b> LuNetka only scans private and tailnet addresses, with plain connections and no root.</li>
         <li><b>Passwords and tokens never leave the server.</b> They live in a separate file readable only by LuNetka, and the browser only sees whether one is set.</li>
         <li><b>Changes need the admin password.</b> The map is read-only for everyone else. Sessions and logins are protected against CSRF and brute force.</li>

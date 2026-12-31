@@ -71,6 +71,8 @@
   let channels = $state({ ntfy: { url: '', token: '' }, telegram: { bot_token: '', chat_id: '' }, webhook: { url: '' } });
   let ai = $state({ enabled: false, model: 'claude-haiku-5-5', key: '' });
   let mx = $state({ enabled: false, token: '' });
+  const UPDATE_HOW = ['docker', 'truenas', 'homeassistant', 'unraid']; // installs with their own instructions
+  let update = $state(null); // {supported, enabled, current, latest, newer, checked_at} of the version check
   let mxShown = $state(''); // the metrics token just saved, shown once to copy
   let secretBase = $state(''); // the forms as they were filled from the saved values
   function secretState() {
@@ -140,6 +142,7 @@
       loadMatches();
       stored = await api.secrets();
       fillSecrets();
+      api.updateState().then((u) => { update = u; }).catch(() => {});
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) onloggedout?.();
       else loadError = t('app.api_error');
@@ -225,6 +228,10 @@
       addSite();
     } else if (kind === 'alerts') { // the wizard's last step: "tell me when something goes down"
       tab = 'alerts';
+    } else if (kind === 'update') { // the badge next to the version on the map
+      tab = 'general';
+      await tick();
+      document.getElementById('update-section')?.scrollIntoView({ block: 'center' });
     } else if (kind === 'assistant') { // "set the assistant up" in the assistant's panel
       tab = 'assistant';
     }
@@ -798,6 +805,28 @@
           <small>{t('settings.absent_days_hint')}</small></label>
       </div>
 
+      <h3 id="update-section">{t('update.title')}{#if update?.current}<small class="ver"> · LuNetka {update.current}</small>{/if}</h3>
+      {#if update && !update.supported}
+        <p class="hint">{t(update.install === 'macos' ? 'update.by_app' : 'update.not_release', { current: update.current })}</p>
+      {:else}
+        <label class="check"><input type="checkbox" checked={draft.update_check !== false}
+          onchange={(e) => { draft.update_check = e.currentTarget.checked; changed(); }} />{t('update.check')}</label>
+        <p class="hint">{t('update.hint')}</p>
+        {#if update?.newer}
+          <p class="box" role="status">⬆ {t('update.available', { version: update.latest, current: update.current })}
+            <a href={`https://github.com/oskar-stierand/LuNetka/releases/tag/v${encodeURIComponent(update.latest)}`}
+              target="_blank" rel="noopener noreferrer">{t('update.notes')}</a><br />
+            {t(UPDATE_HOW.includes(update.install) ? `update.how_${update.install}` : 'update.how')}
+            {#if update.install === 'homeassistant'}
+              <!-- in the sidebar panel the link leaves the frame; from the LAN address only Home Assistant's own redirect knows where it runs -->
+              <a href={viaHa ? '/config/updates' : 'https://my.home-assistant.io/redirect/updates/'}
+                target={viaHa ? '_top' : '_blank'} rel="noopener noreferrer">{t('update.open_ha')}</a>
+            {/if}</p>
+        {:else if update?.enabled && update.latest}
+          <p class="hint">✓ {t('update.up_to_date', { current: update.current })}</p>
+        {/if}
+      {/if}
+
       <h3>{t('backup.title')}</h3>
       <p class="hint">{t('backup.hint')}</p>
       <div class="row-btns">
@@ -980,4 +1009,5 @@
   .row-btns.end { justify-content: flex-end; margin: 6px 0 0; }
   .ai-mark { color: var(--accent); font-weight: 400; margin-left: 4px; }
   .note { margin: 0 0 12px; }
+  h3 .ver { font-weight: 400; font-size: 12.5px; opacity: .7; }
 </style>

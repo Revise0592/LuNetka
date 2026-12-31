@@ -16,7 +16,7 @@ export const GROUPS = {
   config: ['config_created', 'site_added', 'site_removed', 'site_renamed', 'node_added', 'node_removed',
     'node_renamed', 'node_moved', 'node_type_changed', 'link_changed', 'socket_changed', 'monitor_changed', 'address_updated'],
   ports: ['ports_opened', 'ports_closed'],
-  summary: ['weekly_summary'],
+  summary: ['weekly_summary', 'update_available'],
   clients: ['client_new', 'clients_new_many'],
 };
 const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, kinds]) => kinds.map((k) => [k, g])));
@@ -24,7 +24,8 @@ export const groupOf = (kind) => GROUP_OF[kind] || 'config';
 
 const ICON = { down: '●', up: '●', reboot: '↻', integration_down: '●', integration_up: '●', unwatched: '○', ports_opened: '⊕', ports_closed: '⊖', node_added: '+',
   node_removed: '−', site_added: '+', site_removed: '−', weekly_summary: '▤', client_new: '◎',
-  clients_new_many: '◎', address_followed: '⇄', address_found: '!', address_updated: '⇄', absent_long: '◌' };
+  clients_new_many: '◎', address_followed: '⇄', address_found: '!', address_updated: '⇄', absent_long: '◌',
+  update_available: '⬆' };
 export const iconOf = (kind) => ICON[kind] || '✎';
 
 // ---------------------------------------------------------------- read / unread

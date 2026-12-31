@@ -1236,7 +1236,8 @@
       "address_followed": "{name} : nouvelle adresse {from} → {to}",
       "address_found": "{name} : nouvelle adresse {from} → {to}. La mettre à jour sur la carte ?",
       "address_updated": "{name} : adresse mise à jour de {from} à {to}",
-      "absent_long": "{name} : absent du réseau depuis {duration}. Le garder sur la carte ?"
+      "absent_long": "{name} : absent du réseau depuis {duration}. Le garder sur la carte ?",
+      "update_available": "LuNetka {version} est disponible (ce serveur utilise la version {current})"
     },
     "repeats": "se répète : {count}× en 7 jours",
     "repeats_hint": "Pannes répétées de cet appareil (trouvées par les règles). Ouvrez-le pour les détails."
@@ -1349,5 +1350,21 @@
     "ap": "Un point d'accès émet le Wi-Fi et est relié au routeur par un câble. La plupart des routeurs en ont un intégré ; un point d'accès séparé amène le Wi-Fi dans une autre partie de la maison.",
     "snmp": "SNMP est un moyen de lire des informations dans les appareils réseau, comme les switches administrables et les routeurs. LuNetka s'en sert uniquement en lecture : vitesse des ports, trafic et quel appareil est branché où.",
     "tailscale": "Tailscale est un réseau privé (VPN) qui relie vos appareils où qu'ils soient. Si vous ne l'utilisez pas, laissez ceci vide."
+  },
+  "update": {
+    "title": "Nouvelles versions",
+    "check": "Chercher les nouvelles versions une fois par jour",
+    "hint": "Une fois par jour, LuNetka télécharge un petit fichier depuis ses versions publiées sur GitHub pour savoir laquelle est la plus récente. GitHub voit votre adresse IP publique, comme pour tout téléchargement. Grâce aux nombres de téléchargements, le projet sait seulement combien de serveurs utilisent quelle version et comment ils ont été installés (Docker, TrueNAS, Home Assistant, Unraid). Rien n’est envoyé au sujet de votre réseau et rien ne s’installe tout seul.",
+    "available": "LuNetka {version} est disponible. Ce serveur utilise la version {current}.",
+    "notes": "Nouveautés",
+    "how": "Mettez à jour de la même façon que vous avez installé : dans votre catalogue d’applications ou en téléchargeant la nouvelle image.",
+    "up_to_date": "Ce serveur utilise la version la plus récente ({current}).",
+    "by_app": "L’application Mac cherche elle-même ses mises à jour.",
+    "not_release": "Ce n’est pas une version publiée ({current}), les nouvelles versions ne sont donc pas cherchées.",
+    "how_docker": "Téléchargez la nouvelle image et redémarrez le conteneur, par exemple : docker compose pull && docker compose up -d.",
+    "how_truenas": "Dans TrueNAS, ouvrez Apps, choisissez LuNetka et cliquez sur Update. Le catalogue peut proposer la nouvelle version un peu plus tard que GitHub.",
+    "how_homeassistant": "Dans Home Assistant, ouvrez Paramètres → Système → Mises à jour et mettez à jour l’application LuNetka.",
+    "how_unraid": "Dans Unraid, ouvrez l’onglet Docker, cliquez sur Check for Updates et appliquez la mise à jour de LuNetka.",
+    "open_ha": "Ouvrir les mises à jour dans Home Assistant"
   }
 }

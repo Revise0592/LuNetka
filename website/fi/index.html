@@ -229,7 +229,7 @@
           <h3>Mac-sovellus <span class="badge soon">beta</span></h3>
           <p>Valikkorivin sovellus: lataa .dmg, vedä LuNetka-sovellus Ohjelmat-kansioon, ja kartta toimii Macillasi. Ei Docker-asennusta, ei päätettä.</p>
           <p>Apple silicon -Maceille (M1 ja uudemmat), macOS 13 Ventura tai uudempi.</p>
-          <a class="btn primary" href="../download/LuNetka.dmg?b=222" download><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 1.5h1.5v7.19l2.47-2.47 1.06 1.06L8 11.56 3.72 7.28l1.06-1.06 2.47 2.47V1.5zM2 13h12v1.5H2V13z"/></svg>Lataa Macille (.dmg)</a>
+          <a class="btn primary" href="../download/LuNetka.dmg?b=235" download><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 1.5h1.5v7.19l2.47-2.47 1.06 1.06L8 11.56 3.72 7.28l1.06-1.06 2.47 2.47V1.5zM2 13h12v1.5H2V13z"/></svg>Lataa Macille (.dmg)</a>
           <p><b>Applen allekirjoitusta ei vielä ole.</b> Ensimmäisellä kerralla macOS ei suostu avaamaan sovellusta. Avaa Järjestelmäasetukset → Tietosuoja ja suojaus, vieritä alas Suojaus-kohtaan, jossa näkyy ilmoitus estetystä LuNetka-sovelluksesta, ja klikkaa <b>Avaa kuitenkin</b>. Tämä tarvitaan vain kerran.</p>
         </div>
 
@@ -253,10 +253,10 @@
   <section id="privacy">
     <div class="wrap">
       <h2>Verkkosi pysyy sinun</h2>
-      <p class="intro">LuNetka toimii omalla palvelimellasi. LuNetka-pilveä, tiliä tai telemetriaa ei ole.</p>
+      <p class="intro">LuNetka toimii omalla palvelimellasi. LuNetka-pilveä tai tiliä ei ole.</p>
       <ul class="safe">
         <li><b>Tietosi pysyvät sinulla.</b> Kartta, asetukset ja historia ovat tiedostoja omalla koneellasi, yhdessä kansiossa, jonka voit varmuuskopioida.</li>
-        <li><b>Mitään ei lähetetä kotiin.</b> Ei käyttötilastoja, ei seurantaa. Laitevalmistajat tulevat sovellukseen sisäänrakennetusta taulukosta. Vain Mac-sovellus hakee omia allekirjoitettuja päivityksiään.</li>
+        <li><b>Yksi kysely päivässä, ja sen voi kytkeä pois.</b> LuNetka kysyy kerran päivässä GitHubilta, onko uudempi versio julkaistu. Projekti näkee vain latausmäärät: kuinka moni palvelin käyttää mitäkin versiota ja miten ne on asennettu. Verkostasi ei lähetetä mitään, eikä mitään seurata. Laitevalmistajat tulevat sovellukseen sisäänrakennetusta taulukosta. Mac-sovellus hakee omia allekirjoitettuja päivityksiään.</li>
         <li><b>Skannaus pysyy sisäverkossa.</b> LuNetka skannaa vain yksityisiä ja tailnet-osoitteita, tavallisilla yhteyksillä ja ilman root-oikeuksia.</li>
         <li><b>Salasanat ja tunnisteet eivät koskaan poistu palvelimelta.</b> Ne ovat erillisessä tiedostossa, jota vain LuNetka voi lukea, ja selain näkee vain, onko arvo asetettu.</li>
         <li><b>Muutokset vaativat ylläpitäjän salasanan.</b> Muille kartta on vain luku -tilassa. Istunnot ja kirjautumiset on suojattu CSRF-hyökkäyksiltä ja salasanojen arvailulta.</li>
